@@ -103,7 +103,8 @@ export function FilterTabs({ active, counts, onChange }: FilterTabsProps) {
             onClick={() => onChange(filter)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
-            {`${tabLabel(filter)} ${counts[filter]}`}
+            {`${tabLabel(filter)} `}
+            <span className="filter-tab__count">{counts[filter]}</span>
           </button>
         );
       })}

@@ -19,6 +19,7 @@
     "shiki": "4.6.0"
   },
   "devDependencies": {
+    "@kiro-shorts/narrator-voice": "workspace:*",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",

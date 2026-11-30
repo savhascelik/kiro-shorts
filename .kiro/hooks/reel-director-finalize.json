@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check and voice the reel-director storyboard",
+      "trigger": "SubagentStop",
+      "description": "When the reel-director agent finishes: check that showcase/storyboard.json only added persona and narration (exit 1 sends the agent back with the problem lines), then voice it with Kokoro into the web-studio showcase.",
+      "matcher": "^reel-director$",
+      "action": {
+        "type": "command",
+        "command": "pnpm --silent --filter \"@kiro-shorts/narrator-voice...\" build && node packages/narrator-voice/dist/cli.js finalize",
+        "timeout": 900
+      }
+    }
+  ]
+}

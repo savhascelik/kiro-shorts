@@ -114,8 +114,12 @@ describe("Source_File size and naming (Requirement 1.5)", () => {
 
 describe("imports (Requirements 1.4, 11.5, 11.6)", () => {
   const scanned = KEYS.filter((key) => key !== SELF);
+  // `virtual:self-feed` is the one Vite virtual module (build/self-feed-plugin.ts), not a package.
+  const VIRTUAL_MODULES = new Set(["virtual:self-feed"]);
   const bare = (key: string): string[] =>
-    (GRAPH.specifiers.get(key) ?? []).filter((spec) => !spec.startsWith("."));
+    (GRAPH.specifiers.get(key) ?? []).filter(
+      (spec) => !spec.startsWith(".") && !VIRTUAL_MODULES.has(spec),
+    );
   const FORBIDDEN_PACKAGE =
     /analytics|telemetry|track|sentry|posthog|mixpanel|segment|amplitude|datadog|newrelic|bugsnag|rollbar|logrocket|fullstory|hotjar|opentelemetry|openai|anthropic|langchain|llm|gpt|gemini|genai|generative-ai|mistral|cohere|groq|ollama|replicate|huggingface|bedrock|^ai$|^@ai-sdk\//i;
 
@@ -132,6 +136,13 @@ describe("imports (Requirements 1.4, 11.5, 11.6)", () => {
     const imported = scanned.flatMap((key) => bare(key).map(packageName));
     expect(imported.filter((name) => FORBIDDEN_PACKAGE.test(name))).toEqual([]);
     expect(Object.keys(ALL_DEPS).filter((name) => FORBIDDEN_PACKAGE.test(name))).toEqual([]);
+  });
+
+  it("keeps the Node-only voice tool and Kokoro out of every studio source", () => {
+    const VOICE_TOOL = /^(?:@kiro-shorts\/narrator-voice|kokoro-js|phonemizer|onnxruntime-(?:node|web)|@huggingface\/)/;
+    const imported = scanned.flatMap((key) => bare(key).map((spec) => `${key}: ${spec}`));
+    expect(imported.filter((entry) => VOICE_TOOL.test(entry.split(": ")[1] ?? ""))).toEqual([]);
+    expect(Object.keys(RUNTIME).filter((name) => VOICE_TOOL.test(name))).toEqual([]);
   });
 
   it("imports bare packages only from declared dependencies", () => {

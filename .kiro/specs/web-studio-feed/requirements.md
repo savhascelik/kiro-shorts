@@ -107,7 +107,7 @@ Terms reused from the core-parser-engine spec keep their meaning there: Core_Par
 
 #### Acceptance Criteria
 
-1. WHEN the Studio starts, THE Feed_Loader SHALL build the Demo_Feed and set the Demo_Feed as the Current_Feed without any network request.
+1. WHEN the Studio starts and no Self_Feed is available (Requirement 14), THE Feed_Loader SHALL build the Demo_Feed and set the Demo_Feed as the Current_Feed without any network request.
 2. THE Feed_Loader SHALL build the Demo_Feed by passing the Demo_Fixtures through `parseGitLog`, `redactCommits`, `redactKiroFiles`, `parseRedactedArtifacts`, and `buildReelFeed`.
 3. THE Demo_Feed SHALL contain at least two Reels each of the Reel_Kinds `commit-magic-move`, `bugfix-story`, and `spec-to-code`, and exactly one Reel each of the Reel_Kinds `steering-brain` and `hook-xray`.
 4. THE Demo_Feed SHALL contain at least one Scene of every Scene kind and at least one string containing the Redaction_Mask.
@@ -279,3 +279,18 @@ Terms reused from the core-parser-engine spec keep their meaning there: Core_Par
 6. THE Studio_Test_Suite SHALL contain a test that asserts the Demo_Feed contains every Reel_Kind and passes `validateReelFeed`.
 7. THE Studio_Test_Suite SHALL contain zero property-based tests, and the Studio `package.json` SHALL declare no `fast-check` dependency.
 8. THE Studio_Test_Suite SHALL complete in under 30 seconds on a developer machine with the workspace dependencies installed.
+
+### Requirement 14: Self Feed
+
+**User Story:** As a visitor, I want the studio to open on kiro-shorts' own development history, so that the first reels I see show how this tool was built from its own Kiro specs.
+
+The **Self_Feed** is the Current_Feed built from the repository that contains the Studio. The **Self_Feed_Builder** (`apps/web-studio/build/self-feed.ts`) builds it in Node at dev-server start and at build time, and the `virtual:self-feed` Vite module delivers it to the browser.
+
+#### Acceptance Criteria
+
+1. THE Self_Feed_Builder SHALL read at most 20 of the newest non-merge commits with `git log -p`, excluding `pnpm-lock.yaml` and `dist` output, and the `.kiro/` specs, steering, hooks, and agents files of the working tree, in sorted path order.
+2. THE Self_Feed_Builder SHALL pass that input through `parseGitLog` and the shared feed pipeline (`redactCommits`, `redactKiroFiles`, `parseRedactedArtifacts`, `buildReelFeed`), so that only redacted, serialized feed content enters the browser bundle and no raw diff text does.
+3. WHEN git is unavailable, no commit is parsed, or the feed has zero Reels, THE Self_Feed_Builder SHALL yield `null` and log one warning.
+4. WHEN the Studio starts and the Self_Feed payload passes `parseReelFeedJson` with at least one Reel, THE Studio SHALL set the Self_Feed as the Current_Feed with the Feed_Source label `This repository` and zero network requests.
+5. WHEN a Self_Feed is available, THE Input_Bar SHALL show a `This Repo` button that sets the Self_Feed as the Current_Feed.
+6. WHILE the Studio_Test_Suite runs, THE `virtual:self-feed` module SHALL be `null`, so no test runs git and the Demo_Feed stays the start feed in tests.

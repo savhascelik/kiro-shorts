@@ -144,6 +144,8 @@ export type {
 
 // Reel_Feed schema, serialization, validation (Requirement 22)
 export {
+  AUDIO_SRC_PATTERN,
+  PERSONAS,
   parseReelFeedJson,
   serializeReelFeed,
   validateReelFeed,
@@ -152,6 +154,7 @@ export type {
   CodeStep,
   Composition,
   HookActionType,
+  Persona,
   Reel,
   ReelFeedManifest,
   ReelKind,

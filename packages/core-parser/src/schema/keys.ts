@@ -39,6 +39,7 @@ export const REEL_KEYS = orderOf<Reel>({
   id: true,
   kind: true,
   title: true,
+  persona: true,
   durationInFrames: true,
   scenes: true,
 });
@@ -65,6 +66,7 @@ export const SCENE_KEYS = orderOf<Scene>({
   command: true,
   prompt: true,
   narration: true,
+  audioSrc: true,
 });
 
 /** Canonical key order of `CodeStep`. */

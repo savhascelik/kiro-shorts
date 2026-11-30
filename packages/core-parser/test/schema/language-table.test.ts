@@ -67,10 +67,10 @@ describe("schema constants", () => {
       "schemaVersion", "mode", "generator", "composition", "source", "reels",
     ]);
     expect(COMPOSITION_KEYS).toEqual(["width", "height", "fps"]);
-    expect(REEL_KEYS).toEqual(["id", "kind", "title", "durationInFrames", "scenes"]);
+    expect(REEL_KEYS).toEqual(["id", "kind", "title", "persona", "durationInFrames", "scenes"]);
     expect(CODE_STEP_KEYS).toEqual(["code", "startLine"]);
     expect(SCENE_KEYS.slice(0, 2)).toEqual(["kind", "durationInFrames"]);
-    expect(SCENE_KEYS[SCENE_KEYS.length - 1]).toBe("narration");
+    expect(SCENE_KEYS.slice(-2)).toEqual(["narration", "audioSrc"]);
     expect(new Set(SCENE_KEYS).size).toBe(SCENE_KEYS.length);
   });
 });

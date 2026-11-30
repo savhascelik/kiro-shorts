@@ -31,6 +31,7 @@ import {
   reportUnknownKeys,
 } from "./validate-core.js";
 import type { ValidationContext } from "./validate-core.js";
+import { validateAudioSrc } from "./validate-narrated.js";
 
 /** Every InclusionMode a steering scene may carry, including `unknown`. */
 const INCLUSION_MODES: readonly InclusionMode[] = Object.freeze([
@@ -150,6 +151,8 @@ function validateSceneField(
       return asEnum(ctx, value, path, HOOK_ACTION_TYPES, "invalid-value");
     case "narration":
       return validateNarration(ctx, value, path, mode);
+    case "audioSrc":
+      return validateAudioSrc(ctx, value, path, mode);
     default:
       return undefined;
   }

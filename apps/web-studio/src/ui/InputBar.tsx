@@ -30,6 +30,8 @@ export interface InputBarProps {
   onLoadFile(file: File): void;
   /** Sets the Demo_Feed as the Current_Feed (Requirement 3.8). */
   onLoadDemo(): void;
+  /** Sets this repository's Self_Feed as the Current_Feed; the button is hidden when absent. */
+  onLoadSelf?: () => void;
 }
 
 export function InputBar({
@@ -39,6 +41,7 @@ export function InputBar({
   onCancel,
   onLoadFile,
   onLoadDemo,
+  onLoadSelf,
 }: InputBarProps) {
   const [url, setUrl] = useState("");
   const hasError = urlError !== undefined && urlError !== "";
@@ -88,6 +91,11 @@ export function InputBar({
         <span>Load git log or storyboard file</span>
         <input type="file" accept={FILE_ACCEPT} onChange={handleFileChange} />
       </label>
+      {onLoadSelf === undefined ? null : (
+        <button type="button" className="button" onClick={onLoadSelf}>
+          This Repo
+        </button>
+      )}
       <button type="button" className="button" onClick={onLoadDemo}>
         Load Demo
       </button>

@@ -2,9 +2,12 @@
 import { defineConfig } from "vitest/config";
 import { defaultClientConditions } from "vite";
 import react from "@vitejs/plugin-react";
+import { selfFeedPlugin } from "./build/self-feed-plugin";
 
 export default defineConfig({
-  plugins: [react()],
+  // selfFeedPlugin: this repository's history as the default, redacted feed
+  // (`virtual:self-feed`); always `null` under Vitest.
+  plugins: [react(), selfFeedPlugin()],
   resolve: {
     // Resolve workspace packages (e.g. core-parser) to their TypeScript source
     // via the "source" export condition, so dev and tests work before any build.

@@ -60,6 +60,14 @@ Key paths:
 - Secret redaction lives here and only here. Redaction runs before any content reaches Shiki, `@remotion/player`, or the Narrator.
 - Public API is exported from `src/index.ts`. Consumers import named symbols from `@kiro-shorts/core-parser`, never deep paths into `src/` or `dist/`.
 
+### packages/narrator-voice
+
+`@kiro-shorts/narrator-voice` is the private Node tool for the narrated showcase. It is not part of the layout tree above because it is never shipped.
+
+- Owns the git and `.kiro/` reader (`src/repo-input.ts`) shared by the showcase export and the web-studio Self_Feed build plugin.
+- Exports `showcase/feed.json`, checks that `showcase/storyboard.json` (written by the `reel-director` agent) changed nothing but narrated-only fields, and voices it with Kokoro into `apps/web-studio/src/showcase/narrated-feed.json` and `apps/web-studio/public/showcase/audio/`.
+- Kokoro is imported only in `src/voice.ts`. web-studio may import this package only from its Node-side `build/` folder, never from `src/`.
+
 ### apps/web-studio
 
 `@kiro-shorts/web-studio` owns the browser studio and reel rendering.

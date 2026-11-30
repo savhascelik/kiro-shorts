@@ -11,7 +11,13 @@ import type {
 } from "@kiro-shorts/core-parser";
 
 /** Where the Current_Feed came from. */
-export type FeedSource = "demo" | "github" | "git-log-file" | "storyboard-file";
+export type FeedSource =
+  | "showcase"
+  | "self"
+  | "demo"
+  | "github"
+  | "git-log-file"
+  | "storyboard-file";
 
 /** The feed the studio is showing. */
 export interface CurrentFeed {

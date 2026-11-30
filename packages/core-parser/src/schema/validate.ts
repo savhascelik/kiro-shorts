@@ -46,6 +46,7 @@ import {
   reportUnknownKeys,
 } from "./validate-core.js";
 import type { ValidationContext, ValidationError } from "./validate-core.js";
+import { validatePersona } from "./validate-narrated.js";
 import { peekSceneDuration, validateScene } from "./validate-scene.js";
 
 /** Result of `validateReelFeed` / `parseReelFeedJson`. */
@@ -118,6 +119,10 @@ function validateReel(
       : asEnum(ctx, kindValue, childPath(path, "kind"), REEL_KINDS, "unknown-reel-kind");
   const titleValue = field("title");
   const title = titleValue === undefined ? undefined : asString(ctx, titleValue, childPath(path, "title"));
+  const personaPath = childPath(path, "persona");
+  const personaValue = readField(ctx, value, "persona", personaPath, false);
+  const persona =
+    personaValue === undefined ? undefined : validatePersona(ctx, personaValue, personaPath, mode);
 
   const durationPath = childPath(path, "durationInFrames");
   const durationValue = field("durationInFrames");
@@ -147,7 +152,7 @@ function validateReel(
   reportUnknownKeys(ctx, value, path, REEL_KEYS);
   if (id === undefined || kind === undefined || title === undefined) return undefined;
   if (duration === undefined || scenes === undefined) return undefined;
-  return { id, kind, title, durationInFrames: duration, scenes };
+  return { id, kind, title, ...(persona === undefined ? {} : { persona }), durationInFrames: duration, scenes };
 }
 
 /** Validates the manifest root; returns the canonical copy (meaningful only without errors). */

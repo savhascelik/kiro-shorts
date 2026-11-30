@@ -16,7 +16,7 @@
  * - Zero Visible_Reels render the empty-filter message and no cards
  *   (Requirement 5.8).
  */
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { Dispatch, KeyboardEvent } from "react";
 import { KIND_LABELS } from "../feed/kind-labels";
 import { emptyFilterMessage } from "../feed/messages";
@@ -54,6 +54,10 @@ export function FeedView({ state, dispatch, highlighter, reducedMotion }: FeedVi
 
   const scrollerRef = useRef<HTMLElement>(null);
   const playerRef = useRef<ReelPlayerHandle>(null);
+  // Narration sound: starts muted (autoplay rules), in memory only, and
+  // carries over to the next Active_Reel (narrator-voice Requirement 9).
+  const [muted, setMuted] = useState(true);
+  const toggleMute = useCallback(() => setMuted((value) => !value), []);
 
   const goTo = useCallback(
     (index: number) => {
@@ -114,6 +118,8 @@ export function FeedView({ state, dispatch, highlighter, reducedMotion }: FeedVi
               highlighter={highlighter}
               index={index}
               reducedMotion={reduced}
+              muted={muted}
+              onToggleMute={toggleMute}
               {...(active ? { playerRef } : {})}
             />
           );

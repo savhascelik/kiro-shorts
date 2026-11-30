@@ -423,6 +423,20 @@ Every step leaves `pnpm typecheck`, `pnpm test`, and `pnpm build` passing at the
   - Run `pnpm build`, `pnpm typecheck`, and `pnpm test` at the workspace root. Each exits with code 0, and the web-studio suite finishes in under 30 seconds.
   - _Requirements: 1.7, 13.8_
 
+- [x] 10. Self feed: this repository's own history as the start feed
+  - [x] 10.1 Build the Self_Feed in Node
+    - Create `build/self-feed.ts` (git log, `.kiro/` files, shared pipeline, serialized payload) and `build/self-feed-plugin.ts` (`virtual:self-feed`, loaded with `runnerImport`, `null` under Vitest, warning and `null` on failure).
+    - Register the plugin in `vite.config.ts` and add `build` to the tsconfig `include`.
+    - _Requirements: 14.1, 14.2, 14.3, 14.6_
+  - [x] 10.2 Use the Self_Feed in the Studio
+    - Add `src/feed/self-feed-payload.ts`, `src/feed/load-self.ts`, the `self` Feed_Source labelled `This repository`, `loadSelf` in the feed loader, and the `This Repo` Input_Bar button.
+    - Start with the Self_Feed when it is available, otherwise the Demo_Feed.
+    - Allow the `virtual:self-feed` specifier in `boundaries.test.ts` and declare its type in `src/vite-env.d.ts`.
+    - _Requirements: 3.1, 14.4, 14.5_
+  - [x] 10.3 Write the Self_Feed loader tests
+    - Create `src/feed/load-self.test.ts`: `null` under Vitest, `null` payload, a valid payload, invalid JSON, and zero Reels.
+    - _Requirements: 14.4, 14.6_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The Requirement 13 suites stay required: the Demo_Feed, git log, storyboard, GitHub, and Repo_Fetcher loader tests, the Scene_View, Input_Bar, Filter_Tabs, and Feed_View component tests, the App smoke test, and the boundary checks.

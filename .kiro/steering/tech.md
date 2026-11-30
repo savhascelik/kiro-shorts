@@ -45,6 +45,8 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 | @types/react | `19.3.3` | web-studio devDependency |
 | @types/react-dom | `19.3.0` | web-studio devDependency |
 | fast-check | `4.11.0` | core-parser devDependency |
+| kokoro-js | `1.2.1` | narrator-voice dependency |
+| vitest | `4.1.12` | narrator-voice devDependency |
 
 ### Excluded upgrades
 
@@ -86,3 +88,15 @@ Run these from the workspace root:
 ## Cross-platform scripts
 
 Scripts must work on Windows PowerShell and POSIX shells. Use only pnpm, tsc, vite, and vitest executables chained with `&&`. Do not use shell-specific commands such as `rm` or `cp`, or environment variable interpolation.
+
+The one exception is `node <file>.js`, allowed only to run a package's own compiled CLI from its `dist/` folder, as the `@kiro-shorts/narrator-voice` `showcase:*` scripts do.
+
+## Narrator voice tool
+
+`packages/narrator-voice` (`@kiro-shorts/narrator-voice`) is a private, unpublished Node tool. It exports the showcase feed, checks the `reel-director` storyboard, and synthesizes narration with `kokoro-js` (Kokoro-82M, `q8`). It never enters the web-studio browser bundle; only its generated WAV files are committed. Its eSpeak NG dependency is GPL-3.0; see `packages/narrator-voice/THIRD_PARTY_NOTICES.md`. `onnxruntime-node`, `protobufjs`, and `sharp` are listed in `pnpm.onlyBuiltDependencies`.
+
+| Task | Command |
+| --- | --- |
+| Build the tool and its dependencies | `pnpm --filter "@kiro-shorts/narrator-voice..." build` |
+| Export `showcase/feed.json` | `pnpm --filter @kiro-shorts/narrator-voice showcase:export` |
+| Check and voice the storyboard | `pnpm --filter @kiro-shorts/narrator-voice showcase:finalize` |

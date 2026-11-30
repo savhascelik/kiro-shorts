@@ -17,6 +17,23 @@ export const GENERATOR_NAME = "@kiro-shorts/core-parser";
 /** Maximum `narration` length in characters on a narrated scene (Requirement 22.8). */
 export const MAX_NARRATION_LENGTH = 500;
 
+/** Narrator persona of a narrated reel: its accent color, caption style, and voice. */
+export type Persona = "crypt-keeper" | "mad-scientist" | "ghost";
+
+/** All Personas. */
+export const PERSONAS: readonly Persona[] = Object.freeze([
+  "crypt-keeper",
+  "mad-scientist",
+  "ghost",
+] as const);
+
+/**
+ * A scene `audioSrc`: a plain `.wav` file name with no folder, scheme, or
+ * `..`, so a storyboard can never point the player at another location. The
+ * studio owns the folder it is resolved against.
+ */
+export const AUDIO_SRC_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.wav$/;
+
 /** Composition_Defaults: 1080x1920 (9:16) at 30 fps (Requirement 21.1, 22.7). */
 export interface Composition {
   width: 1080;
@@ -142,6 +159,8 @@ export interface Scene {
   command?: string;
   prompt?: string;
   narration?: string;
+  /** Narrated mode only: file name of the scene's voice clip (`AUDIO_SRC_PATTERN`). */
+  audioSrc?: string;
 }
 
 /** One reel of the feed. */
@@ -150,6 +169,8 @@ export interface Reel {
   id: string;
   kind: ReelKind;
   title: string;
+  /** Narrated mode only: the narrator persona. */
+  persona?: Persona;
   /** Sum of the scene durations (Requirement 21.10). */
   durationInFrames: number;
   scenes: Scene[];

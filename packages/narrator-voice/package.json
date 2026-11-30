@@ -1,0 +1,31 @@
+{
+  "name": "@kiro-shorts/narrator-voice",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "showcase:export": "node dist/cli.js export",
+    "showcase:check": "node dist/cli.js check",
+    "showcase:voice": "node dist/cli.js voice",
+    "showcase:finalize": "node dist/cli.js finalize"
+  },
+  "dependencies": {
+    "@kiro-shorts/core-parser": "workspace:*",
+    "kokoro-js": "1.2.1"
+  },
+  "devDependencies": {
+    "vitest": "4.1.12"
+  }
+}

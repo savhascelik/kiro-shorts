@@ -18,9 +18,11 @@ import type { Ref } from "react";
 import type { Reel } from "@kiro-shorts/core-parser";
 import type { HighlighterCore } from "shiki/core";
 import { KIND_LABELS } from "../feed/kind-labels";
+import { reelHasAudio } from "../feed/load-showcase";
 import { PREPARING_CODE_MESSAGE } from "../feed/messages";
 import { prepareReelCode } from "../reels/prepare-code";
 import type { HighlighterState } from "../reels/use-highlighter";
+import { MuteButton } from "./MuteButton";
 import { ReelErrorBoundary } from "./ReelErrorBoundary";
 import { ReelPlayer } from "./ReelPlayer";
 import type { ReelPlayerHandle } from "./ReelPlayer";
@@ -39,6 +41,10 @@ export interface ReelCardProps {
   playerRef?: Ref<ReelPlayerHandle>;
   /** Overrides the system reduced-motion preference when set. */
   reducedMotion?: boolean;
+  /** Narration sound state, shared by every card (defaults to muted). */
+  muted?: boolean;
+  /** Toggles `muted`; the Mute_Button shows only when this is set and the Reel has audio. */
+  onToggleMute?: () => void;
 }
 
 /** Accessible name of a Reel_Card: `<Kind_Label>: <title>` (Requirement 12.3). */
@@ -52,6 +58,7 @@ interface ActiveReelProps {
   highlighter: HighlighterCore | null;
   playerRef?: Ref<ReelPlayerHandle>;
   reducedMotion?: boolean;
+  muted: boolean;
 }
 
 /**
@@ -59,13 +66,13 @@ interface ActiveReelProps {
  * inside the error boundary, so a throw while preparing code also shows the
  * render error message instead of breaking the Feed_View.
  */
-function ActiveReel({ reel, highlighter, playerRef, reducedMotion }: ActiveReelProps) {
+function ActiveReel({ reel, highlighter, playerRef, reducedMotion, muted }: ActiveReelProps) {
   // Keyed on the Reel (and so its id) and the Highlighter: runs once per Reel,
   // never per frame. Using the object, not only `reel.id`, avoids stale code if
   // a newly loaded feed reuses an id.
   const code = useMemo(() => prepareReelCode(reel, highlighter), [reel, highlighter]);
   const playerProps = reducedMotion === undefined ? {} : { reducedMotion };
-  return <ReelPlayer reel={reel} code={code} ref={playerRef} {...playerProps} />;
+  return <ReelPlayer reel={reel} code={code} ref={playerRef} muted={muted} {...playerProps} />;
 }
 
 export function ReelCard({
@@ -75,8 +82,11 @@ export function ReelCard({
   index,
   playerRef,
   reducedMotion,
+  muted = true,
+  onToggleMute,
 }: ReelCardProps) {
   let body;
+  let showMute = false;
   if (!active) {
     body = <ReelPoster reel={reel} />;
   } else if (highlighter.status === "loading") {
@@ -87,11 +97,13 @@ export function ReelCard({
     );
   } else {
     const ready = highlighter.status === "ready" ? (highlighter.highlighter ?? null) : null;
+    showMute = onToggleMute !== undefined && reelHasAudio(reel);
     body = (
       <ReelErrorBoundary>
         <ActiveReel
           reel={reel}
           highlighter={ready}
+          muted={muted}
           {...(playerRef === undefined ? {} : { playerRef })}
           {...(reducedMotion === undefined ? {} : { reducedMotion })}
         />
@@ -107,6 +119,9 @@ export function ReelCard({
       data-reel-index={index}
     >
       {body}
+      {showMute && onToggleMute !== undefined ? (
+        <MuteButton muted={muted} onToggle={onToggleMute} />
+      ) : null}
     </article>
   );
 }

@@ -77,7 +77,8 @@ describe("serializeReelFeed", () => {
     };
     expect(Object.keys(parsed)).toEqual([...MANIFEST_KEYS]);
     expect(Object.keys(parsed.composition)).toEqual([...COMPOSITION_KEYS]);
-    expect(Object.keys(parsed.reels[0]!)).toEqual([...REEL_KEYS]);
+    // `persona` is optional (narrated only) and absent from this fixture.
+    expect(Object.keys(parsed.reels[0]!)).toEqual(REEL_KEYS.filter((k) => k !== "persona"));
     const codeSceneKeys = Object.keys(parsed.reels[0]!.scenes[1]!);
     const expected = SCENE_KEYS.filter((k) => codeSceneKeys.includes(k));
     expect(codeSceneKeys).toEqual(expected);

@@ -9,6 +9,8 @@ import type { CurrentFeed, FeedSource } from "../feed/types";
 
 /** Display labels of the Feed_Sources. */
 export const FEED_SOURCE_LABELS: Readonly<Record<FeedSource, string>> = Object.freeze({
+  showcase: "Showcase",
+  self: "This repository",
   demo: "Demo",
   github: "GitHub",
   "git-log-file": "git log file",

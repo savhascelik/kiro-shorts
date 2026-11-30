@@ -24,9 +24,19 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 
 /* ---------- Studio_Shell ---------- */
 
+/* Desktop: Filter_Tabs sit in a sidebar to the left of the Feed_View.
+ * DOM (and Tab) order is unchanged; only grid placement differs. */
 .studio {
   display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header   header"
+    "input    input"
+    "hint     hint"
+    "tabs     feed"
+    "playlist feed"
+    "status   status";
   height: 100dvh;
   max-width: var(--ks-shell-max-width);
   margin: 0 auto;
@@ -137,35 +147,144 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 
 /* ---------- Filter_Tabs ---------- */
 
+.studio-header { grid-area: header; }
+.input-bar { grid-area: input; }
+.shortcut-hint { grid-area: hint; }
+.filter-tabs { grid-area: tabs; }
+.playlist { grid-area: playlist; }
+.feed-panel { grid-area: feed; }
+.status-region { grid-area: status; }
+
+/* Filled, borderless chips (YouTube style) with a small count badge.
+ * Desktop: they wrap at the top of the sidebar, above the playlist. */
 .filter-tabs {
   display: flex;
-  gap: var(--ks-space-xs);
-  padding: var(--ks-space-xs);
-  overflow-x: auto;
-  background: var(--ks-surface);
-  border: 1px solid var(--ks-border);
-  border-radius: var(--ks-radius-md);
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .filter-tab {
   flex: 0 0 auto;
-  min-height: var(--ks-control-height);
-  padding: 0 var(--ks-space-md);
-  border: 1px solid transparent;
-  border-radius: var(--ks-radius-sm);
-  background: transparent;
-  color: var(--ks-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border: none;
+  border-radius: var(--ks-radius-pill);
+  background: var(--ks-surface-raised);
+  color: var(--ks-text);
   font: inherit;
+  font-size: var(--ks-font-size-sm);
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.filter-tab:hover { color: var(--ks-text); }
-.filter-tab[aria-selected="true"] {
-  background: var(--ks-surface-raised);
-  border-color: var(--ks-accent);
-  color: var(--ks-text);
+.filter-tab__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--ks-radius-pill);
+  background: var(--ks-bg);
+  color: var(--ks-text-muted);
+  font-size: 0.6875rem;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
+
+.filter-tab:hover { background: var(--ks-border); }
+.filter-tab[aria-selected="true"] { background: var(--ks-text); color: var(--ks-bg); }
+.filter-tab[aria-selected="true"] .filter-tab__count { background: var(--ks-bg); color: var(--ks-text); }
+
+/* ---------- Reel_Playlist ---------- */
+
+.playlist { display: flex; flex-direction: column; min-height: 0; }
+.playlist__list {
+  position: relative; /* offsetParent for the active-item scroll */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ks-space-xs);
+  margin: 0;
+  padding: var(--ks-space-xs);
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ks-border) transparent;
+}
+
+.playlist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ks-space-sm);
+  width: 100%;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--ks-radius-md);
+  background: transparent;
+  color: var(--ks-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.playlist-item:hover { background: var(--ks-surface); }
+.playlist-item[aria-current="true"] { background: var(--ks-surface-raised); border-color: var(--ks-accent); }
+
+/* Fixed 9:16 size; `contain: strict` stops the Thumbnail from ever growing it. */
+.playlist-item__thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 45px;
+  height: 80px;
+  contain: strict;
+  overflow: hidden;
+  border-radius: var(--ks-radius-sm);
+  background: var(--ks-code-bg);
+}
+
+.playlist-item__frame, .playlist-item__frame * { pointer-events: none; }
+.playlist-item__frame { position: absolute; inset: 0; }
+.playlist-item__duration {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--ks-bg);
+  color: var(--ks-text);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.playlist-item__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
+.playlist-item__kind { color: var(--ks-accent); font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.playlist-item__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--ks-font-size-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.playlist-item__persona { font-size: 0.6875rem; font-weight: 600; font-style: italic; }
+.playlist-item__path {
+  overflow: hidden;
+  color: var(--ks-text-muted);
+  font-family: var(--ks-font-mono);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.playlist-item__now { color: var(--ks-text-muted); font-size: 0.6875rem; }
 
 /* ---------- Feed_View ---------- */
 
@@ -189,10 +308,12 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
   scroll-snap-type: y mandatory;
   scroll-padding: var(--ks-space-sm);
   overscroll-behavior: contain;
-  background: var(--ks-surface);
-  border: 1px solid var(--ks-border);
-  border-radius: var(--ks-radius-lg);
+  /* No panel chrome: only the reel itself is visible. Scrolling still works
+   * with wheel, touch, keys, and the Previous / Next buttons. */
+  scrollbar-width: none;
 }
+
+.feed::-webkit-scrollbar { display: none; }
 
 .feed-empty { margin: auto; color: var(--ks-text-muted); text-align: center; }
 /* Reel_Card: 9:16, scaled to the available height without cropping (Requirement 2.5). */
@@ -214,6 +335,29 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 }
 
 .reel-card[aria-current="true"] { border-color: var(--ks-accent); }
+
+/* Mute_Button: over the top-right of the active reel, above the Player. */
+.mute-button {
+  position: absolute;
+  top: var(--ks-space-md);
+  right: var(--ks-space-md);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ks-control-height);
+  padding: 0 var(--ks-space-md);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-pill);
+  background: var(--ks-bg);
+  color: var(--ks-text);
+  font: inherit;
+  font-size: var(--ks-font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mute-button:hover { border-color: var(--ks-accent); }
+.mute-button[aria-pressed="false"] { border-color: var(--ks-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ks-accent) 35%, transparent); }
 .reel-poster, .reel-card__status {
   display: flex;
   flex-direction: column;
@@ -243,7 +387,27 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 .status-region { min-height: 1.5em; color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
 .alert-lines { margin: 0; padding: var(--ks-space-sm) var(--ks-space-md); border-left: 3px solid var(--ks-danger); background: var(--ks-surface); color: var(--ks-text); }
 
+/* Mobile / narrow: one column. The playlist is hidden (swiping the feed replaces it),
+ * and the chips become one horizontal, swipeable row above the reel. */
+@media (max-width: 720px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "header" "input" "hint" "tabs" "feed" "status";
+    padding: var(--ks-space-sm) var(--ks-space-md);
+    gap: var(--ks-space-sm);
+  }
+  .playlist { display: none; }
+  .filter-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .filter-tabs::-webkit-scrollbar { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .feed { scroll-behavior: auto; }
-  .button { transition: none; }
+  .button, .filter-tab, .playlist-item { transition: none; }
 }

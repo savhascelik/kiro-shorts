@@ -65,7 +65,7 @@ function renderKind(props: SceneViewProps) {
 
 /** One Scene with its optional narration caption, filling the composition. */
 export function SceneView(props: SceneViewProps) {
-  const { scene, frame } = props;
+  const { scene, frame, persona } = props;
   return (
     <div
       style={{
@@ -78,7 +78,9 @@ export function SceneView(props: SceneViewProps) {
       }}
     >
       {renderKind(props)}
-      {scene.narration !== undefined ? <Caption text={scene.narration} frame={frame} /> : null}
+      {scene.narration !== undefined ? (
+        <Caption text={scene.narration} frame={frame} persona={persona} />
+      ) : null}
     </div>
   );
 }

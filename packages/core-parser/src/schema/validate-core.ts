@@ -30,6 +30,9 @@ export type ValidationErrorCode =
   | "code-step-too-long"
   | "narration-in-deterministic-mode"
   | "narration-too-long"
+  | "persona-in-deterministic-mode"
+  | "audio-in-deterministic-mode"
+  | "invalid-audio-src"
   | "unredacted-secret";
 
 /** Validation_Error: a JSON Pointer `path`, a stable `code`, and a message. */

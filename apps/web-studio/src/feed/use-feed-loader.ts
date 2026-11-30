@@ -18,6 +18,8 @@ import type { StudioAction } from "../ui/studio-reducer";
 import { isStoryboardFileName, readLocalFile } from "./file-loader";
 import { buildDemoFeed } from "./load-demo";
 import { loadGitLogText } from "./load-git-log";
+import { SELF_FEED } from "./load-self";
+import { SHOWCASE_FEED } from "./load-showcase";
 import { buildGithubFeed } from "./load-github";
 import { loadStoryboardText } from "./load-storyboard";
 import { fetchRepoPayloads } from "./repo-fetcher";
@@ -27,6 +29,8 @@ import type { LoadResult } from "./types";
 export interface FeedLoader {
   /** Sets the Demo_Feed as the Current_Feed (Requirement 3.8). Still bumps the generation. */
   loadDemo(): void;
+  /** Sets this repository's Showcase_Feed, else its Self_Feed, else the Demo_Feed. */
+  loadSelf(): void;
   /** Validates first; an invalid URL dispatches `url-invalid` and issues zero requests. */
   fetchRepo(rawUrl: string): void;
   /** Reads a local file and routes `.json` to the storyboard loader, else git log. */
@@ -90,6 +94,11 @@ export function useFeedLoader(
       dispatchResult(ticket, { ok: true, feed: buildDemoFeed() });
     };
 
+    const loadSelf = (): void => {
+      const ticket = startLoad();
+      dispatchResult(ticket, { ok: true, feed: SHOWCASE_FEED ?? SELF_FEED ?? buildDemoFeed() });
+    };
+
     const fetchRepo = (rawUrl: string): void => {
       const parsed = toRepoTarget(rawUrl);
       if (!parsed.ok) {
@@ -149,6 +158,6 @@ export function useFeedLoader(
       dispatch({ type: "load-cancelled" });
     };
 
-    return { loadDemo, fetchRepo, loadFile, cancel };
+    return { loadDemo, loadSelf, fetchRepo, loadFile, cancel };
   }, [dispatch, fetchImpl]);
 }

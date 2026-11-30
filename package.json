@@ -15,5 +15,12 @@
   "devDependencies": {
     "@types/node": "20.19.43",
     "typescript": "7.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "onnxruntime-node",
+      "protobufjs",
+      "sharp"
+    ]
   }
 }

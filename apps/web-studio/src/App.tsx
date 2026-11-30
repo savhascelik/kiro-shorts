@@ -10,12 +10,17 @@
  *   (DD4, DD7). Loads go through the loader; the reducer resets the
  *   Kind_Filter to `all` on every new Current_Feed (Requirement 5.7).
  * - The DOM order, which is also the Tab order, is StudioHeader, InputBar,
- *   ShortcutHint, FilterTabs, FeedView, then StatusRegion (Requirement 12.2).
- *   They are the six direct children of the `.studio` grid, in its row order.
+ *   ShortcutHint, FilterTabs, ReelPlaylist, FeedView, then StatusRegion
+ *   (Requirement 12.2). They are the direct children of the `.studio` grid.
+ *   CSS grid areas put FilterTabs and the playlist in a left sidebar on
+ *   desktop; on narrow screens the playlist is hidden and FilterTabs become
+ *   a row above the feed. The DOM order stays the same.
  */
 import { useCallback, useMemo, useReducer } from "react";
 import { kindCounts } from "./feed/kind-labels";
 import { buildDemoFeed } from "./feed/load-demo";
+import { SELF_FEED } from "./feed/load-self";
+import { SHOWCASE_FEED } from "./feed/load-showcase";
 import { repoUrlErrorMessage } from "./feed/messages";
 import { useFeedLoader } from "./feed/use-feed-loader";
 import { useHighlighter } from "./reels/use-highlighter";
@@ -27,16 +32,25 @@ import { InputBar } from "./ui/InputBar";
 import { ShortcutHint } from "./ui/ShortcutHint";
 import { StatusRegion } from "./ui/StatusRegion";
 import { StudioHeader } from "./ui/StudioHeader";
-import { initialStudioState, studioReducer } from "./ui/studio-reducer";
+import { ReelPlaylist } from "./ui/ReelPlaylist";
+import { initialStudioState, studioReducer, visibleReels } from "./ui/studio-reducer";
+import { useReducedMotion } from "./ui/use-reduced-motion";
 import type { KindFilter, StudioState } from "./ui/studio-reducer";
 
-/** `useReducer` initializer: the Demo_Feed as the first Current_Feed (Requirement 3.1). */
-function initDemoState(): StudioState {
-  return initialStudioState(buildDemoFeed());
+/**
+ * `useReducer` initializer: the narrated Showcase_Feed, else this repository's
+ * Self_Feed, else the Demo_Feed (Requirement 3.1; narrator-voice 8.1). All are
+ * bundled; zero requests.
+ */
+function initStartState(): StudioState {
+  return initialStudioState(SHOWCASE_FEED ?? SELF_FEED ?? buildDemoFeed());
 }
 
+/** True when a repository feed (Showcase or Self) exists for the This Repo button. */
+const HAS_REPO_FEED = SHOWCASE_FEED !== undefined || SELF_FEED !== undefined;
+
 export function App() {
-  const [state, dispatch] = useReducer(studioReducer, undefined, initDemoState);
+  const [state, dispatch] = useReducer(studioReducer, undefined, initStartState);
   const loader = useFeedLoader(dispatch);
   const highlighter = useHighlighter();
 
@@ -48,6 +62,15 @@ export function App() {
     (filter: KindFilter) => dispatch({ type: "filter-changed", filter }),
     [],
   );
+  const visible = useMemo(
+    () => visibleReels(state.feed, state.kindFilter),
+    [state.feed, state.kindFilter],
+  );
+  const onSelectReel = useCallback(
+    (index: number) => dispatch({ type: "active-changed", index }),
+    [],
+  );
+  const reducedMotion = useReducedMotion();
 
   return (
     <>
@@ -61,9 +84,17 @@ export function App() {
           onCancel={loader.cancel}
           onLoadFile={loader.loadFile}
           onLoadDemo={loader.loadDemo}
+          {...(HAS_REPO_FEED ? { onLoadSelf: loader.loadSelf } : {})}
         />
         <ShortcutHint />
         <FilterTabs active={state.kindFilter} counts={counts} onChange={onFilterChange} />
+        <ReelPlaylist
+          reels={visible}
+          activeIndex={state.activeIndex}
+          highlighter={highlighter}
+          onSelect={onSelectReel}
+          reducedMotion={reducedMotion}
+        />
         <FeedView state={state} dispatch={dispatch} highlighter={highlighter} />
         <StatusRegion statusText={state.statusMessage} alertLines={state.alertLines} />
       </main>
