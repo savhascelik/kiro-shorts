@@ -4,6 +4,8 @@
 import { isHostMessage, type HostMessage, type WebviewMessage } from "../shared/messages";
 interface VsCodeApi {
   postMessage(message: unknown): void;
+  getState(): unknown;
+  setState(state: unknown): unknown;
 }
 declare function acquireVsCodeApi(): VsCodeApi;
 let api: VsCodeApi | undefined;
@@ -22,4 +24,12 @@ export function onHostMessage(handler: (message: HostMessage) => void): () => vo
   };
   window.addEventListener("message", listener);
   return () => window.removeEventListener("message", listener);
+}
+/** The webview state saved with `setState`, or undefined (unvalidated: check its shape). */
+export function getState(): unknown {
+  return vscodeApi().getState?.() ?? undefined;
+}
+/** Saves `state`; VS Code keeps it while the view is hidden and across reloads. */
+export function setState(state: unknown): void {
+  vscodeApi().setState?.(state);
 }

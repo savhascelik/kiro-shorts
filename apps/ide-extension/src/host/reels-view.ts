@@ -1,0 +1,94 @@
+// The "Reels" webview view in the Kiro Shorts Activity Bar container.
+// Incoming messages that fail `isWebviewMessage` are dropped.
+import { randomBytes } from "node:crypto";
+import * as vscode from "vscode";
+import { isWebviewMessage, type HostMessage, type WebviewMessage } from "../shared/messages";
+import { buildWebviewHtml } from "./webview-html";
+export const REELS_VIEW_ID = "kiroShorts.reels";
+type MessageListener = (message: WebviewMessage) => void;
+type VisibilityListener = (visible: boolean) => void;
+export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
+  private readonly messageListeners = new Set<MessageListener>();
+  private readonly visibilityListeners = new Set<VisibilityListener>();
+  private viewSubscriptions: vscode.Disposable[] = [];
+  private view: vscode.WebviewView | undefined;
+  private ready = false;
+  constructor(private readonly extensionUri: vscode.Uri) {}
+  /** Registers the provider; the view keeps its state while hidden. */
+  register(): vscode.Disposable {
+    return vscode.window.registerWebviewViewProvider(REELS_VIEW_ID, this, {
+      webviewOptions: { retainContextWhenHidden: true },
+    });
+  }
+  resolveWebviewView(view: vscode.WebviewView): void {
+    this.releaseView();
+    this.view = view;
+    this.ready = false;
+    const webviewRoot = vscode.Uri.joinPath(this.extensionUri, "dist", "webview");
+    const webview = view.webview;
+    webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
+    webview.html = buildWebviewHtml({
+      cspSource: webview.cspSource,
+      nonce: randomBytes(16).toString("base64"),
+      scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "webview.js")).toString(),
+      styleUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "codicon.css")).toString(),
+    });
+    this.viewSubscriptions = [
+      webview.onDidReceiveMessage((message: unknown) => this.receive(message)),
+      view.onDidChangeVisibility(() => this.emitVisibility(view.visible)),
+      view.onDidDispose(() => {
+        if (this.view !== view) return;
+        this.releaseView();
+        this.emitVisibility(false);
+      }),
+    ];
+    this.emitVisibility(view.visible);
+  }
+  /** True while the view is resolved and shown. */
+  get isVisible(): boolean {
+    return this.view?.visible ?? false;
+  }
+  /** True once the current webview has posted `ready`. */
+  get isReady(): boolean {
+    return this.ready;
+  }
+  /** Sends a message to the webview; false when it was not delivered. */
+  async post(message: HostMessage): Promise<boolean> {
+    const view = this.view;
+    if (view === undefined || !this.ready) return false;
+    try {
+      return await view.webview.postMessage(message);
+    } catch {
+      return false;
+    }
+  }
+  /** Listens to valid webview messages until the returned disposable is disposed. */
+  onMessage(listener: MessageListener): vscode.Disposable {
+    this.messageListeners.add(listener);
+    return new vscode.Disposable(() => this.messageListeners.delete(listener));
+  }
+  /** Listens to the view being shown or hidden. */
+  onVisibilityChange(listener: VisibilityListener): vscode.Disposable {
+    this.visibilityListeners.add(listener);
+    return new vscode.Disposable(() => this.visibilityListeners.delete(listener));
+  }
+  dispose(): void {
+    this.releaseView();
+    this.messageListeners.clear();
+    this.visibilityListeners.clear();
+  }
+  private releaseView(): void {
+    for (const subscription of this.viewSubscriptions) subscription.dispose();
+    this.viewSubscriptions = [];
+    this.view = undefined;
+    this.ready = false;
+  }
+  private emitVisibility(visible: boolean): void {
+    for (const listener of [...this.visibilityListeners]) listener(visible);
+  }
+  private receive(message: unknown): void {
+    if (!isWebviewMessage(message)) return;
+    if (message.type === "ready") this.ready = true;
+    for (const listener of [...this.messageListeners]) listener(message);
+  }
+}

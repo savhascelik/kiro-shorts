@@ -1,12 +1,30 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// activate() with the vscode stub, a temp workspace folder and a temp home
+// (node:os homedir is mocked), so the real ~/.kiro is never read or written.
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
-import { activate, activationId } from "../src/extension";
-import { SETUP_PROMPTED_KEY } from "../src/host/recording-commands";
-import { HOOK_FILE_NAME } from "../src/hooks/hook-file";
-import { Uri, registeredCommands, resetStub, shownMessages, workspace } from "./vscode-stub";
+import { COMMAND_IDS, FOCUS_VIEW_COMMAND, ONBOARDING_REVEALED_KEY, activate } from "../src/extension";
+import { globalTarget } from "../src/hooks/install-target";
+import { REELS_VIEW_ID } from "../src/host/reels-view";
+import {
+  Uri,
+  commandHandlers,
+  executedCommands,
+  registeredCommands,
+  resetStub,
+  statusBarItems,
+  webviewViewProviders,
+  workspace,
+} from "./vscode-stub";
+
+const paths = vi.hoisted(() => ({ home: "" }));
+vi.mock("node:os", async (importOriginal) => {
+  const os = await importOriginal<typeof import("node:os")>();
+  return { ...os, homedir: () => paths.home };
+});
+
 interface Manifest {
   contributes?: { commands?: { command: string; title: string }[] };
 }
@@ -24,70 +42,100 @@ class FakeMemento {
     else this.values.set(key, value);
   }
 }
-function fakeContext(workspaceState = new FakeMemento()): {
+let base: string;
+let folder: string;
+function fakeContext(globalState = new FakeMemento()): {
   context: ExtensionContext;
   subscriptions: { dispose(): unknown }[];
 } {
   const subscriptions: { dispose(): unknown }[] = [];
   const context = {
     subscriptions,
-    workspaceState,
-    globalState: new FakeMemento(),
-    extensionUri: Uri.file(join(tmpdir(), "kiro-shorts-fake-extension")),
+    workspaceState: new FakeMemento(),
+    globalState,
+    extensionUri: Uri.file(join(base, "extension")),
+    extension: { packageJSON: { version: "0.1.0" } },
   };
   return { context: context as unknown as ExtensionContext, subscriptions };
 }
-const FIRST_RUN = /Set up episode recording now\?/;
+/** Every file and folder under `dir`, relative. */
+function listAll(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: "utf8" }).sort();
+}
+const focusCalls = (): number => executedCommands.filter((call) => call.id === FOCUS_VIEW_COMMAND).length;
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+beforeEach(() => {
+  resetStub();
+  base = mkdtempSync(join(tmpdir(), "ks-ext-"));
+  folder = join(base, "work");
+  paths.home = join(base, "home");
+  mkdirSync(folder);
+  mkdirSync(paths.home);
+  workspace.workspaceFolders = [{ uri: Uri.file(folder), name: "ws", index: 0 }];
+});
+afterEach(() => rmSync(base, { recursive: true, force: true }));
+
 describe("activate", () => {
-  beforeEach(() => resetStub());
-  it("registers exactly the manifest's command ids", () => {
-    const { context, subscriptions } = fakeContext();
-    activate(context);
-    expect(MANIFEST_IDS).toHaveLength(4);
+  it("registers exactly the three manifest commands, the view and the status bar item", () => {
+    activate(fakeContext().context);
+    expect(MANIFEST_IDS).toHaveLength(3);
+    expect([...COMMAND_IDS].sort()).toEqual([...MANIFEST_IDS].sort());
     expect([...registeredCommands].sort()).toEqual([...MANIFEST_IDS].sort());
-    // One disposable per command plus the episode watcher.
-    expect(subscriptions).toHaveLength(MANIFEST_IDS.length + 1);
+    expect(webviewViewProviders.get(REELS_VIEW_ID)?.options).toEqual({
+      webviewOptions: { retainContextWhenHidden: true },
+    });
+    expect(statusBarItems).toHaveLength(1);
+    expect(statusBarItems[0]?.text).toBe("$(circle-slash) Shorts");
+    expect(statusBarItems[0]?.command).toBe("kiroShorts.openPanel");
   });
+
   it("disposes every registration through context.subscriptions", () => {
     const { context, subscriptions } = fakeContext();
     activate(context);
     for (const subscription of subscriptions) subscription.dispose();
     expect(registeredCommands).toEqual([]);
+    expect(webviewViewProviders.size).toBe(0);
+    expect(statusBarItems[0]?.disposed).toBe(true);
   });
-  it("creates a new activation id on every activation", () => {
+
+  it("opens the Reels view from the Open Reels command", async () => {
     activate(fakeContext().context);
-    const first = activationId;
-    activate(fakeContext().context);
-    expect(first).toMatch(/^[0-9a-f-]{36}$/);
-    expect(activationId).not.toBe(first);
+    executedCommands.length = 0;
+    await commandHandlers.get("kiroShorts.openPanel")?.();
+    expect(executedCommands.map((call) => call.id)).toEqual([FOCUS_VIEW_COMMAND]);
   });
 });
-describe("first-run prompt", () => {
-  let folder: string;
-  beforeEach(() => {
-    resetStub();
-    folder = mkdtempSync(join(tmpdir(), "ks-ext-"));
-    workspace.workspaceFolders = [{ uri: Uri.file(folder), name: "ws", index: 0 }];
+
+describe("first activation", () => {
+  it("reveals the view once when nothing records, and writes no file", async () => {
+    const globalState = new FakeMemento();
+    activate(fakeContext(globalState).context);
+    await settle();
+    expect(focusCalls()).toBe(1);
+    expect(globalState.get(ONBOARDING_REVEALED_KEY)).toBe(true);
+    activate(fakeContext(globalState).context);
+    await settle();
+    expect(focusCalls()).toBe(1);
+    expect(listAll(folder)).toEqual([]);
+    expect(listAll(paths.home)).toEqual([]);
   });
-  afterEach(() => rmSync(folder, { recursive: true, force: true }));
-  const prompts = (): string[] => shownMessages.filter((message) => FIRST_RUN.test(message));
-  it("shows once per workspace in a trusted folder without the hook file", async () => {
-    const state = new FakeMemento();
-    activate(fakeContext(state).context);
-    await vi.waitFor(() => expect(prompts()).toHaveLength(1));
-    expect(state.get(SETUP_PROMPTED_KEY)).toBe(true);
-    activate(fakeContext(state).context);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(prompts()).toHaveLength(1);
-  });
-  it("stays silent in Restricted Mode or when the hook file exists", async () => {
+
+  it("reveals nothing in Restricted Mode", async () => {
     workspace.isTrusted = false;
+    const globalState = new FakeMemento();
+    activate(fakeContext(globalState).context);
+    await settle();
+    expect(focusCalls()).toBe(0);
+    expect(globalState.get(ONBOARDING_REVEALED_KEY)).toBeUndefined();
+  });
+
+  it("reveals nothing when recording is already set up", async () => {
+    const hook = globalTarget(paths.home).hookPath;
+    mkdirSync(join(hook, ".."), { recursive: true });
+    writeFileSync(hook, "{}\n");
     activate(fakeContext().context);
-    workspace.isTrusted = true;
-    mkdirSync(join(folder, ".kiro", "hooks"), { recursive: true });
-    writeFileSync(join(folder, ".kiro", "hooks", HOOK_FILE_NAME), "{}\n");
-    activate(fakeContext().context);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(prompts()).toEqual([]);
+    await settle();
+    expect(focusCalls()).toBe(0);
+    expect(statusBarItems[0]?.text).toBe("$(record) Shorts");
   });
 });

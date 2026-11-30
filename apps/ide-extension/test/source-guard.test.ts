@@ -82,6 +82,24 @@ describe("ide-extension sources", () => {
     expect(appImports).toEqual([]);
   });
 
+  it("keeps panel chrome to theme variables: no colour literals, gradients, transitions, animations or emoji", () => {
+    const chrome = FILES.filter(({ key }) => key.startsWith("webview/") && !key.startsWith("webview/reel/"));
+    expect(chrome.map((file) => file.key)).toContain("webview/styles.ts");
+    const forbidden: [string, RegExp][] = [
+      ["hex colour", /#[0-9a-fA-F]{3,8}\b/],
+      ["rgb()", /\brgba?\(/],
+      ["hsl()", /\bhsla?\(/],
+      ["gradient", /gradient\(/],
+      ["transition", /\btransition\s*:/],
+      ["animation", /\banimation\s*:/],
+      ["emoji", /\p{Extended_Pictographic}/u],
+    ];
+    const hits = chrome.flatMap(({ key, text }) =>
+      forbidden.filter(([, pattern]) => pattern.test(text)).map(([name]) => `${key}: ${name}`),
+    );
+    expect(hits).toEqual([]);
+  });
+
   it("imports and declares no analytics, telemetry, or LLM package", () => {
     const manifest = JSON.parse(readFileSync(join(APP_DIR, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;

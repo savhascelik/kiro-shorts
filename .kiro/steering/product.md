@@ -58,6 +58,7 @@ The Narrator is an optional, opt-in feature. It is off unless the user explicitl
 - kiro-shorts keeps repository content, redacted content, and Storyboard JSON files on the local machine.
 - kiro-shorts has no backend service, telemetry, or upload step.
 - The IDE extension makes no network calls. Its hooks, recorder, episode files, and webview all stay on the local machine.
+- When the user records all Kiro windows, the global recorder also appends redacted events to `~/.kiro/kiro-shorts/stream/` on the local machine.
 - The only path by which repository content leaves the local machine is the user's own Kiro session, when the user explicitly invokes the Narrator on redacted content.
 - Fetching a public GitHub repository is a download that the user starts. It never uploads local repository content.
 

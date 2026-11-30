@@ -3,7 +3,8 @@ import { buildCsp, buildWebviewHtml } from "../src/host/webview-html";
 const CSP_SOURCE = "vscode-webview://abc123";
 const NONCE = "q1Zx+9/abcDEF0123456==";
 const SCRIPT = "vscode-webview://abc123/dist/webview/webview.js";
-const html = buildWebviewHtml({ cspSource: CSP_SOURCE, nonce: NONCE, scriptUri: SCRIPT });
+const STYLE = "vscode-webview://abc123/dist/webview/codicon.css";
+const html = buildWebviewHtml({ cspSource: CSP_SOURCE, nonce: NONCE, scriptUri: SCRIPT, styleUri: STYLE });
 function cspOf(document: string): string {
   const match = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(document);
   return match?.[1] ?? "";
@@ -45,5 +46,11 @@ describe("buildWebviewHtml", () => {
   });
   it("has the root element", () => {
     expect(html).toContain('<div id="root"></div>');
+  });
+  it("links codicon.css as its one stylesheet, which style-src allows", () => {
+    const links = [...html.matchAll(/<link\b[^>]*>/g)].map((match) => match[0]);
+    expect(links).toEqual([`<link rel="stylesheet" href="${STYLE}">`]);
+    expect(STYLE.startsWith(CSP_SOURCE)).toBe(true);
+    expect(parsed.get("font-src")).toEqual([CSP_SOURCE]);
   });
 });

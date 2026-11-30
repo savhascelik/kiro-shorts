@@ -1,6 +1,6 @@
 {
   "name": "@kiro-shorts/ide-extension",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -28,10 +28,28 @@
     }
   },
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kiroShorts",
+          "title": "Kiro Shorts",
+          "icon": "media/kiro-shorts.svg"
+        }
+      ]
+    },
+    "views": {
+      "kiroShorts": [
+        {
+          "type": "webview",
+          "id": "kiroShorts.reels",
+          "name": "Reels"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "kiroShorts.openPanel",
-        "title": "Kiro Shorts: Open Panel"
+        "title": "Kiro Shorts: Open Reels"
       },
       {
         "command": "kiroShorts.setupRecording",
@@ -40,12 +58,22 @@
       {
         "command": "kiroShorts.removeRecording",
         "title": "Kiro Shorts: Remove Episode Recording"
-      },
-      {
-        "command": "kiroShorts.runSpikeChecks",
-        "title": "Kiro Shorts: Run Spike Checks"
       }
-    ]
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "kiroShorts.setupRecording",
+          "when": "view == kiroShorts.reels",
+          "group": "recording@1"
+        },
+        {
+          "command": "kiroShorts.removeRecording",
+          "when": "view == kiroShorts.reels",
+          "group": "recording@2"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json && vite build -c vite.host.config.ts && vite build -c vite.recorder.config.ts && vite build -c vite.webview.config.ts && tsc -p build/tsconfig.json",
@@ -55,11 +83,10 @@
   },
   "dependencies": {
     "@kiro-shorts/core-parser": "workspace:*",
-    "@remotion/player": "4.0.547",
     "@shikijs/magic-move": "4.6.0",
+    "@vscode/codicons": "0.0.45",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.547",
     "shiki": "4.6.0"
   },
   "devDependencies": {

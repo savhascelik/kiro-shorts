@@ -109,6 +109,7 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 | @vscode/vsce | `3.9.2` | ide-extension devDependency |
 | react, react-dom | `19.3.1` | ide-extension dependency (same as web-studio) |
 | shiki, @shikijs/magic-move | `4.6.0` | ide-extension dependency (same as web-studio) |
+| @vscode/codicons | `0.0.45` | ide-extension dependency (CC-BY-4.0 font and CSS, copied into `dist/webview/`) |
 | vite | `8.4.0` | ide-extension devDependency |
 | @vitejs/plugin-react | `6.3.0` | ide-extension devDependency |
 | vitest | `4.1.12` | ide-extension devDependency |

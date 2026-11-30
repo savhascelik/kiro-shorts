@@ -48,91 +48,182 @@ export class RelativePattern {
   ) {}
 }
 
-export enum ViewColumn {
-  Active = -1,
-  Beside = -2,
-  One = 1,
-  Two = 2,
+export enum StatusBarAlignment {
+  Left = 1,
+  Right = 2,
 }
+
+type Folder = { uri: Uri; name: string; index: number };
+type Handler = (...args: unknown[]) => unknown;
 
 /** Command ids passed to `commands.registerCommand`, in registration order. */
 export const registeredCommands: string[] = [];
+/** Handlers of the registered commands, by id. */
+export const commandHandlers = new Map<string, Handler>();
+/** Calls of `commands.executeCommand`, in order. */
+export const executedCommands: { id: string; args: unknown[] }[] = [];
 /** Information messages shown through `window.showInformationMessage`. */
 export const shownMessages: string[] = [];
 /** Messages shown through `window.showWarningMessage` and `window.showErrorMessage`. */
 export const shownWarnings: string[] = [];
 export const shownErrors: string[] = [];
-/** Queued dialog answers, used in order: an item index for Quick Picks, an action for warnings. */
-export const dialogAnswers = { quickPick: [] as number[], warning: [] as string[] };
+/** Modal warnings (`{ modal: true }`), a subset of `shownWarnings`. */
+export const shownModals: string[] = [];
+/** Quick Picks shown, with their items. */
+export const shownQuickPicks: { items: readonly unknown[]; options: unknown }[] = [];
+/** Queued dialog answers, used in order: an item index for Quick Picks, an action for warnings and info messages. */
+export const dialogAnswers = { quickPick: [] as number[], warning: [] as string[], info: [] as string[] };
 /** Watchers created through `workspace.createFileSystemWatcher`, with their emitters. */
 export const fileWatchers: { created: EventEmitter<Uri>; changed: EventEmitter<Uri> }[] = [];
+/** Status bar items created through `window.createStatusBarItem`. */
+export const statusBarItems: FakeStatusBarItem[] = [];
+/** Providers passed to `window.registerWebviewViewProvider`, by view id. */
+export const webviewViewProviders = new Map<string, { provider: unknown; options: unknown }>();
+/** Fires `workspace.onDidChangeWorkspaceFolders`. */
+export const workspaceFolderChanges = new EventEmitter<{ added: Folder[]; removed: Folder[] }>();
+
+export interface FakeStatusBarItem {
+  id: string;
+  alignment: StatusBarAlignment;
+  name: string | undefined;
+  text: string;
+  tooltip: string | undefined;
+  command: string | undefined;
+  shown: boolean;
+  disposed: boolean;
+  show(): void;
+  hide(): void;
+  dispose(): void;
+}
 
 export function resetStub(): void {
   registeredCommands.length = 0;
+  commandHandlers.clear();
+  executedCommands.length = 0;
   shownMessages.length = 0;
   shownWarnings.length = 0;
   shownErrors.length = 0;
+  shownModals.length = 0;
+  shownQuickPicks.length = 0;
   dialogAnswers.quickPick.length = 0;
   dialogAnswers.warning.length = 0;
+  dialogAnswers.info.length = 0;
   fileWatchers.length = 0;
+  statusBarItems.length = 0;
+  webviewViewProviders.clear();
+  workspaceFolderChanges.dispose();
   workspace.workspaceFolders = undefined;
   workspace.isTrusted = true;
 }
 
 export const commands = {
-  registerCommand(id: string, _handler: (...args: unknown[]) => unknown): Disposable {
+  registerCommand(id: string, handler: Handler): Disposable {
     registeredCommands.push(id);
+    commandHandlers.set(id, handler);
     return new Disposable(() => {
       const index = registeredCommands.indexOf(id);
       if (index >= 0) registeredCommands.splice(index, 1);
+      commandHandlers.delete(id);
     });
+  },
+  async executeCommand(id: string, ...args: unknown[]): Promise<unknown> {
+    executedCommands.push({ id, args });
+    return commandHandlers.get(id)?.(...args);
   },
 };
 
+/** A fake WebviewView resolved through the registered provider of `viewId`. */
+export function resolveFakeView(viewId: string, visible = true) {
+  const entry = webviewViewProviders.get(viewId);
+  if (entry === undefined) throw new Error(`no provider for ${viewId}`);
+  const received = new EventEmitter<unknown>();
+  const visibility = new EventEmitter<void>();
+  const disposed = new EventEmitter<void>();
+  const posts: unknown[] = [];
+  const view = {
+    visible,
+    webview: {
+      html: "",
+      options: {} as unknown,
+      cspSource: "vscode-webview://stub",
+      asWebviewUri: (uri: Uri) => uri,
+      postMessage: async (message: unknown) => {
+        posts.push(message);
+        return true;
+      },
+      onDidReceiveMessage: received.event,
+    },
+    onDidChangeVisibility: visibility.event,
+    onDidDispose: disposed.event,
+  };
+  (entry.provider as { resolveWebviewView(view: unknown): void }).resolveWebviewView(view);
+  return {
+    view,
+    posts,
+    send: (message: unknown) => received.fire(message),
+    setVisible: (value: boolean) => {
+      view.visible = value;
+      visibility.fire();
+    },
+    dispose: () => disposed.fire(),
+  };
+}
+
 export const window = {
-  async showInformationMessage(message: string, ..._items: unknown[]): Promise<undefined> {
+  async showInformationMessage(message: string, ..._items: unknown[]): Promise<string | undefined> {
     shownMessages.push(message);
-    return undefined;
+    return dialogAnswers.info.shift();
   },
-  async showWarningMessage(message: string, ..._items: unknown[]): Promise<string | undefined> {
+  async showWarningMessage(message: string, ...items: unknown[]): Promise<string | undefined> {
     shownWarnings.push(message);
+    const options = items[0];
+    if (typeof options === "object" && options !== null && (options as { modal?: unknown }).modal === true) {
+      shownModals.push(message);
+    }
     return dialogAnswers.warning.shift();
   },
   async showErrorMessage(message: string, ..._items: unknown[]): Promise<undefined> {
     shownErrors.push(message);
     return undefined;
   },
-  async showQuickPick(items: readonly unknown[], _options?: unknown): Promise<unknown> {
+  async showQuickPick(items: readonly unknown[], options?: unknown): Promise<unknown> {
+    shownQuickPicks.push({ items, options });
     const index = dialogAnswers.quickPick.shift();
     return index === undefined ? undefined : items[index];
   },
-  createOutputChannel(name: string) {
-    const lines: string[] = [];
-    return { name, lines, appendLine: (line: string) => lines.push(line), show: () => {}, dispose: () => {} };
-  },
-  createWebviewPanel(viewType: string, title: string, _column: unknown, _options?: unknown) {
-    const onDidDispose = new EventEmitter<void>();
-    const onDidReceiveMessage = new EventEmitter<unknown>();
-    return {
-      viewType,
-      title,
-      webview: {
-        html: "",
-        cspSource: "vscode-webview://stub",
-        asWebviewUri: (uri: Uri) => uri,
-        postMessage: async (_message: unknown) => true,
-        onDidReceiveMessage: onDidReceiveMessage.event,
+  createStatusBarItem(id: string, alignment: StatusBarAlignment, _priority?: number): FakeStatusBarItem {
+    const item: FakeStatusBarItem = {
+      id,
+      alignment,
+      name: undefined,
+      text: "",
+      tooltip: undefined,
+      command: undefined,
+      shown: false,
+      disposed: false,
+      show: () => {
+        item.shown = true;
       },
-      onDidDispose: onDidDispose.event,
-      reveal: () => {},
-      dispose: () => onDidDispose.fire(),
+      hide: () => {
+        item.shown = false;
+      },
+      dispose: () => {
+        item.disposed = true;
+      },
     };
+    statusBarItems.push(item);
+    return item;
+  },
+  registerWebviewViewProvider(viewId: string, provider: unknown, options?: unknown): Disposable {
+    webviewViewProviders.set(viewId, { provider, options });
+    return new Disposable(() => webviewViewProviders.delete(viewId));
   },
 };
 
 export const workspace = {
-  workspaceFolders: undefined as { uri: Uri; name: string; index: number }[] | undefined,
+  workspaceFolders: undefined as Folder[] | undefined,
   isTrusted: true as boolean,
+  onDidChangeWorkspaceFolders: workspaceFolderChanges.event,
   fs: {
     async readFile(_uri: Uri): Promise<Uint8Array> {
       return new Uint8Array();

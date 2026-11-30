@@ -1,5 +1,5 @@
-// setupRecording with the vscode stub, a temp workspace and a temp fake home:
-// never the real ~/.kiro. The Node check is mocked per test.
+// Setup and removal with the vscode stub, a temp workspace and a temp fake
+// home: never the real ~/.kiro. The Node check is mocked per test.
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,30 +7,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 import { globalTarget, workspaceTarget } from "../src/hooks/install-target";
 import { checkNode } from "../src/host/node-check";
-import { INSTALL_STATE_KEYS, setupRecording, type RecordingContext } from "../src/host/recording-commands";
-import { Uri, dialogAnswers, resetStub, shownWarnings, workspace } from "./vscode-stub";
+import {
+  NO_FOLDER,
+  RESTRICTED_MODE,
+  installScope,
+  removeRecordingCommand,
+  setupRecording,
+  type RecordingContext,
+} from "../src/host/recording-commands";
+import { episodesDir } from "../src/recorder/episode-store";
+import {
+  Uri,
+  dialogAnswers,
+  resetStub,
+  shownModals,
+  shownQuickPicks,
+  shownWarnings,
+  workspace,
+} from "./vscode-stub";
 
 vi.mock("../src/host/node-check", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/host/node-check")>()),
   checkNode: vi.fn(),
 }));
 
-class FakeMemento {
-  readonly values = new Map<string, unknown>();
-  get(key: string): unknown {
-    return this.values.get(key);
-  }
-  async update(key: string, value: unknown): Promise<void> {
-    if (value === undefined) this.values.delete(key);
-    else this.values.set(key, value);
-  }
-}
-
 let base: string;
 let folder: string;
 let home: string;
-let workspaceState: FakeMemento;
-let globalState: FakeMemento;
 let rc: RecordingContext;
 
 beforeEach(() => {
@@ -45,10 +48,8 @@ beforeEach(() => {
   mkdirSync(join(extension, "dist", "recorder"), { recursive: true });
   writeFileSync(join(extension, "dist", "recorder", "recorder.mjs"), "process.exit(0);\n");
   workspace.workspaceFolders = [{ uri: Uri.file(folder), name: "ws", index: 0 }];
-  workspaceState = new FakeMemento();
-  globalState = new FakeMemento();
-  const context = { workspaceState, globalState, extensionUri: Uri.file(extension), subscriptions: [] };
-  rc = { context: context as unknown as ExtensionContext, activationId: "act-1", homeDir: home };
+  const context = { extensionUri: Uri.file(extension), subscriptions: [] };
+  rc = { context: context as unknown as ExtensionContext, homeDir: home };
 });
 afterEach(() => {
   vi.mocked(checkNode).mockReset();
@@ -58,24 +59,26 @@ afterEach(() => {
 const nothingInstalled = (): void => {
   expect(existsSync(workspaceTarget(folder).hookPath)).toBe(false);
   expect(existsSync(globalTarget(home).hookPath)).toBe(false);
-  expect(workspaceState.values.size + globalState.values.size).toBe(0);
+  expect(existsSync(join(home, ".kiro"))).toBe(false);
 };
+const quickPickDetails = (): string[] =>
+  (shownQuickPicks[0]?.items ?? []).map((item) => String((item as { detail?: string }).detail));
 
 describe("setupRecording refusals", () => {
-  it("refuses in Restricted Mode", async () => {
+  it("refuses in Restricted Mode before any Quick Pick", async () => {
     workspace.isTrusted = false;
     dialogAnswers.quickPick.push(0);
     await setupRecording(rc);
-    expect(shownWarnings).toHaveLength(1);
-    expect(shownWarnings[0]).toContain("Restricted Mode");
+    expect(shownWarnings).toEqual([RESTRICTED_MODE]);
+    expect(shownQuickPicks).toEqual([]);
     nothingInstalled();
   });
 
-  it("refuses without an open folder", async () => {
+  it("refuses the workspace pick without an open folder", async () => {
     workspace.workspaceFolders = undefined;
-    dialogAnswers.quickPick.push(0);
+    dialogAnswers.quickPick.push(1);
     await setupRecording(rc);
-    expect(shownWarnings).toEqual([expect.stringContaining("open a folder first")]);
+    expect(shownWarnings).toEqual([NO_FOLDER]);
     nothingInstalled();
   });
 
@@ -93,33 +96,93 @@ describe("setupRecording refusals", () => {
       nothingInstalled();
     }
   });
+
+  it("writes nothing when the Quick Pick is dismissed", async () => {
+    await setupRecording(rc);
+    expect(shownQuickPicks).toHaveLength(1);
+    nothingInstalled();
+  });
 });
 
-describe("setupRecording installs", () => {
-  it("installs workspace hooks and records the install state", async () => {
-    dialogAnswers.quickPick.push(0);
+describe("setupRecording installs after one Quick Pick", () => {
+  it("offers all Kiro windows first and names every path each choice writes", async () => {
     await setupRecording(rc);
-    const target = workspaceTarget(folder);
-    expect(existsSync(target.hookPath)).toBe(true);
-    expect(existsSync(target.scriptPath)).toBe(true);
-    expect(workspaceState.get(INSTALL_STATE_KEYS.workspace)).toMatchObject({ activationId: "act-1" });
-    expect(globalState.values.size).toBe(0);
+    const items = (shownQuickPicks[0]?.items ?? []) as { label: string }[];
+    expect(items.map((item) => item.label)).toEqual(["All Kiro windows (recommended)", "This workspace only"]);
+    const global = globalTarget(home);
+    const local = workspaceTarget(folder);
+    const [globalDetail = "", workspaceDetail = ""] = quickPickDetails();
+    for (const path of [global.hookPath, global.scriptPath, global.streamDir ?? "-"]) {
+      expect(globalDetail).toContain(path);
+    }
+    for (const path of [local.hookPath, local.scriptPath, episodesDir(folder)]) expect(workspaceDetail).toContain(path);
   });
 
-  it("writes global hooks only after the modal confirmation", async () => {
-    dialogAnswers.quickPick.push(1);
-    await setupRecording(rc);
-    expect(shownWarnings).toEqual(["Install Kiro Shorts hooks for every workspace?"]);
-    nothingInstalled();
-
-    dialogAnswers.quickPick.push(1);
-    dialogAnswers.warning.push("Install");
+  it("writes the global hook, recorder and stream folder under the temp home with no modal", async () => {
+    dialogAnswers.quickPick.push(0);
     await setupRecording(rc);
     const target = globalTarget(home);
+    expect(shownQuickPicks).toHaveLength(1);
+    expect(shownModals).toEqual([]);
+    expect(shownWarnings).toEqual([]);
     expect(existsSync(target.hookPath)).toBe(true);
     expect(existsSync(target.scriptPath)).toBe(true);
-    expect(globalState.get(INSTALL_STATE_KEYS.global)).toMatchObject({ activationId: "act-1" });
-    expect(workspaceState.values.size).toBe(0);
+    expect(existsSync(target.streamDir ?? "")).toBe(true);
     expect(existsSync(workspaceTarget(folder).hookPath)).toBe(false);
+  });
+
+  it("writes the workspace hook, recorder and episodes folder for the workspace pick", async () => {
+    dialogAnswers.quickPick.push(1);
+    await setupRecording(rc);
+    const target = workspaceTarget(folder);
+    expect(shownModals).toEqual([]);
+    expect(existsSync(target.hookPath)).toBe(true);
+    expect(existsSync(target.scriptPath)).toBe(true);
+    expect(existsSync(episodesDir(folder))).toBe(true);
+    expect(existsSync(join(home, ".kiro"))).toBe(false);
+  });
+});
+
+describe("installScope", () => {
+  it("installs without any dialog", async () => {
+    expect(await installScope(rc, "global")).toEqual({ ok: true });
+    expect(existsSync(globalTarget(home).hookPath)).toBe(true);
+    expect(shownQuickPicks).toEqual([]);
+    expect(shownWarnings).toEqual([]);
+  });
+
+  it("returns the refusal messages instead of showing them", async () => {
+    workspace.isTrusted = false;
+    expect(await installScope(rc, "global")).toEqual({ ok: false, message: RESTRICTED_MODE });
+    workspace.isTrusted = true;
+    workspace.workspaceFolders = undefined;
+    expect(await installScope(rc, "workspace")).toEqual({ ok: false, message: NO_FOLDER });
+    vi.mocked(checkNode).mockResolvedValue({ ok: false, reason: "found Node.js v18.20.4" });
+    const result = await installScope(rc, "global");
+    expect(result.ok).toBe(false);
+    expect(result.ok ? "" : result.message).toContain("found Node.js v18.20.4");
+    expect(shownWarnings).toEqual([]);
+    nothingInstalled();
+  });
+
+  it("allows the global scope without an open folder", async () => {
+    workspace.workspaceFolders = undefined;
+    expect(await installScope(rc, "global")).toEqual({ ok: true });
+    expect(existsSync(globalTarget(home).scriptPath)).toBe(true);
+  });
+});
+
+describe("removeRecordingCommand", () => {
+  it("deletes the hook files only after the modal confirmation", async () => {
+    await installScope(rc, "global");
+    dialogAnswers.quickPick.push(0);
+    await removeRecordingCommand(rc);
+    expect(shownModals).toHaveLength(1);
+    expect(existsSync(globalTarget(home).hookPath)).toBe(true);
+    dialogAnswers.quickPick.push(0);
+    dialogAnswers.warning.push("Remove");
+    await removeRecordingCommand(rc);
+    expect(existsSync(globalTarget(home).hookPath)).toBe(false);
+    expect(existsSync(globalTarget(home).streamDir ?? "")).toBe(true);
   });
 });

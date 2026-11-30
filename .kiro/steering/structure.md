@@ -52,15 +52,16 @@ kiro-shorts/
         ├── tsconfig.json     # Host, recorder, shared and tests; tsconfig.webview.json for the webview
         ├── vite.host.config.ts      # Extension host bundle (CJS, vscode external)
         ├── vite.recorder.config.ts  # Hook recorder bundle (one self-contained .mjs)
-        ├── vite.webview.config.ts   # Webview app bundle (React, lazy Shiki chunks)
+        ├── vite.webview.config.ts   # Webview app bundle (React, lazy chunks, codicon font and CSS)
         ├── vitest.config.ts  # Node environment, vscode aliased to test/vscode-stub.ts
         ├── build/            # Packaging CLI (pack-vsix.ts, shipping-manifest.ts), compiled with tsc
+        ├── media/            # Activity Bar icon (kiro-shorts.svg)
         ├── src/
-        │   ├── extension.ts  # activate(): commands, episode watcher, first-run prompt
+        │   ├── extension.ts  # activate(): commands, Reels view, status bar, one-time reveal
         │   ├── shared/       # Episode contract and host<->webview messages (no Node, no DOM)
         │   ├── hooks/        # Hook file content and install/remove per scope
         │   ├── recorder/     # Node hook recorder run by Kiro hooks
-        │   ├── host/         # vscode layer: panel, watcher, redaction for the UI, spike checks
+        │   ├── host/         # vscode layer: Reels view, status bar, watcher, setup, redaction for the UI
         │   └── webview/      # React webview app (DOM only)
         └── test/             # Vitest tests; test/webview/ opts into jsdom
 ```
@@ -111,7 +112,7 @@ Key paths:
 
 ### apps/ide-extension
 
-`@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, and the webview panel beside the editor.
+`@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, and the Reels webview view in the Activity Bar.
 
 - The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, and posts episodes to the webview.
 - The hook recorder (`src/recorder/`) is bundled into one Node script that the hooks copy into a workspace. It records episodes locally and prints nothing.

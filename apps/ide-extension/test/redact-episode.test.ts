@@ -29,7 +29,7 @@ function episode(overrides: Partial<Episode> = {}): Episode {
 }
 /** The message the watcher would post, serialized as postMessage would carry it. */
 function wire(input: Episode): string {
-  const message: HostMessage = { type: "episode", episode: redactEpisodeForUi(input), hostReceivedAt: 1, via: "fs-watch" };
+  const message: HostMessage = { type: "episodes", episodes: [redactEpisodeForUi(input)] };
   return JSON.stringify(message);
 }
 describe("redactEpisodeForUi", () => {

@@ -1,5 +1,5 @@
 // Packaging CLI, run as `node dist/build/pack-vsix.js` from the app directory
-// (pnpm runs package scripts there). Stages the bundles, README, LICENSE,
+// (pnpm runs package scripts there). Stages the bundles, media/, README, LICENSE,
 // THIRD_PARTY_NOTICES.md and the shipping manifest in dist/vsix-stage, then writes the .vsix into the
 // repository's dist/ide-extension/ folder with @vscode/vsce.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +7,13 @@ import { join, resolve } from "node:path";
 import { createVSIX } from "@vscode/vsce";
 import { EXTENSION_NAME, toShippingManifest, type Manifest } from "./shipping-manifest.js";
 
-const REQUIRED_OUTPUTS = ["dist/host/extension.cjs", "dist/recorder/recorder.mjs", "dist/webview/webview.js"];
+const REQUIRED_OUTPUTS = [
+  "dist/host/extension.cjs",
+  "dist/recorder/recorder.mjs",
+  "dist/webview/webview.js",
+  "dist/webview/codicon.css",
+  "media/kiro-shorts.svg",
+];
 const BUNDLE_DIRS = ["host", "recorder", "webview"];
 
 async function main(): Promise<number> {
@@ -25,6 +31,7 @@ async function main(): Promise<number> {
   for (const dir of BUNDLE_DIRS) {
     cpSync(join(appDir, "dist", dir), join(stage, "dist", dir), { recursive: true });
   }
+  cpSync(join(appDir, "media"), join(stage, "media"), { recursive: true });
   cpSync(join(appDir, "README.md"), join(stage, "README.md"));
   cpSync(join(repoRoot, "LICENSE"), join(stage, "LICENSE"));
   cpSync(join(appDir, "THIRD_PARTY_NOTICES.md"), join(stage, "THIRD_PARTY_NOTICES.md"));
