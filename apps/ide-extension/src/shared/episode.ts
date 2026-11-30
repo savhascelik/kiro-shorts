@@ -107,8 +107,11 @@ function isArrayOf<T>(value: unknown, check: (v: unknown) => v is T): value is T
 }
 /** A `.episode.json` file's content, shape-validated, or null. */
 export function parseEpisode(text: string): Episode | null {
-  const o = parseObject(text);
-  if (o === null || o.v !== 1 || !isString(o.id) || !isString(o.sessionId)) return null;
+  return toEpisode(parseObject(text));
+}
+/** A shape-validated copy of an already parsed value, or null. */
+export function toEpisode(o: unknown): Episode | null {
+  if (!isObject(o) || o.v !== 1 || !isString(o.id) || !isString(o.sessionId)) return null;
   if (!isScope(o.scope) || typeof o.synthetic !== "boolean") return null;
   if (!(o.startedAt === null || isTime(o.startedAt)) || !isTime(o.stoppedAt) || !isTime(o.writtenAt)) {
     return null;

@@ -45,7 +45,8 @@ describe("activate", () => {
     activate(context);
     expect(MANIFEST_IDS).toHaveLength(4);
     expect([...registeredCommands].sort()).toEqual([...MANIFEST_IDS].sort());
-    expect(subscriptions).toHaveLength(MANIFEST_IDS.length);
+    // One disposable per command plus the episode watcher.
+    expect(subscriptions).toHaveLength(MANIFEST_IDS.length + 1);
   });
   it("disposes every registration through context.subscriptions", () => {
     const { context, subscriptions } = fakeContext();

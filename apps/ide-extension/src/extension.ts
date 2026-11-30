@@ -3,6 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import * as vscode from "vscode";
+import { EpisodeWatcher } from "./host/episode-watcher";
+import { KiroShortsPanel } from "./host/panel";
 import {
   maybePromptSetup,
   removeRecordingCommand,
@@ -22,7 +24,18 @@ export let activationId = "";
 export function activate(context: vscode.ExtensionContext): void {
   activationId = randomUUID();
   const rc: RecordingContext = { context, activationId, homeDir: homedir() };
+  const watcher = new EpisodeWatcher(context.workspaceState);
+  context.subscriptions.push(watcher);
+  watcher.start();
+  const showPanel = (): KiroShortsPanel => {
+    const { panel, created } = KiroShortsPanel.createOrShow(context.extensionUri);
+    if (created) watcher.attach(panel);
+    return panel;
+  };
   const handlers: Partial<Record<CommandId, () => Promise<void>>> = {
+    "kiroShorts.openPanel": async () => {
+      showPanel();
+    },
     "kiroShorts.setupRecording": () => setupRecording(rc),
     "kiroShorts.removeRecording": () => removeRecordingCommand(rc),
   };
