@@ -1,7 +1,11 @@
+import type { Scene } from "@kiro-shorts/core-parser";
 import { describe, expect, it } from "vitest";
 import type { Episode } from "../src/shared/episode";
+import type { EpisodeReel } from "../src/shared/episode-reel";
+import type { UiStreamEvent } from "../src/shared/stream";
 import {
   MAX_POSTED_EPISODES,
+  MAX_POSTED_STREAM_EVENTS,
   isHostMessage,
   isWebviewMessage,
   type HostMessage,
@@ -38,17 +42,44 @@ const STATE: ViewState = {
   canRecordWorkspace: false,
   setupError: null,
 };
+const SCENE: Scene = {
+  kind: "code",
+  durationInFrames: 120,
+  path: "src/a.ts",
+  language: "typescript",
+  before: { code: ["a"], startLine: 1 },
+  after: { code: ["b"], startLine: 1 },
+};
+const REEL: EpisodeReel = {
+  scenes: [SCENE],
+  files: [
+    { status: "M", path: "src/a.ts", line: 4, added: 1, removed: 1 },
+    { status: "D", path: "src/b.ts", line: null, added: 0, removed: 3 },
+  ],
+};
+const STREAM_EVENT: UiStreamEvent = { at: 5, trigger: "Stop", sessionId: "s1", folder: "proj" };
 const WEBVIEW: WebviewMessage[] = [
   { type: "ready" },
   { type: "setup", scope: "global" },
   { type: "setup", scope: "workspace" },
   { type: "dismissOnboarding" },
+  { type: "openEpisode", id: "100-s1" },
+  { type: "openFile", episodeId: "100-s1", path: "src/a.ts", line: 3 },
+  { type: "openFile", episodeId: "100-s1", path: "src/a.ts", line: null },
+  { type: "openRun", sessionId: "s1", at: 100 },
 ];
 const HOST: HostMessage[] = [
   { type: "state", state: STATE },
   { type: "state", state: { ...STATE, recording: "both", onboarding: "hidden", setupError: "failed" } },
   { type: "episodes", episodes: [] },
   { type: "episodes", episodes: [EPISODE] },
+  { type: "episodeReel", id: "100-s1", reel: REEL },
+  { type: "episodeReel", id: "100-s1", reel: { scenes: [], files: [] } },
+  { type: "episodeReel", id: "100-s1", reel: null },
+  { type: "stream", events: [], enabled: false },
+  { type: "stream", events: [STREAM_EVENT, { ...STREAM_EVENT, prompt: null, toolName: "x", filePath: "a" }], enabled: true },
+  { type: "runEpisode", sessionId: "s1", at: 5, episode: EPISODE },
+  { type: "runEpisode", sessionId: "s1", at: 5, episode: null },
 ];
 describe("isWebviewMessage", () => {
   it("accepts every variant", () => {
@@ -66,6 +97,14 @@ describe("isWebviewMessage", () => {
       { type: "episodeAck", id: "x", webviewReceivedAt: 1 },
       { type: "probeResults" },
       { type: "state", state: STATE },
+      { type: "openEpisode" },
+      { type: "openEpisode", id: 1 },
+      { type: "openFile", episodeId: "e", path: "a" },
+      { type: "openFile", episodeId: "e", path: "a", line: 0 },
+      { type: "openFile", episodeId: "e", path: "a", line: 1.5 },
+      { type: "openFile", episodeId: "e", path: 3, line: 1 },
+      { type: "openRun", sessionId: "s1" },
+      { type: "openRun", sessionId: "s1", at: Number.NaN },
     ]) {
       expect(isWebviewMessage(bad)).toBe(false);
     }
@@ -90,6 +129,18 @@ describe("isHostMessage", () => {
       { type: "episodes" },
       { type: "episodes", episodes: [{ ...EPISODE, prompt: 3 }] },
       { type: "episodes", episodes: Array.from({ length: MAX_POSTED_EPISODES + 1 }, () => EPISODE) },
+      { type: "episodeReel", id: "e" },
+      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, kind: "problem" }], files: [] } },
+      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, durationInFrames: 0 }], files: [] } },
+      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, after: { code: [1], startLine: 1 } }], files: [] } },
+      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, before: { code: [], startLine: 0.5 } }], files: [] } },
+      { type: "episodeReel", id: "e", reel: { scenes: [], files: [{ ...REEL.files[0], line: 0 }] } },
+      { type: "episodeReel", id: "e", reel: { scenes: [], files: [{ ...REEL.files[0], added: -1 }] } },
+      { type: "stream", events: [] },
+      { type: "stream", events: [{ ...STREAM_EVENT, folder: 1 }], enabled: true },
+      { type: "stream", events: Array.from({ length: MAX_POSTED_STREAM_EVENTS + 1 }, () => STREAM_EVENT), enabled: true },
+      { type: "runEpisode", sessionId: "s1", at: 5 },
+      { type: "runEpisode", sessionId: "s1", at: 5, episode: { ...EPISODE, tools: "x" } },
     ]) {
       expect(isHostMessage(bad)).toBe(false);
     }

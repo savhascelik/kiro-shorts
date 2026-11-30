@@ -67,6 +67,28 @@ describe("EpisodeWatcher", () => {
     expect(watcher.rootOf("missing")).toBeUndefined();
   });
 
+  it("loads the episodes already on disk at start, redacted, without reporting them as new", async () => {
+    const token = "ghp_0123456789abcdefghijklmnopqrstuvwxyzAB";
+    const episode = { ...buildEpisode([], { at: 500, scope: "workspace", sessionId: "s0" }, 550, [], null), prompt: token };
+    const path = join(folder, ".kiro", "episodes", `${episode.id}.episode.json`);
+    writeFileSync(path, JSON.stringify(episode), "utf8");
+    const reloaded = new EpisodeWatcher();
+    const reported: string[] = [];
+    reloaded.onEpisode((e) => reported.push(e.id));
+    try {
+      reloaded.start();
+      expect(reloaded.episodes().map((e) => e.id)).toEqual([episode.id]);
+      expect(reloaded.episodes()[0]?.prompt).not.toContain(token);
+      expect(reloaded.rootOf(episode.id)).toBe(folder);
+      fireCreated(Uri.file(path), 1);
+      await settle();
+      expect(reported).toEqual([]);
+      expect(reloaded.episodes()).toHaveLength(1);
+    } finally {
+      reloaded.dispose();
+    }
+  });
+
   it("ignores files that are not episodes", async () => {
     const path = join(folder, ".kiro", "episodes", "broken.episode.json");
     writeFileSync(path, "{ not json", "utf8");

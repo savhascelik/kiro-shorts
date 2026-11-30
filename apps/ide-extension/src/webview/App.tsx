@@ -13,7 +13,7 @@ export function App() {
   useEffect(() => {
     const unsubscribe = onHostMessage((message) => {
       if (message.type === "state") setState(message.state);
-      else setEpisodes(message.episodes);
+      else if (message.type === "episodes") setEpisodes(message.episodes);
     });
     postToHost({ type: "ready" });
     return unsubscribe;

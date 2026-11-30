@@ -1,0 +1,23 @@
+// Unified diff between the two tree snapshots of an episode. Read-only git
+// call in the episode's workspace folder; any failure gives null.
+import { execFile } from "node:child_process";
+const TREE_HASH = /^[0-9a-f]{40,64}$/;
+const GIT_TIMEOUT_MS = 10_000;
+const MAX_DIFF_BYTES = 8 * 1024 * 1024;
+/** `git diff` text from tree `from` to tree `to` in `root`, or null. */
+export function readEpisodeDiff(root: string, from: string, to: string): Promise<string | null> {
+  if (!TREE_HASH.test(from) || !TREE_HASH.test(to)) return Promise.resolve(null);
+  const args = ["diff", "--no-renames", "--no-color", "--no-ext-diff", "-U3", from, to];
+  return new Promise((resolve) => {
+    try {
+      execFile(
+        "git",
+        args,
+        { cwd: root, timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_DIFF_BYTES, windowsHide: true, encoding: "utf8" },
+        (error, stdout) => resolve(error === null ? stdout : null),
+      );
+    } catch {
+      resolve(null);
+    }
+  });
+}

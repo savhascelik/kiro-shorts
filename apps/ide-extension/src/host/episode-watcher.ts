@@ -1,5 +1,6 @@
 // Watches `.kiro/episodes/*.episode.json` in every workspace folder and keeps
-// the newest episodes, redacted, in memory. Two sources feed one handler: the
+// the newest episodes, redacted, in memory; the newest episodes already on
+// disk are loaded when a folder is first watched. Two sources feed one handler: the
 // VS Code file watcher and a `node:fs` watch fallback. The first source to
 // report an episode id wins; later reports are ignored.
 import { existsSync, realpathSync, watch, type FSWatcher } from "node:fs";
@@ -7,11 +8,14 @@ import { join } from "node:path";
 import * as vscode from "vscode";
 import { parseEpisode, type Episode } from "../shared/episode";
 import { MAX_POSTED_EPISODES } from "../shared/messages";
+import { loadRecentEpisodes } from "./episode-library";
 import { redactEpisodeForUi } from "./redact-episode";
 export const EPISODE_GLOB = ".kiro/episodes/*.episode.json";
 const EPISODE_SUFFIX = ".episode.json";
 /** Episodes kept in memory. */
 export const MAX_STORED_EPISODES = MAX_POSTED_EPISODES;
+/** Episodes read from disk per folder when watching starts. */
+export const RECENT_PER_FOLDER = 20;
 type EpisodeListener = (episode: Episode) => void;
 interface Stored {
   episode: Episode;
@@ -71,6 +75,22 @@ export class EpisodeWatcher implements vscode.Disposable {
       fsWatcher: undefined,
     });
     this.ensureFsWatch(root);
+    this.loadRecent(root);
+  }
+  /** Episodes already on disk, so the list survives a reload; listeners are not called. */
+  private loadRecent(root: string): void {
+    const loaded: Stored[] = [];
+    for (const parsed of loadRecentEpisodes(root, RECENT_PER_FOLDER)) {
+      if (this.seen.has(parsed.id)) continue;
+      this.seen.add(parsed.id);
+      loaded.push({ episode: redactEpisodeForUi(parsed), root });
+    }
+    this.store(loaded);
+  }
+  private store(entries: readonly Stored[]): void {
+    this.stored = [...entries, ...this.stored]
+      .sort((a, b) => b.episode.stoppedAt - a.episode.stoppedAt)
+      .slice(0, MAX_STORED_EPISODES);
   }
   private unwatchFolder(root: string): void {
     const entry = this.folders.get(root);
@@ -114,9 +134,7 @@ export class EpisodeWatcher implements vscode.Disposable {
       this.seen.add(parsed.id);
       this.seen.add(fileId);
       const episode = redactEpisodeForUi(parsed);
-      this.stored = [{ episode, root }, ...this.stored]
-        .sort((a, b) => b.episode.stoppedAt - a.episode.stoppedAt)
-        .slice(0, MAX_STORED_EPISODES);
+      this.store([{ episode, root }]);
       for (const listener of [...this.listeners]) listener(episode);
     } catch {
       // Unreadable or half-written file: a later event for it retries.

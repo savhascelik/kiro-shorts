@@ -95,6 +95,7 @@ const REQUIRED_FUNCTIONS = [
   "mapTreePayload",
   "mapContentsPayload",
   "buildReelFeed",
+  "buildChangeSetScenes",
   "serializeReelFeed",
   "validateReelFeed",
   "parseReelFeedJson",

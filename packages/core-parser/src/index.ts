@@ -168,5 +168,5 @@ export type {
 } from "./schema/index.js";
 
 // Reel_Feed building (Requirement 21)
-export { buildReelFeed } from "./feed/index.js";
-export type { BuildFeedOptions } from "./feed/index.js";
+export { buildChangeSetScenes, buildReelFeed } from "./feed/index.js";
+export type { BuildFeedOptions, ChangeSetOptions } from "./feed/index.js";

@@ -48,6 +48,22 @@ export class RelativePattern {
   ) {}
 }
 
+export class Position {
+  constructor(
+    readonly line: number,
+    readonly character: number,
+  ) {}
+}
+
+export class Range {
+  readonly start: Position;
+  readonly end: Position;
+  constructor(startLine: number, startCharacter: number, endLine: number, endCharacter: number) {
+    this.start = new Position(startLine, startCharacter);
+    this.end = new Position(endLine, endCharacter);
+  }
+}
+
 export enum StatusBarAlignment {
   Left = 1,
   Right = 2,
@@ -69,6 +85,8 @@ export const shownWarnings: string[] = [];
 export const shownErrors: string[] = [];
 /** Modal warnings (`{ modal: true }`), a subset of `shownWarnings`. */
 export const shownModals: string[] = [];
+/** Calls of `window.showTextDocument`, in order. */
+export const shownDocuments: { uri: Uri; options: { selection?: Range; preview?: boolean } | undefined }[] = [];
 /** Quick Picks shown, with their items. */
 export const shownQuickPicks: { items: readonly unknown[]; options: unknown }[] = [];
 /** Queued dialog answers, used in order: an item index for Quick Picks, an action for warnings and info messages. */
@@ -104,6 +122,7 @@ export function resetStub(): void {
   shownWarnings.length = 0;
   shownErrors.length = 0;
   shownModals.length = 0;
+  shownDocuments.length = 0;
   shownQuickPicks.length = 0;
   dialogAnswers.quickPick.length = 0;
   dialogAnswers.warning.length = 0;
@@ -190,6 +209,10 @@ export const window = {
     shownQuickPicks.push({ items, options });
     const index = dialogAnswers.quickPick.shift();
     return index === undefined ? undefined : items[index];
+  },
+  async showTextDocument(uri: Uri, options?: { selection?: Range; preview?: boolean }): Promise<unknown> {
+    shownDocuments.push({ uri, options });
+    return {};
   },
   createStatusBarItem(id: string, alignment: StatusBarAlignment, _priority?: number): FakeStatusBarItem {
     const item: FakeStatusBarItem = {
