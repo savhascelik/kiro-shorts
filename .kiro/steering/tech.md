@@ -22,7 +22,7 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 - **`@remotion/player`** is the reel playback library. Reel compositions are mounted and controlled in the web studio with `@remotion/player`.
 - **`@shikijs/magic-move`** with **Shiki** is the code token transition library. Shiki tokenizes code; `@shikijs/magic-move` animates token transitions between code steps.
 
-`@remotion/player`, `@shikijs/magic-move`, and Shiki are part of the locked stack but are not yet installed. Add them with exact pinned versions when the reel rendering spec needs them.
+`@remotion/player`, `remotion`, `@shikijs/magic-move`, and Shiki are installed as exact pinned runtime dependencies of `apps/web-studio`. `remotion` stays at the same version as `@remotion/player`, because reel compositions import `useCurrentFrame`, `interpolate`, and `Sequence` from it. `apps/web-studio` declares no `fast-check` dependency.
 
 ## Pinned versions
 
@@ -34,6 +34,10 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 | @types/node | `20.19.43` | root devDependency |
 | react | `19.3.1` | web-studio dependency |
 | react-dom | `19.3.1` | web-studio dependency |
+| @remotion/player | `4.0.547` | web-studio dependency |
+| remotion | `4.0.547` | web-studio dependency |
+| @shikijs/magic-move | `4.6.0` | web-studio dependency |
+| shiki | `4.6.0` | web-studio dependency |
 | vite | `8.4.0` | web-studio devDependency |
 | @vitejs/plugin-react | `6.3.0` | web-studio devDependency |
 | vitest | `4.1.12` | core-parser and web-studio devDependency |

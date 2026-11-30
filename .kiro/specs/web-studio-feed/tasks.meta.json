@@ -1,0 +1,659 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add the reel rendering dependencies with exact pins": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599053
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038608261
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038769114
+      }
+    ],
+    "1.2 Add the test setup and Vite type references": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599127
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038608695
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038770115
+      }
+    ],
+    "1.3 Implement the dark theme tokens and stylesheet": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599169
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038609119
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038770764
+      }
+    ],
+    "2.1 Create the feed types, kind labels, and messages": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599224
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038774137
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038875962
+      }
+    ],
+    "2.2 Implement the shared pipeline, the demo fixtures, and the demo loader": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599259
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038879307
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039109583
+      }
+    ],
+    "2.3 Write the Demo_Feed unit tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599295
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039112377
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039293389
+      }
+    ],
+    "2.4 Implement the git log, storyboard, and local file loaders": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599328
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039113333
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039294377
+      }
+    ],
+    "2.5 Write the git log and storyboard loader unit tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599360
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039299068
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039396655
+      }
+    ],
+    "3.1 Implement the repo target parser and the GitHub client": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599395
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038774456
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038876573
+      }
+    ],
+    "3.2 Implement the Repo_Fetcher": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599426
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038879985
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039109682
+      }
+    ],
+    "3.3 Implement the GitHub feed builder": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599459
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039114383
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039295868
+      }
+    ],
+    "3.4 Write the Repo_Fetcher unit tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599491
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039115161
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039296234
+      }
+    ],
+    "3.5 Write the GitHub feed builder unit tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599551
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039299730
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039396027
+      }
+    ],
+    "4. Checkpoint: feed loading": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599583
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039399510
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039445051
+      }
+    ],
+    "5.1 Create the reel constants and scene timing": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599617
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039449651
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039500178
+      }
+    ],
+    "5.2 Implement the non-code Scene_Views and the caption": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599653
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039502924
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039676076
+      }
+    ],
+    "5.3 Write the Scene_View component tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599692
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039678966
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039835774
+      }
+    ],
+    "5.4 Implement the code layout, frame, and font helpers": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599737
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039503702
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039675316
+      }
+    ],
+    "5.6 Implement the Highlighter and code preparation": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599772
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039679661
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039836291
+      }
+    ],
+    "5.8 Implement Code_Transition, PlainCode, and ReelComposition": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599806
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039838933
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040049903
+      }
+    ],
+    "6. Checkpoint: reel compositions": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599837
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040052772
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040105649
+      }
+    ],
+    "7.1 Implement the studio reducer": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599870
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040108652
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040224529
+      }
+    ],
+    "7.3 Implement the feed loader hook": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599905
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040227973
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040361223
+      }
+    ],
+    "7.5 Implement the shell support components": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038599971
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040109299
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040225114
+      }
+    ],
+    "7.6 Implement the Input_Bar": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600004
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040228977
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040358682
+      }
+    ],
+    "7.7 Write the Input_Bar component tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600036
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040364895
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040467326
+      }
+    ],
+    "7.8 Implement the Filter_Tabs": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600070
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040229986
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040361745
+      }
+    ],
+    "7.9 Write the Filter_Tabs component tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600106
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040365959
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040468320
+      }
+    ],
+    "7.10 Implement the poster, the error boundary, and the Reel_Player": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600139
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040230757
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040359682
+      }
+    ],
+    "7.11 Implement the Reel_Card": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600170
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040366664
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040469054
+      }
+    ],
+    "7.13 Implement the feed keys and the Feed_View": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600207
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040471856
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040666191
+      }
+    ],
+    "7.14 Write the Feed_View component tests": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600249
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040669072
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040850906
+      }
+    ],
+    "8.1 Wire everything together in App.tsx": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600287
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040669901
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040850227
+      }
+    ],
+    "8.2 Update the App smoke test": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600320
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040856630
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796041183453
+      }
+    ],
+    "8.3 Write the static boundary checks": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600353
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040857304
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796041183992
+      }
+    ],
+    "9. Final checkpoint: full workspace verification": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038600387
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796041186573
+      },
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796041232141
+      }
+    ],
+    "1. Set up dependencies, test environment, and theme": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796038770801
+      }
+    ],
+    "3. Implement the public GitHub fetch": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039396081
+      }
+    ],
+    "2. Implement local feed loading": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796039396703
+      }
+    ],
+    "5. Implement the reel compositions in `src/reels/`": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040049967
+      }
+    ],
+    "7. Implement the Studio UI in `src/ui/`": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796040850943
+      }
+    ],
+    "8. Wire the Studio_Shell and enforce the boundaries": [
+      {
+        "executionId": "60dacf85-f2f8-453b-9c64-bdb4d7644ca4",
+        "chatSessionId": "sess_7bfcec77-f998-4661-9214-ae2f15106b75",
+        "timestamp": 1796041184026
+      }
+    ]
+  }
+}

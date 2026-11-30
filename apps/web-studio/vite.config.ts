@@ -13,5 +13,8 @@ export default defineConfig({
   test: {
     environment: "jsdom", // backed by the exact-pinned jsdom@29.1.1 devDependency
     include: ["src/**/*.test.{ts,tsx}"],
+    // jsdom stubs (matchMedia, scrollIntoView, ResizeObserver) and a fetch
+    // that throws on any real network request.
+    setupFiles: ["src/test-setup.ts"],
   },
 });

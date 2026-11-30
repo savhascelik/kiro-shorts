@@ -1,0 +1,249 @@
+/* apps/web-studio/src/theme/studio.css
+ * Studio layout and component styles. Every color, font, and spacing value is
+ * read from the --ks-* custom properties that ThemeStyle emits from THEME
+ * (Requirement 2.2). No remote fonts or assets (Requirement 11.5).
+ */
+
+:root { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--ks-bg);
+  color: var(--ks-text);
+  font-family: var(--ks-font-ui);
+  font-size: var(--ks-font-size-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, kbd { font-family: var(--ks-font-mono); }
+
+/* Visible focus indicator on every focusable control (Requirement 2.4). */
+:focus-visible { outline: 3px solid var(--ks-focus); outline-offset: 2px }
+
+/* ---------- Studio_Shell ---------- */
+
+.studio {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  max-width: var(--ks-shell-max-width);
+  margin: 0 auto;
+  padding: var(--ks-space-md) var(--ks-space-lg);
+  gap: var(--ks-space-md);
+}
+
+.studio-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ks-space-sm) var(--ks-space-lg);
+}
+
+.studio-title {
+  margin: 0;
+  font-size: var(--ks-font-size-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.studio-title::first-letter { color: var(--ks-accent); }
+.studio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ks-space-sm);
+  margin: 0;
+  color: var(--ks-text-muted);
+  font-size: var(--ks-font-size-sm);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--ks-space-sm);
+  border: 1px solid var(--ks-accent);
+  border-radius: var(--ks-radius-pill);
+  color: var(--ks-accent);
+  font-size: var(--ks-font-size-sm);
+  font-weight: 600;
+}
+
+.exclusions { margin: 0; color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
+/* ---------- Controls ---------- */
+
+.button, .input {
+  min-height: var(--ks-control-height);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-sm);
+  font: inherit;
+  color: var(--ks-text);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--ks-space-md);
+  background: var(--ks-surface-raised);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.button:hover:not(:disabled) { border-color: var(--ks-accent); }
+.button--primary { background: var(--ks-accent); border-color: var(--ks-accent); color: var(--ks-bg); }
+.button--primary:hover:not(:disabled) { border-color: var(--ks-text); }
+.button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.input {
+  min-width: 0;
+  padding: 0 var(--ks-space-md);
+  background: var(--ks-surface);
+}
+
+.input::placeholder { color: var(--ks-text-muted); }
+.input[aria-invalid="true"] { border-color: var(--ks-danger); }
+
+.input-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ks-space-sm);
+  padding: var(--ks-space-md);
+  background: var(--ks-surface);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+}
+
+.input-bar .input { flex: 1 1 240px; }
+.input-error { flex-basis: 100%; margin: 0; color: var(--ks-danger); font-size: var(--ks-font-size-sm); }
+
+/* File picker: a styled label around a visually hidden file input. */
+.file-picker { position: relative; }
+.file-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-picker:has(input:focus-visible) { outline: 3px solid var(--ks-focus); outline-offset: 2px; }
+
+.shortcut-hint { margin: 0; color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
+
+/* ---------- Filter_Tabs ---------- */
+
+.filter-tabs {
+  display: flex;
+  gap: var(--ks-space-xs);
+  padding: var(--ks-space-xs);
+  overflow-x: auto;
+  background: var(--ks-surface);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-md);
+}
+
+.filter-tab {
+  flex: 0 0 auto;
+  min-height: var(--ks-control-height);
+  padding: 0 var(--ks-space-md);
+  border: 1px solid transparent;
+  border-radius: var(--ks-radius-sm);
+  background: transparent;
+  color: var(--ks-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-tab:hover { color: var(--ks-text); }
+.filter-tab[aria-selected="true"] {
+  background: var(--ks-surface-raised);
+  border-color: var(--ks-accent);
+  color: var(--ks-text);
+}
+
+/* ---------- Feed_View ---------- */
+
+.feed-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--ks-space-sm);
+}
+
+.feed {
+  flex: 1 1 auto;
+  min-height: 0;
+  container: feed / size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ks-feed-gap);
+  padding: var(--ks-space-sm);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-padding: var(--ks-space-sm);
+  overscroll-behavior: contain;
+  background: var(--ks-surface);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-lg);
+}
+
+.feed-empty { margin: auto; color: var(--ks-text-muted); text-align: center; }
+/* Reel_Card: 9:16, scaled to the available height without cropping (Requirement 2.5). */
+.reel-card {
+  flex: 0 0 auto;
+  aspect-ratio: 9 / 16; height: 100%; max-width: 100%;
+  position: relative;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: var(--ks-code-bg);
+  border: 1px solid var(--ks-border);
+  border-radius: var(--ks-radius-lg);
+}
+
+/* When the feed is narrower than 9:16, size by width instead so the card keeps its ratio. */
+@container feed (max-aspect-ratio: 9 / 16) {
+  .reel-card { width: 100%; height: auto; }
+}
+
+.reel-card[aria-current="true"] { border-color: var(--ks-accent); }
+.reel-poster, .reel-card__status {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--ks-space-sm);
+  height: 100%;
+  padding: var(--ks-space-xl);
+  background: linear-gradient(180deg, var(--ks-surface-raised), var(--ks-code-bg));
+}
+
+.reel-card__status { justify-content: center; align-items: center; color: var(--ks-text-muted); }
+.reel-poster__kind { color: var(--ks-accent); font-size: var(--ks-font-size-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.reel-poster__title { margin: 0; font-size: var(--ks-font-size-lg); line-height: 1.3; }
+.reel-poster__duration { color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
+
+.feed-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ks-space-md);
+}
+
+.feed-position { min-width: 5ch; color: var(--ks-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- Status_Region ---------- */
+
+.status-region { min-height: 1.5em; color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
+.alert-lines { margin: 0; padding: var(--ks-space-sm) var(--ks-space-md); border-left: 3px solid var(--ks-danger); background: var(--ks-surface); color: var(--ks-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .feed { scroll-behavior: auto; }
+  .button { transition: none; }
+}
