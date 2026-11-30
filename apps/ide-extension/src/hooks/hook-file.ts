@@ -23,14 +23,19 @@ export interface HookFile {
   version: "v1";
   hooks: HookEntry[];
 }
-const DESCRIPTION =
+export const WORKSPACE_DESCRIPTION =
   "Kiro Shorts episode recorder: writes this event to .kiro/episodes/ on this machine, prints nothing and always exits 0.";
-export function buildHookFile(command: (trigger: RecorderTrigger) => string): HookFile {
+export const GLOBAL_DESCRIPTION =
+  "Kiro Shorts episode recorder: writes this event to .kiro/episodes/ in the workspace and to ~/.kiro/kiro-shorts/stream/ on this machine, prints nothing and always exits 0.";
+export function buildHookFile(
+  command: (trigger: RecorderTrigger) => string,
+  description: string = WORKSPACE_DESCRIPTION,
+): HookFile {
   return {
     version: "v1",
     hooks: RECORDER_TRIGGERS.map((trigger) => ({
       name: `Kiro Shorts: ${trigger}`,
-      description: DESCRIPTION,
+      description,
       trigger,
       timeout: HOOK_TIMEOUT_SECONDS,
       action: { type: "command", command: command(trigger) },

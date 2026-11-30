@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  GLOBAL_DESCRIPTION,
   HOOK_FILE_NAME,
+  WORKSPACE_DESCRIPTION,
   RECORDER_TRIGGERS,
   buildHookFile,
   globalCommand,
@@ -28,6 +30,16 @@ describe("hook file", () => {
       expect(hook.action).toEqual({ type: "command", command: `node .kiro/scripts/kiro-shorts-recorder.mjs ${hook.trigger}` });
     }
     expect(RECORDER_TRIGGERS).toHaveLength(7);
+    expect(file.hooks[0]?.description).toBe(WORKSPACE_DESCRIPTION);
+  });
+  it("names both write locations in the global description", () => {
+    const file = buildHookFile((trigger) => globalCommand("/h/r.mjs", trigger), GLOBAL_DESCRIPTION);
+    for (const hook of file.hooks) {
+      expect(hook.description).toBe(GLOBAL_DESCRIPTION);
+      expect(hook.description).toContain(".kiro/episodes/");
+      expect(hook.description).toContain("~/.kiro/kiro-shorts/stream/");
+      expect(hook.description).toMatch(/prints nothing and always exits 0/);
+    }
   });
   it("quotes the global script path and uses forward slashes", () => {
     expect(globalCommand("C:\\Users\\Jane Doe\\.kiro\\kiro-shorts\\recorder.mjs", "Stop")).toBe(

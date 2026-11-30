@@ -30,6 +30,7 @@ describe("install targets", () => {
       scope: "global",
       hookPath: join(home, ".kiro", "hooks", "kiro-shorts-episodes.json"),
       scriptPath: join(home, ".kiro", "kiro-shorts", "recorder.mjs"),
+      streamDir: join(home, ".kiro", "kiro-shorts", "stream"),
     });
   });
 });
@@ -65,8 +66,22 @@ describe("installRecording", () => {
     const scriptPath = target.scriptPath.replace(/\\/g, "/");
     expect(hooks.at(-1)?.action.command).toBe(`node "${scriptPath}" Stop --scope global`);
     expect(existsSync(join(home, ".kiro", "episodes"))).toBe(false);
+    const streamDir = join(home, ".kiro", "kiro-shorts", "stream");
+    expect(existsSync(streamDir)).toBe(true);
+    const descriptions = (JSON.parse(readFileSync(target.hookPath, "utf8")) as { hooks: { description: string }[] })
+      .hooks;
+    expect(descriptions[0]?.description).toContain("~/.kiro/kiro-shorts/stream/");
     removeRecording(target);
     expect(isInstalled(target)).toBe(false);
     expect(existsSync(target.scriptPath)).toBe(false);
+    expect(existsSync(streamDir)).toBe(true);
+  });
+  it("does not create a stream folder for workspace scope", () => {
+    installRecording(workspaceTarget(folder), recorder, folder);
+    expect(existsSync(join(home, ".kiro"))).toBe(false);
+    const hooks = (JSON.parse(readFileSync(workspaceTarget(folder).hookPath, "utf8")) as {
+      hooks: { description: string }[];
+    }).hooks;
+    expect(hooks[0]?.description).not.toContain("stream");
   });
 });

@@ -1,9 +1,10 @@
 // Writes and removes exactly two files per scope: the recorder script and our
-// hook file. Node fs only (no vscode), so tests run against temp directories.
+// hook file (global scope also creates the stream folder, which removal keeps).
+// Node fs only (no vscode), so tests run against temp directories.
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { ensureEpisodesDir } from "../recorder/episode-store";
-import { buildHookFile, globalCommand, workspaceCommand } from "./hook-file";
+import { GLOBAL_DESCRIPTION, buildHookFile, globalCommand, workspaceCommand } from "./hook-file";
 import type { InstallTarget } from "./install-target";
 /**
  * Copies the recorder first, so the hook never points at a missing script,
@@ -12,9 +13,11 @@ import type { InstallTarget } from "./install-target";
 export function installRecording(target: InstallTarget, recorderSourcePath: string, workspaceRoot?: string): void {
   mkdirSync(dirname(target.scriptPath), { recursive: true });
   copyFileSync(recorderSourcePath, target.scriptPath);
-  const hookFile = buildHookFile((trigger) =>
-    target.scope === "global" ? globalCommand(target.scriptPath, trigger) : workspaceCommand(trigger),
-  );
+  const hookFile =
+    target.scope === "global"
+      ? buildHookFile((trigger) => globalCommand(target.scriptPath, trigger), GLOBAL_DESCRIPTION)
+      : buildHookFile(workspaceCommand);
+  if (target.streamDir !== undefined) mkdirSync(target.streamDir, { recursive: true });
   mkdirSync(dirname(target.hookPath), { recursive: true });
   writeFileSync(target.hookPath, `${JSON.stringify(hookFile, null, 2)}\n`, "utf8");
   if (target.scope === "workspace" && workspaceRoot !== undefined) ensureEpisodesDir(workspaceRoot);
