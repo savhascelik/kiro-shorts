@@ -15,9 +15,10 @@ The recorder (`src/recorder/`, bundled to `dist/recorder/recorder.mjs`) runs ins
 - It always exits 0. `main()` is wrapped in `.catch(() => {})` and `.finally(() => process.exit(0))`, and every helper returns null or an empty value instead of throwing.
 - It reads the hook payload as JSON from STDIN with a 3 s timeout and runs git with a 10 s timeout. Each hook entry has `timeout: 15` seconds.
 - Hook commands: workspace scope runs `node .kiro/scripts/kiro-shorts-recorder.mjs <Trigger>`; global scope runs `node "<home>/.kiro/kiro-shorts/recorder.mjs" <Trigger> --scope global`.
+- The exit-0 promise holds only once Node runs the script. A missing or pre-20 `node` makes every hook exit non-zero, so the setup command runs `node --version` (`src/host/node-check.ts`) and installs nothing when it fails or reports a major version below 20.
 - Triggers: `UserPromptSubmit`, `PostToolUse`, `PostFileCreate`, `PostFileSave`, `PostFileDelete`, `PostTaskExec`, `Stop`. The IDE has no `SubagentStop`.
 - `stoppedAt` is `Date.now()` at the Stop recorder's module load: the closest point to "the Stop hook fired". Latency is measured from it.
-- Working-tree snapshots use a temporary `GIT_INDEX_FILE` in the OS temp directory (`git add -A .` then `git write-tree`). The user's index and HEAD are never touched.
+- Working-tree snapshots use a temporary `GIT_INDEX_FILE` in the OS temp directory (`git add -A .` then `git write-tree`). The temporary index starts as a copy of the repository's index (`git rev-parse --git-path index`), so git reuses its stat data instead of rehashing every file. The user's index and HEAD are never touched.
 
 ## Storage layout
 
@@ -74,7 +75,8 @@ default-src 'none'; img-src <cspSource> data: blob:; media-src <cspSource> data:
 
 ## Packaging
 
-- `build/pack-vsix.ts` stages `dist/host`, `dist/recorder`, `dist/webview`, `README.md`, the root `LICENSE` and a shipping manifest in `dist/vsix-stage/`, then calls the `@vscode/vsce` `createVSIX` API.
+- `build/pack-vsix.ts` stages `dist/host`, `dist/recorder`, `dist/webview`, `README.md`, the root `LICENSE`, `THIRD_PARTY_NOTICES.md` and a shipping manifest in `dist/vsix-stage/`, then calls the `@vscode/vsce` `createVSIX` API.
+- `THIRD_PARTY_NOTICES.md` lists every third-party package bundled into `dist/webview/` with its license text. When a bundled dependency is added or bumped, update it from the webview bundle's source map. Remotion keeps its own non-MIT license.
 - `build/shipping-manifest.ts` renames the package to `kiro-shorts` and drops `private`, `type`, `scripts`, `dependencies` and `devDependencies`, so the `.vsix` carries no `workspace:*` specifier.
 - The README has no relative links and no images, because vsce rejects relative links without a `repository` field.
 - The `.vsix` goes to `dist/ide-extension/` at the repository root. Never commit it, never publish it, and never install it into the user's IDE from an agent session.

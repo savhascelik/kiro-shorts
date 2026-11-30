@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import type { HookScope } from "../shared/episode";
 import { installRecording, isInstalled, removeRecording } from "../hooks/install-recording";
 import { globalTarget, workspaceTarget, type InstallTarget } from "../hooks/install-target";
+import { checkNode, MIN_NODE_MAJOR } from "./node-check";
 export const SETUP_PROMPTED_KEY = "kiroShorts.setupPrompted";
 export const INSTALL_STATE_KEYS: Record<HookScope, string> = {
   workspace: "kiroShorts.install.workspace",
@@ -21,6 +22,8 @@ export interface RecordingContext {
 const RESTRICTED_MODE =
   "Kiro Shorts: episode recording needs a trusted workspace. This window is in Restricted Mode, where Kiro does not run hooks. Trust the workspace, then run the command again.";
 const NO_FOLDER = "Kiro Shorts: open a folder first. Episodes are recorded per workspace folder.";
+const noNode = (reason: string): string =>
+  `Kiro Shorts: episode recording needs Node.js ${MIN_NODE_MAJOR} or later on PATH, because the Kiro hooks run the recorder with "node". Without it every hook fails and Kiro blocks your prompts, so no hooks were installed (${reason}). Install Node.js ${MIN_NODE_MAJOR}+, restart Kiro, then run the command again.`;
 const FIRST_RUN =
   "Kiro Shorts can record each Kiro prompt in this workspace as a local episode. Set up episode recording now?";
 interface ScopeItem extends vscode.QuickPickItem {
@@ -63,6 +66,11 @@ export async function setupRecording(rc: RecordingContext): Promise<void> {
   const folder = folderPath();
   if (folder === undefined) {
     void vscode.window.showWarningMessage(NO_FOLDER);
+    return;
+  }
+  const node = await checkNode();
+  if (!node.ok) {
+    void vscode.window.showWarningMessage(noNode(node.reason));
     return;
   }
   const scope = await pickScope("Where should Kiro Shorts install its episode hooks?");

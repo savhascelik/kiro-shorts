@@ -120,6 +120,7 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 
 - The manifest declares `engines.vscode` `^1.100.0`. `@types/vscode` must not be newer than that floor, because vsce rejects a package whose types exceed `engines.vscode`.
 - Excluded upgrade: `@vscode/vsce` 3.8.x and 4.x declare `engines.node` `>= 22`. Stay on 3.9.2, which declares `>= 20`.
+- vsce 3.9.2's dependency ranges resolve the newest Azure SDK packages, which declare `engines.node` `>=22.0.0`. The root `pnpm.overrides` pins the newest versions that still allow Node 20: `@azure/identity` `4.13.1`, `@azure/abort-controller` `2.1.2`, `@azure/core-auth` `1.10.1`, `@azure/core-client` `1.10.2`, `@azure/core-rest-pipeline` `1.24.0`, `@azure/core-tracing` `1.3.1`, `@azure/core-util` `1.13.1`, `@azure/logger` `1.3.0` and `@typespec/ts-http-runtime` `0.3.6`. Each is inside vsce's declared ranges. Before bumping an override, check that `pnpm-lock.yaml` still has no `engines.node` floor above 20.
 - `@vscode/vsce` pulls in `@vscode/vsce-sign` and `keytar`. Packaging needs neither signing nor the OS keychain, so both are listed in the root `pnpm.ignoredBuiltDependencies`. After changing that list, run `pnpm install --force` once; pnpm caches the old "Ignored build scripts" notice until then.
 - The `package:vsix` script is `node dist/build/pack-vsix.js`, under the `node <file>.js` exception above. It stages a shipping manifest named `kiro-shorts` in `apps/ide-extension/dist/vsix-stage/` and calls the vsce `createVSIX` API.
 

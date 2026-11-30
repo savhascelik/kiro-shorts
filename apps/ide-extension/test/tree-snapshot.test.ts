@@ -40,6 +40,23 @@ describe("snapshotTree", () => {
     expect(git("diff", "--cached", "--name-only")).toBe("");
     expect(git("status", "--porcelain")).toContain("?? c.txt");
   });
+  it("gives the same hash as a snapshot from an empty index", () => {
+    writeFileSync(join(repo, "a.txt"), "staged\n");
+    git("add", "a.txt");
+    writeFileSync(join(repo, "a.txt"), "working tree\n");
+    writeFileSync(join(repo, "d.txt"), "untracked\n");
+    const emptyIndex = join(tmpdir(), `ks-empty-${process.pid}.index`);
+    const env = { ...process.env, GIT_INDEX_FILE: emptyIndex };
+    let unseeded: string;
+    try {
+      execFileSync("git", ["add", "-A", "."], { cwd: repo, env, stdio: "ignore" });
+      unseeded = execFileSync("git", ["write-tree"], { cwd: repo, env, encoding: "utf8" }).trim();
+    } finally {
+      rmSync(emptyIndex, { force: true });
+    }
+    expect(snapshotTree(repo)).toBe(unseeded);
+    expect(git("diff", "--cached", "--name-only")).toBe("a.txt\n");
+  });
   it("returns null outside a repository and [] for bad hashes", () => {
     const plain = mkdtempSync(join(tmpdir(), "ks-plain-"));
     try {

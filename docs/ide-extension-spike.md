@@ -21,7 +21,7 @@ five are open until the manual checklist below is run.
 | 2 | Kiro IDE loads global hooks from `~/.kiro/hooks/`. | not verified, pending manual run | Kiro docs list global hooks for CLI V3 only |
 | 3 | A webview panel renders the reel stack (React 19, `@remotion/player`, Shiki magic-move) under the webview CSP. | not verified, pending manual run | Strict CSP, no `eval`/`new Function`/`WebAssembly` in the bundle, lazy Shiki chunks |
 | 4 | `speechSynthesis` inside the webview has local voices on Windows. | not verified, pending manual run | Probe code and a "Speak a test sentence" button are in the panel |
-| 5 | A file watcher on `.kiro/episodes/` reaches the webview within a second of `Stop`. | not verified, pending manual run | Recorder `Stop` takes 210 ms wall time, leaving about 790 ms for watcher and `postMessage` |
+| 5 | A file watcher on `.kiro/episodes/` reaches the webview within a second of `Stop`. | not verified, pending manual run | Recorder `Stop` takes 251 ms wall time on this repository and 262 ms on a 20,000-file one, leaving about 740 ms for watcher and `postMessage` |
 
 ## Answers in detail
 
@@ -55,6 +55,14 @@ five are open until the manual checklist below is run.
 - **How it is checked in the IDE:** yes when global-scope events arrive after
   the global install; no when workspace-scope events arrive after it but no
   global ones do; otherwise not verified.
+- **Reading "not verified" in the global test:** checklist step 7 sends the
+  prompt in a folder without workspace hooks, so that folder can never show
+  workspace-scope events, and Run Spike Checks reports "not verified, no hook
+  event of either scope" when the global hook did not load. If the tester
+  sent a prompt in that folder after the global install and the checks report
+  no hook event of either scope, the answer is **no**. Record it by hand in
+  this report, because the checks cannot tell "no prompt was sent" from "the
+  hook did not load".
 
 ### 3. Reel stack under the webview CSP
 
@@ -104,12 +112,34 @@ five are open until the manual checklist below is run.
   `set API_KEY=[REDACTED]` and the change `A b.txt`, and
   `git diff --cached --name-only` stayed empty. The earlier probe measured
   about 300 ms for a `Stop` with a snapshot of this repository.
+- **Snapshot cost on larger repositories:** the first recorder started each
+  snapshot from an empty temporary index, so git rehashed every file on each
+  `UserPromptSubmit` and `Stop`. The recorder now copies the repository's
+  index into the temporary index first, so git reuses its stat data
+  (`test/tree-snapshot.test.ts` checks that the seeded hash equals the
+  empty-index hash and that the user's index is untouched). Wall times of the
+  bundled recorder, median of 5 runs each, Node 24.19.0 on Windows:
+
+  | Repository | Recorder | `UserPromptSubmit` | `Stop` |
+  | --- | --- | --- | --- |
+  | this repository (337 tracked files) | empty index | 271 ms | 336 ms |
+  | this repository (337 tracked files) | seeded index | 207 ms | 251 ms |
+  | synthetic repository, 20,000 tracked files | empty index | 1446 ms | 1516 ms |
+  | synthetic repository, 20,000 tracked files | seeded index | 221 ms | 262 ms |
+
+  With the seeded index, the cost stays close to Node startup plus about
+  100 ms on both sizes, leaving about 740 ms of the one-second budget for the
+  watcher and `postMessage`.
 - **How it is checked in the IDE:** the host watches with both the VS Code
   file watcher and a `node:fs` watch; the webview acknowledges each episode
   and the host stores `webviewReceivedAt - stoppedAt`. Run Spike Checks also
   runs one synthetic `Stop` (session `kiro-shorts-spike-check`). Yes or no
   needs samples from real Kiro `Stop` hooks (threshold 1000 ms); synthetic
   samples alone give "not verified, pending a real Kiro Stop".
+  `test/episode-watcher.test.ts` covers the host side with the `vscode` stub
+  and real files: an episode reported by both sources is delivered once,
+  replays after `ready` produce no latency sample, and the ack of a live
+  delivery produces exactly one sample with `webviewReceivedAt - stoppedAt`.
 
 ## Decisions on the open points
 
@@ -164,8 +194,20 @@ Kiro hook (UserPromptSubmit, PostToolUse, PostFile*, PostTaskExec, Stop)
 ## The `.vsix` and how to install it
 
 File: `e:\hackathons\kiroween2026\kiroween2026\KiroShorts\dist\ide-extension\kiro-shorts-0.0.1.vsix`
-(285 KB, 10 files). It is git-ignored build output; rebuild it with
+(293 KB, 11 files). It is git-ignored build output; rebuild it with
 `pnpm build` and `pnpm --filter @kiro-shorts/ide-extension package:vsix`.
+The `.vsix` carries `THIRD_PARTY_NOTICES.md` with the license texts of the 31
+third-party packages bundled into the webview (React, Shiki and its
+dependencies, magic-move, Remotion). Remotion is under the Remotion License,
+not MIT: free for individuals, organizations with up to 3 employees,
+non-profits and evaluation; larger companies need a Company License.
+
+**Prerequisite:** Node.js 20 or later on PATH. The hooks run the recorder
+with `node`; if `node` is missing or older, every hook exits non-zero and
+Kiro blocks the prompt. "Set Up Episode Recording" runs `node --version`
+first and installs nothing when the check fails
+(`test/recording-commands.test.ts`). The check uses the extension host's
+PATH, which is normally the PATH Kiro gives its hook shell.
 
 - **Kiro IDE:** open the Command Palette, run "Extensions: Install from
   VSIX...", select the file, and reload the window if asked.
@@ -174,7 +216,8 @@ File: `e:\hackathons\kiroween2026\kiroween2026\KiroShorts\dist\ide-extension\kir
 
 ## Manual checklist
 
-1. Open a trusted folder in Kiro IDE.
+1. Check `node --version` in a terminal (20 or later), then open a trusted
+   folder in Kiro IDE.
 2. Run "Kiro Shorts: Set Up Episode Recording" and pick Workspace.
 3. Run "Kiro Shorts: Open Panel". Keep it open: only episodes that arrive
    while the panel is open produce latency samples for question 5.
@@ -184,6 +227,9 @@ File: `e:\hackathons\kiroween2026\kiroween2026\KiroShorts\dist\ide-extension\kir
 6. Press "Speak a test sentence".
 7. For question 2: run setup again and pick Global, confirm, open a different
    folder that has no workspace hook, send one prompt, and rerun the checks.
+   Global-scope events mean yes. If the checks report "no hook event of
+   either scope" after that prompt, the answer is no: write it into this
+   report by hand (see question 2).
 8. Paste `.kiro/episodes/spike-results.md` into this report.
 9. Remove the global hook with "Kiro Shorts: Remove Episode Recording".
 
@@ -201,14 +247,42 @@ File: `e:\hackathons\kiroween2026\kiroween2026\KiroShorts\dist\ide-extension\kir
 - File the Open VSX namespace claim for `savhascelik` early; approval is
   manual.
 - `@vscode/vsce` 4 needs Node 22; stay on 3.9.2 while the floor is Node 20.19.
-- Check the Remotion license terms for redistributing `@remotion/player`
-  inside a `.vsix`.
+  vsce 3.9.2's own dependency ranges resolved `@azure/identity` 4.14.1 and
+  nine more `@azure/*` / `@typespec/*` packages that declare
+  `engines.node >=22.0.0`. The root `pnpm.overrides` now pins the newest
+  versions that still allow Node 20 (listed in `.kiro/steering/tech.md`), and
+  `pnpm-lock.yaml` has no `engines.node` floor above 20. `package:vsix` ran
+  on Node 24.19.0 in this workflow; a run on Node 20.19 is still open.
+- Check with Remotion whether redistributing `@remotion/player` inside a
+  public `.vsix` fits the Free License; `THIRD_PARTY_NOTICES.md` ships its
+  license text meanwhile.
+- **Double recording with both scopes.** A folder that has both the workspace
+  and the global hook records every prompt twice (`open/workspace-<session>`
+  and `open/global-<session>`), so the panel shows two episodes with
+  different ids. The spike keeps both on purpose: question 2 depends on
+  seeing which scope fires. Chosen rule for after the spike: the
+  global-scope recorder skips when `<cwd>/.kiro/hooks/kiro-shorts-episodes.json`
+  exists, so the workspace install wins.
+- **Installed recorder copies go stale.** `.kiro/scripts/kiro-shorts-recorder.mjs`
+  and `~/.kiro/kiro-shorts/recorder.mjs` are copied once at setup and never
+  refreshed, so an extension update with a new episode schema or redaction
+  fix does not reach them until setup runs again. Stamp the copy with the
+  extension version; on activation, re-copy the workspace recorder when it
+  differs from the bundled one and offer (never silently write) the global
+  update.
+- On Windows, `node:fs` `watch` aborts the whole process (libuv assertion in
+  `fs-event.c`) when it is given an 8.3 short path such as
+  `C:\Users\ABCDEF~1\...`. Workspace folders from the IDE are long paths, and
+  `test/episode-watcher.test.ts` resolves its temp folder with
+  `realpathSync.native`. Resolve the watched folder the same way before the
+  watcher handles folders from other sources.
 - Add a CI assertion that `apps/ide-extension/dist` holds the three bundles
   after `pnpm build`.
 - Install warnings from this workflow: `pnpm install` printed "Ignored build
   scripts: @vscode/vsce-sign, keytar" until both were listed in the root
   `pnpm.ignoredBuiltDependencies` and `pnpm install --force` ran once. No
-  "Unsupported engine" warnings. pnpm reports four deprecated
+  "Unsupported engine" warnings on Node 24.19.0 (on Node 20.19 the Azure
+  packages would have warned before the overrides). pnpm reports four deprecated
   subdependencies from vsce and jsdom. vsce warns that there is no
   `.vscodeignore` or `files` field (harmless, the stage holds only shipped
   files); a `files` field in the shipping manifest would silence it. Vite

@@ -1,6 +1,6 @@
 // Packaging CLI, run as `node dist/build/pack-vsix.js` from the app directory
-// (pnpm runs package scripts there). Stages the bundles, README, LICENSE and
-// the shipping manifest in dist/vsix-stage, then writes the .vsix into the
+// (pnpm runs package scripts there). Stages the bundles, README, LICENSE,
+// THIRD_PARTY_NOTICES.md and the shipping manifest in dist/vsix-stage, then writes the .vsix into the
 // repository's dist/ide-extension/ folder with @vscode/vsce.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -27,6 +27,7 @@ async function main(): Promise<number> {
   }
   cpSync(join(appDir, "README.md"), join(stage, "README.md"));
   cpSync(join(repoRoot, "LICENSE"), join(stage, "LICENSE"));
+  cpSync(join(appDir, "THIRD_PARTY_NOTICES.md"), join(stage, "THIRD_PARTY_NOTICES.md"));
 
   const workspaceManifest = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8")) as Manifest;
   const shipped = toShippingManifest(workspaceManifest);

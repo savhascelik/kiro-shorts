@@ -59,10 +59,22 @@ export enum ViewColumn {
 export const registeredCommands: string[] = [];
 /** Information messages shown through `window.showInformationMessage`. */
 export const shownMessages: string[] = [];
+/** Messages shown through `window.showWarningMessage` and `window.showErrorMessage`. */
+export const shownWarnings: string[] = [];
+export const shownErrors: string[] = [];
+/** Queued dialog answers, used in order: an item index for Quick Picks, an action for warnings. */
+export const dialogAnswers = { quickPick: [] as number[], warning: [] as string[] };
+/** Watchers created through `workspace.createFileSystemWatcher`, with their emitters. */
+export const fileWatchers: { created: EventEmitter<Uri>; changed: EventEmitter<Uri> }[] = [];
 
 export function resetStub(): void {
   registeredCommands.length = 0;
   shownMessages.length = 0;
+  shownWarnings.length = 0;
+  shownErrors.length = 0;
+  dialogAnswers.quickPick.length = 0;
+  dialogAnswers.warning.length = 0;
+  fileWatchers.length = 0;
   workspace.workspaceFolders = undefined;
   workspace.isTrusted = true;
 }
@@ -82,14 +94,17 @@ export const window = {
     shownMessages.push(message);
     return undefined;
   },
-  async showWarningMessage(_message: string, ..._items: unknown[]): Promise<undefined> {
+  async showWarningMessage(message: string, ..._items: unknown[]): Promise<string | undefined> {
+    shownWarnings.push(message);
+    return dialogAnswers.warning.shift();
+  },
+  async showErrorMessage(message: string, ..._items: unknown[]): Promise<undefined> {
+    shownErrors.push(message);
     return undefined;
   },
-  async showErrorMessage(_message: string, ..._items: unknown[]): Promise<undefined> {
-    return undefined;
-  },
-  async showQuickPick(_items: unknown, _options?: unknown): Promise<undefined> {
-    return undefined;
+  async showQuickPick(items: readonly unknown[], _options?: unknown): Promise<unknown> {
+    const index = dialogAnswers.quickPick.shift();
+    return index === undefined ? undefined : items[index];
   },
   createOutputChannel(name: string) {
     const lines: string[] = [];
@@ -131,6 +146,7 @@ export const workspace = {
     const created = new EventEmitter<Uri>();
     const changed = new EventEmitter<Uri>();
     const deleted = new EventEmitter<Uri>();
+    fileWatchers.push({ created, changed });
     return {
       onDidCreate: created.event,
       onDidChange: changed.event,
