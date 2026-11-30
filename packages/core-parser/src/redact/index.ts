@@ -1,4 +1,5 @@
 export { redactSecrets } from "./redact-secrets.js";
+export { redactPrompt } from "./redact-prompt.js";
 export type { RedactOptions, RedactionResult } from "./redact-secrets.js";
 export { REDACTION_MASK } from "./patterns.js";
 export {

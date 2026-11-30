@@ -63,6 +63,8 @@ export const shownMessages: string[] = [];
 export function resetStub(): void {
   registeredCommands.length = 0;
   shownMessages.length = 0;
+  workspace.workspaceFolders = undefined;
+  workspace.isTrusted = true;
 }
 
 export const commands = {
@@ -115,7 +117,7 @@ export const window = {
 
 export const workspace = {
   workspaceFolders: undefined as { uri: Uri; name: string; index: number }[] | undefined,
-  isTrusted: true,
+  isTrusted: true as boolean,
   fs: {
     async readFile(_uri: Uri): Promise<Uint8Array> {
       return new Uint8Array();

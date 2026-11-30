@@ -58,6 +58,7 @@ export {
   parseRedactedArtifacts,
   redactCommits,
   redactKiroFiles,
+  redactPrompt,
   redactSecrets,
 } from "./redact/index.js";
 export type {
