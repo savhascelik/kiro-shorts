@@ -18,7 +18,7 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 - **Vite** is the bundler and development server for `apps/web-studio`, with `@vitejs/plugin-react`.
 - **Vitest** is the test runner for every package. Tests always run in single-run mode (`vitest run`), never in watch mode.
 - **fast-check** is the property-based testing library, used with Vitest.
-- **jsdom** backs the Vitest `jsdom` environment in `apps/web-studio`. Any non-default Vitest environment must have its backing package declared as an exact pinned devDependency of the same package.
+- **jsdom** backs the Vitest `jsdom` environment in `apps/web-studio` and in the webview tests of `apps/ide-extension`. Any non-default Vitest environment must have its backing package declared as an exact pinned devDependency of the same package.
 - **`@remotion/player`** is the reel playback library. Reel compositions are mounted and controlled in the web studio with `@remotion/player`.
 - **`@shikijs/magic-move`** with **Shiki** is the code token transition library. Shiki tokenizes code; `@shikijs/magic-move` animates token transitions between code steps.
 
@@ -100,3 +100,32 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 | Build the tool and its dependencies | `pnpm --filter "@kiro-shorts/narrator-voice..." build` |
 | Export `showcase/feed.json` | `pnpm --filter @kiro-shorts/narrator-voice showcase:export` |
 | Check and voice the storyboard | `pnpm --filter @kiro-shorts/narrator-voice showcase:finalize` |
+
+## IDE extension
+
+`apps/ide-extension` (`@kiro-shorts/ide-extension`) is the extension for Kiro IDE and VS Code with the Kiro extension. Vite bundles it in three configs: the extension host (CJS, `vscode` external), the hook recorder (one self-contained ESM file), and the webview app. Everything is bundled, so the `.vsix` carries no `node_modules`.
+
+| Package | Version | Where |
+| --- | --- | --- |
+| @types/vscode | `1.100.0` | ide-extension devDependency |
+| @vscode/vsce | `3.9.2` | ide-extension devDependency |
+| react, react-dom | `19.3.1` | ide-extension dependency (same as web-studio) |
+| @remotion/player, remotion | `4.0.547` | ide-extension dependency (same as web-studio) |
+| shiki, @shikijs/magic-move | `4.6.0` | ide-extension dependency (same as web-studio) |
+| vite | `8.4.0` | ide-extension devDependency |
+| @vitejs/plugin-react | `6.3.0` | ide-extension devDependency |
+| vitest | `4.1.12` | ide-extension devDependency |
+| jsdom | `29.1.1` | ide-extension devDependency |
+| @types/react, @types/react-dom | `19.3.3`, `19.3.0` | ide-extension devDependency |
+
+- The manifest declares `engines.vscode` `^1.100.0`. `@types/vscode` must not be newer than that floor, because vsce rejects a package whose types exceed `engines.vscode`.
+- Excluded upgrade: `@vscode/vsce` 3.8.x and 4.x declare `engines.node` `>= 22`. Stay on 3.9.2, which declares `>= 20`.
+- `@vscode/vsce` pulls in `@vscode/vsce-sign` and `keytar`. Packaging needs neither signing nor the OS keychain, so both are listed in the root `pnpm.ignoredBuiltDependencies`. After changing that list, run `pnpm install --force` once; pnpm caches the old "Ignored build scripts" notice until then.
+- The `package:vsix` script is `node dist/build/pack-vsix.js`, under the `node <file>.js` exception above. It stages a shipping manifest named `kiro-shorts` in `apps/ide-extension/dist/vsix-stage/` and calls the vsce `createVSIX` API.
+
+| Task | Command |
+| --- | --- |
+| Build the extension | `pnpm --filter @kiro-shorts/ide-extension build` |
+| Package the `.vsix` (after a build) | `pnpm --filter @kiro-shorts/ide-extension package:vsix` |
+
+The `.vsix` is written to `dist/ide-extension/kiro-shorts-<version>.vsix` at the repository root. It is build output: never commit it, and never publish it from an agent session.

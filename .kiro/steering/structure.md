@@ -17,7 +17,7 @@ kiro-shorts/
 ├── .gitignore
 ├── .kiro/
 │   ├── specs/                # Feature specs (requirements, design, tasks)
-│   └── steering/             # Agent guidance: product.md, tech.md, structure.md, reel-rendering.md
+│   └── steering/             # Agent guidance: product.md, tech.md, structure.md, reel-rendering.md, ide-extension.md
 ├── packages/
 │   └── core-parser/          # @kiro-shorts/core-parser
 │       ├── package.json
@@ -29,23 +29,40 @@ kiro-shorts/
 │           ├── clamp-frame.property.test.ts
 │           └── workspace/    # Workspace invariant tests (manifests, tsconfig, steering)
 └── apps/
-    └── web-studio/           # @kiro-shorts/web-studio (React 19 + Vite)
-        ├── package.json
-        ├── tsconfig.json     # extends ../../tsconfig.base.json, jsx: react-jsx
-        ├── vite.config.ts    # Vite + Vitest config (jsdom test environment)
-        ├── index.html        # Vite HTML entry with #root and module script
-        └── src/
-            ├── main.tsx      # Mounts <App /> with createRoot
-            ├── App.tsx       # Root component
-            ├── App.test.tsx  # Co-located jsdom mount test
-            └── reels/        # Reel compositions (reel-rendering.md applies here)
-                └── placeholder.ts
+    ├── web-studio/           # @kiro-shorts/web-studio (React 19 + Vite)
+    │   ├── package.json
+    │   ├── tsconfig.json     # extends ../../tsconfig.base.json, jsx: react-jsx
+    │   ├── vite.config.ts    # Vite + Vitest config (jsdom test environment)
+    │   ├── index.html        # Vite HTML entry with #root and module script
+    │   └── src/
+    │       ├── main.tsx      # Mounts <App /> with createRoot
+    │       ├── App.tsx       # Root component
+    │       ├── App.test.tsx  # Co-located jsdom mount test
+    │       └── reels/        # Reel compositions (reel-rendering.md applies here)
+    │           └── placeholder.ts
+    └── ide-extension/        # @kiro-shorts/ide-extension (VS Code / Kiro IDE extension)
+        ├── package.json      # Workspace manifest; the .vsix ships a staged copy named kiro-shorts
+        ├── tsconfig.json     # Host, recorder, shared and tests; tsconfig.webview.json for the webview
+        ├── vite.host.config.ts      # Extension host bundle (CJS, vscode external)
+        ├── vite.recorder.config.ts  # Hook recorder bundle (one self-contained .mjs)
+        ├── vite.webview.config.ts   # Webview app bundle (React, lazy Shiki chunks)
+        ├── vitest.config.ts  # Node environment, vscode aliased to test/vscode-stub.ts
+        ├── build/            # Packaging CLI (pack-vsix.ts, shipping-manifest.ts), compiled with tsc
+        ├── src/
+        │   ├── extension.ts  # activate(): commands, episode watcher, first-run prompt
+        │   ├── shared/       # Episode contract and host<->webview messages (no Node, no DOM)
+        │   ├── hooks/        # Hook file content and install/remove per scope
+        │   ├── recorder/     # Node hook recorder run by Kiro hooks
+        │   ├── host/         # vscode layer: panel, watcher, redaction for the UI, spike checks
+        │   └── webview/      # React webview app (DOM only)
+        └── test/             # Vitest tests; test/webview/ opts into jsdom
 ```
 
 Key paths:
 
 - `packages/core-parser`: the shared, UI-independent parsing package.
 - `apps/web-studio`: the browser studio app.
+- `apps/ide-extension`: the IDE extension for Kiro IDE and VS Code with the Kiro extension. `.kiro/steering/ide-extension.md` is loaded automatically for files matching `apps/ide-extension/**`.
 - `apps/web-studio/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `apps/web-studio/src/reels/**`.
 - `.kiro/steering/`: steering files that Kiro loads as agent guidance.
 
@@ -76,11 +93,22 @@ Key paths:
 - Reel rendering with `@remotion/player` and `@shikijs/magic-move`, under `apps/web-studio/src/reels/`.
 - Consumes only redacted content produced by `core-parser`. Reel code never parses raw diffs or performs redaction itself.
 
+### apps/ide-extension
+
+`@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, and the webview panel beside the editor.
+
+- The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, and posts episodes to the webview.
+- The hook recorder (`src/recorder/`) is bundled into one Node script that the hooks copy into a workspace. It records episodes locally and prints nothing.
+- The webview (`src/webview/`) renders episodes and reels with the same libraries and versions as web-studio.
+- Consumes only redacted content: prompt text and paths pass core-parser redaction in the recorder and again in the host before any `postMessage`.
+- Must not import from `apps/web-studio`, not even its build output. Reel reuse goes through a future `packages/reel-player` package that both apps depend on.
+
 ## Dependency direction
 
 Apps depend on packages, and packages depend on no app.
 
-- `apps/web-studio` may depend on `@kiro-shorts/core-parser` through the `workspace:*` protocol.
+- `apps/web-studio` and `apps/ide-extension` may depend on `@kiro-shorts/core-parser` through the `workspace:*` protocol.
+- An app never imports from another app. Code that two apps share moves into a package first.
 - `packages/core-parser` must not import from, or declare a dependency on, anything under `apps/`.
 - A package may depend on another package only if that does not create a cycle.
 - Shared logic needed by more than one app belongs in a package under `packages/`, not copied between apps.
@@ -103,6 +131,7 @@ Every Source_File (any `.ts` or `.tsx` file under a package's `src/` directory) 
 - Entry modules keep their conventional names: `index.ts` for a package's public entry, `main.tsx` for the web studio entry.
 - Exported functions and variables use camelCase (`clampFrame`), constants use UPPER_SNAKE_CASE (`CORE_PARSER_NAME`), and types and components use PascalCase.
 - Package names use the `@kiro-shorts/` scope with a kebab-case suffix, and the folder name matches the suffix (`packages/core-parser` is `@kiro-shorts/core-parser`).
+- One exception: VS Code manifests reject scoped names, so the `.vsix` of `@kiro-shorts/ide-extension` ships a staged manifest named `kiro-shorts` (extension id `savhascelik.kiro-shorts`). The workspace name stays `@kiro-shorts/ide-extension`.
 
 ## Test file location convention
 
@@ -111,4 +140,5 @@ Test files use the `*.test.ts` or `*.test.tsx` suffix. Property-based tests writ
 - `packages/core-parser`: tests go under `test/`, not next to the source. A test file is named after the module it covers, for example `test/clamp-frame.test.ts` and `test/clamp-frame.property.test.ts` for `clampFrame`.
 - `packages/core-parser/test/workspace/`: workspace invariant tests that read repository files (manifests, tsconfig files, steering front-matter and content).
 - `apps/web-studio`: tests sit next to their source as `*.test.tsx`, for example `src/App.test.tsx` beside `src/App.tsx`. They run under Vitest's jsdom environment.
+- `apps/ide-extension`: tests go under `test/` and run in the Node environment, with `vscode` aliased to `test/vscode-stub.ts`. Webview tests live in `test/webview/` and opt into jsdom with a `// @vitest-environment jsdom` docblock.
 - Every test command runs Vitest in single-run mode (`vitest run`), never watch mode.
