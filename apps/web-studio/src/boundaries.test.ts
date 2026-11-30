@@ -1,6 +1,6 @@
 // apps/web-studio/src/boundaries.test.ts
 // Static boundary checks over every Studio Source_File and package.json
-// (Requirements 1.1, 1.4, 1.5, 7.2, 11.4, 11.5, 11.6, 11.7, 13.7).
+// (Requirements 1.1, 1.4, 1.5, 11.4, 11.5, 11.6, 11.7, 13.7).
 // Content rules scan comment-free code (boundary-scan.ts), so comments that
 // name a forbidden API do not count. This file and boundary-scan.ts are test
 // code, so the content rules never scan the patterns written here.
@@ -65,7 +65,7 @@ describe("boundary scanner", () => {
       "./test-setup.ts",
       "./ui/FeedViewHarness.tsx",
     ]);
-    for (const key of ["./main.tsx", "./App.tsx", "./feed/github-client.ts", "./reels/placeholder.ts"]) {
+    for (const key of ["./main.tsx", "./App.tsx", "./feed/github-client.ts"]) {
       expect(GRAPH.production).toContain(key);
     }
     const leaks = GRAPH.production.filter((key) =>
@@ -156,19 +156,13 @@ describe("imports (Requirements 1.4, 11.5, 11.6)", () => {
   });
 });
 
-describe("network, determinism, and storage (Requirements 7.2, 11.4, 11.7)", () => {
+// Reel determinism (Requirement 7.2) is checked where the reels live:
+// packages/reel-player/test/guards/source-guard.test.ts.
+describe("network and storage (Requirements 11.4, 11.7)", () => {
   it("references fetch only in feed/github-client.ts", () => {
     const fetchUse = /(?<![\w$])fetch\s*\(|\b(?:globalThis|window|self)\s*\.\s*fetch\b/;
     expect(productionMatching(fetchUse)).toEqual(["./feed/github-client.ts"]);
     expect(productionMatching(/\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/)).toEqual([]);
-  });
-
-  it("keeps reel code free of time, randomness, timers, and locale APIs", () => {
-    const reels = GRAPH.production.filter((key) => key.startsWith("./reels/"));
-    expect(reels).toContain("./reels/ReelComposition.tsx");
-    const impure =
-      /\bDate\b|\bperformance\s*\.\s*now\b|\bMath\s*\.\s*random\b|\bcrypto\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bIntl\b|\btoLocale\w*/;
-    expect(productionMatching(impure, reels)).toEqual([]);
   });
 
   it("never touches localStorage, sessionStorage, IndexedDB, or cookies", () => {
@@ -188,11 +182,9 @@ describe("package.json (Requirements 1.1, 13.7)", () => {
     expect(loose).toEqual([]);
   });
 
-  it("declares the reel runtime dependencies, with remotion matching @remotion/player", () => {
-    for (const name of ["@remotion/player", "remotion", "@shikijs/magic-move", "shiki"]) {
-      expect(RUNTIME[name], name).toMatch(EXACT);
-    }
-    expect(RUNTIME["remotion"]).toBe(RUNTIME["@remotion/player"]);
+  it("declares @kiro-shorts/reel-player through workspace:* and no Remotion package", () => {
+    expect(RUNTIME["@kiro-shorts/reel-player"]).toBe("workspace:*");
+    expect(Object.keys(ALL_DEPS).filter((name) => /remotion/.test(name))).toEqual([]);
   });
 
   it("declares no fast-check dependency", () => {

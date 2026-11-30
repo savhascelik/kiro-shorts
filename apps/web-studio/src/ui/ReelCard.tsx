@@ -16,12 +16,11 @@
 import { useMemo } from "react";
 import type { Ref } from "react";
 import type { Reel } from "@kiro-shorts/core-parser";
-import type { HighlighterCore } from "shiki/core";
+import { prepareReelCode } from "@kiro-shorts/reel-player";
+import type { HighlighterCore, HighlighterState } from "@kiro-shorts/reel-player";
 import { KIND_LABELS } from "../feed/kind-labels";
 import { reelHasAudio } from "../feed/load-showcase";
 import { PREPARING_CODE_MESSAGE } from "../feed/messages";
-import { prepareReelCode } from "../reels/prepare-code";
-import type { HighlighterState } from "../reels/use-highlighter";
 import { MuteButton } from "./MuteButton";
 import { ReelErrorBoundary } from "./ReelErrorBoundary";
 import { ReelPlayer } from "./ReelPlayer";

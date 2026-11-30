@@ -20,7 +20,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { Dispatch, KeyboardEvent } from "react";
 import { KIND_LABELS } from "../feed/kind-labels";
 import { emptyFilterMessage } from "../feed/messages";
-import type { HighlighterState } from "../reels/use-highlighter";
+import type { HighlighterState } from "@kiro-shorts/reel-player";
 import { feedKeyIntent } from "./feed-keys";
 import { FeedNav } from "./FeedNav";
 import { FEED_PANEL_ID, tabId } from "./FilterTabs";

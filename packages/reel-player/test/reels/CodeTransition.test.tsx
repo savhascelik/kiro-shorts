@@ -4,9 +4,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Scene } from "@kiro-shorts/core-parser";
-import { layoutTokens } from "./code-layout";
-import type { PreparedCodeScene } from "./prepare-code";
-import { SceneView } from "./SceneView";
+import { layoutTokens } from "../../src/reels/code-layout";
+import type { PreparedCodeScene } from "../../src/reels/prepare-code";
+import { SceneView } from "../../src/reels/SceneView";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

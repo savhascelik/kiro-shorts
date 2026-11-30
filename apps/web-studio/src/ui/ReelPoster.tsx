@@ -5,8 +5,8 @@
  * The Reel is already redacted by core-parser (Requirement 11.1).
  */
 import type { Reel } from "@kiro-shorts/core-parser";
+import { REEL_FPS } from "@kiro-shorts/reel-player";
 import { KIND_LABELS } from "../feed/kind-labels";
-import { REEL_FPS } from "../reels/constants";
 
 /** Duration label of a Reel: `<seconds>s`. */
 export function reelDurationLabel(durationInFrames: number): string {

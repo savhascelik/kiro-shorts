@@ -1,6 +1,6 @@
 // `task-progress` Scenes: `<c> / <t> tasks` text and a progress bar with the
 // same values (Requirement 7.6). With zero total tasks the fill width is 0.
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { SceneShell } from "./SceneShell";
 import { CARD, KIND_ACCENT, WRAP } from "./scene-styles";
 import type { SceneViewProps } from "./scene-view-props";
@@ -28,7 +28,7 @@ export function TaskProgressScene({ scene, frame }: SceneViewProps) {
               fontWeight: 800,
               lineHeight: 1.05,
               letterSpacing: "-0.02em",
-              color: THEME.text,
+              color: REEL_TOKENS.text,
             }}
           >{`${c} / ${t} tasks`}</p>
           <div
@@ -39,9 +39,9 @@ export function TaskProgressScene({ scene, frame }: SceneViewProps) {
             aria-valuemax={t}
             style={{
               height: 36,
-              borderRadius: THEME.radiusPill,
-              background: THEME.surfaceRaised,
-              border: `2px solid ${THEME.border}`,
+              borderRadius: REEL_TOKENS.radiusPill,
+              background: REEL_TOKENS.surfaceRaised,
+              border: `2px solid ${REEL_TOKENS.border}`,
               overflow: "hidden",
             }}
           >
@@ -50,8 +50,8 @@ export function TaskProgressScene({ scene, frame }: SceneViewProps) {
               style={{
                 width: `${progressFraction(c, t) * 100}%`,
                 height: "100%",
-                borderRadius: THEME.radiusPill,
-                background: `linear-gradient(90deg, ${accent}, ${THEME.focus})`,
+                borderRadius: REEL_TOKENS.radiusPill,
+                background: accent,
               }}
             />
           </div>

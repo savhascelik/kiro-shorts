@@ -2,7 +2,7 @@
 // it for any Scene with a `narration` string. A narrated Reel's Persona sets
 // the accent, font, and a name tag (narrator-voice Requirement 8.5).
 import type { Persona } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { REEL_PADDING } from "./constants";
 import { personaStyle } from "./persona-styles";
 import { fadeIn, WRAP } from "./scene-styles";
@@ -19,7 +19,7 @@ export interface CaptionProps {
 /** Narration caption over the bottom of the Scene. */
 export function Caption({ text, frame, persona }: CaptionProps) {
   const style = personaStyle(persona);
-  const accent = style?.accent ?? THEME.accent;
+  const accent = style?.accent ?? REEL_TOKENS.accent;
   return (
     <div
       data-testid="scene-caption"
@@ -37,7 +37,7 @@ export function Caption({ text, frame, persona }: CaptionProps) {
           style={{
             margin: "0 0 14px 8px",
             color: accent,
-            fontFamily: THEME.fontUi,
+            fontFamily: REEL_TOKENS.fontUi,
             fontSize: 28,
             fontWeight: 800,
             letterSpacing: "0.12em",
@@ -52,12 +52,12 @@ export function Caption({ text, frame, persona }: CaptionProps) {
           ...WRAP,
           margin: 0,
           padding: "28px 36px",
-          borderRadius: THEME.radiusLg,
-          border: `2px solid ${THEME.border}`,
+          borderRadius: REEL_TOKENS.radiusLg,
+          border: `2px solid ${REEL_TOKENS.border}`,
           borderLeft: `8px solid ${accent}`,
-          background: `${THEME.surfaceRaised}eb`,
-          color: THEME.text,
-          fontFamily: style?.fontFamily ?? THEME.fontUi,
+          background: `${REEL_TOKENS.surfaceRaised}eb`,
+          color: REEL_TOKENS.text,
+          fontFamily: style?.fontFamily ?? REEL_TOKENS.fontUi,
           fontStyle: style?.fontStyle ?? "normal",
           fontSize: 40,
           fontWeight: style?.fontWeight ?? 600,

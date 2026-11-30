@@ -2,7 +2,7 @@
 // of a narrated Reel (narrator-voice Requirement 8.5). Labels match
 // `.kiro/steering/narrator-personas.md`. Plain data: no time or randomness.
 import type { Persona } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 
 export interface PersonaStyle {
   /** Display name, also shown in the playlist. */
@@ -30,7 +30,7 @@ export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.fr
   "mad-scientist": {
     label: "The Mad Scientist",
     accent: "#8cff66", // reanimation green
-    fontFamily: THEME.fontMono,
+    fontFamily: REEL_TOKENS.fontMono,
     fontStyle: "normal",
     fontWeight: 700,
     textTransform: "uppercase",
@@ -39,7 +39,7 @@ export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.fr
   ghost: {
     label: "Ghost of Commits Past",
     accent: "#b9c8ff", // pale spectral blue
-    fontFamily: THEME.fontUi,
+    fontFamily: REEL_TOKENS.fontUi,
     fontStyle: "italic",
     fontWeight: 500,
     textTransform: "none",

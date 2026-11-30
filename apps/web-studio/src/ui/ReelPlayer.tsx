@@ -1,6 +1,6 @@
 /**
- * Reel_Player (Requirements 6.2–6.6, 11.1, 11.7, DD10): mounts the Active_Reel's
- * Reel_Composition in `<Player>` from `@remotion/player`.
+ * Reel_Player (Requirements 6.2–6.6, 11.1, 11.7): mounts the Active_Reel's
+ * Reel_Composition in `<Player>` from `@kiro-shorts/reel-player`.
  *
  * - Composition size and fps come from the shared `REEL_*` constants, and
  *   `durationInFrames` from the Reel (Requirement 6.2).
@@ -8,30 +8,32 @@
  * - Starts at frame 0 and plays, or stays paused under reduced motion
  *   (Requirements 6.4, 6.5). A mount effect repeats `seekTo(0)` and `play()`
  *   in case the browser ignores `autoPlay`.
- * - A numeric `initialVolume` keeps the Player away from `localStorage`
- *   (Requirement 11.7): Remotion only persists volume when it is undefined.
- *   Sound is controlled by the Studio's Mute_Button instead of Remotion's
- *   volume controls: `initiallyMuted` on mount, then `mute()` / `unmute()`.
- *   Starting muted keeps autoplay allowed by browsers.
- * - Narration clips resolve against `SHOWCASE_AUDIO_BASE` (same origin).
- * - `spaceKeyToPlayOrPause={false}` leaves Space and K to the Feed_View, which
+ * - The Player has no volume UI and never touches browser storage
+ *   (Requirement 11.7). Sound is controlled by the Studio's Mute_Button:
+ *   `initiallyMuted` on mount, then `mute()` / `unmute()`. Starting muted
+ *   keeps autoplay allowed by browsers.
+ * - Narration clips are the Player's `audioTracks`, resolved against
+ *   `SHOWCASE_AUDIO_BASE` (same origin); the Player keeps its frames on them.
+ * - The Player handles no keys, so Space and K stay with the Feed_View, which
  *   calls `toggle()` on the handle (Requirement 6.6). The root carries
  *   `REEL_PLAYER_CLASS` so the Feed_View can leave keys inside the Player alone.
- * - `acknowledgeRemotionLicense` is deliberately unset (DD10).
  *
  * The card is keyed by `reel.id`, so a new Active_Reel mounts a new Player
  * (Requirement 6.7). The Reel is already redacted by core-parser and its code
  * is already tokenized (Requirements 8.4, 11.1).
  */
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import type { CSSProperties, Ref } from "react";
-import { Player } from "@remotion/player";
-import type { ErrorFallback, PlayerRef } from "@remotion/player";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Reel } from "@kiro-shorts/core-parser";
-import { REEL_FPS, REEL_HEIGHT, REEL_WIDTH } from "../reels/constants";
-import type { PreparedCode } from "../reels/prepare-code";
-import { ReelComposition } from "../reels/ReelComposition";
-import type { ReelInputProps } from "../reels/ReelComposition";
+import {
+  Player,
+  REEL_FPS,
+  REEL_HEIGHT,
+  REEL_WIDTH,
+  ReelComposition,
+  reelAudioTracks,
+} from "@kiro-shorts/reel-player";
+import type { PlayerRef, PreparedCode, ReelInputProps } from "@kiro-shorts/reel-player";
 import { SHOWCASE_AUDIO_BASE } from "../feed/load-showcase";
 import { REEL_PLAYER_CLASS } from "./feed-keys";
 import { ReelRenderError } from "./ReelErrorBoundary";
@@ -58,16 +60,14 @@ export interface ReelPlayerProps {
 const PLAYER_STYLE: CSSProperties = Object.freeze({ width: "100%", height: "100%" });
 
 /** Player fallback when the composition throws; the error is never shown. */
-const renderErrorFallback: ErrorFallback = () => <ReelRenderError />;
+const renderErrorFallback = (): ReactNode => <ReelRenderError />;
 
 export function ReelPlayer({ reel, code, reducedMotion, muted = true, ref }: ReelPlayerProps) {
   const systemReducedMotion = useReducedMotion();
   const reduced = reducedMotion ?? systemReducedMotion;
   const playerRef = useRef<PlayerRef>(null);
-  const inputProps = useMemo<ReelInputProps>(
-    () => ({ reel, code, audioBase: SHOWCASE_AUDIO_BASE }),
-    [reel, code],
-  );
+  const inputProps = useMemo<ReelInputProps>(() => ({ reel, code }), [reel, code]);
+  const audioTracks = useMemo(() => reelAudioTracks(reel, SHOWCASE_AUDIO_BASE), [reel]);
   const mutedAtMount = useRef(muted);
 
   // Later Mute_Button presses go through the Player ref, so playback continues.
@@ -108,10 +108,8 @@ export function ReelPlayer({ reel, code, reducedMotion, muted = true, ref }: Ree
       controls
       initialFrame={0}
       autoPlay={!reduced}
-      initialVolume={1}
       initiallyMuted={mutedAtMount.current}
-      showVolumeControls={false}
-      spaceKeyToPlayOrPause={false}
+      audioTracks={audioTracks}
       clickToPlay
       errorFallback={renderErrorFallback}
       className={REEL_PLAYER_CLASS}

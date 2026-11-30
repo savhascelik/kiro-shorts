@@ -1,11 +1,11 @@
 // Shared inline styles and frame-driven helpers for the Scene_Views.
 // Sizes are composition pixels on the 1080x1920 canvas. Every value comes
-// from THEME, the shared constants, the Scene kind, or the frame
+// from REEL_TOKENS, the shared constants, the Scene kind, or the frame
 // (Requirement 7.2): no time, randomness, timers, or locale APIs.
 import type { CSSProperties } from "react";
-import { interpolate } from "remotion";
 import type { SceneKind } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { interpolate } from "../player/interpolate";
+import { REEL_TOKENS } from "./tokens";
 import { REEL_PADDING } from "./constants";
 
 /** Text wrapping used by every text element (Requirement 7.12). */
@@ -14,16 +14,16 @@ export const WRAP: CSSProperties = { whiteSpace: "pre-wrap", overflowWrap: "anyw
 /** Space kept free at the bottom of a Scene for the narration caption, in px. */
 export const CAPTION_RESERVE = 360;
 
-/** Accent color per Scene kind, drawn from the THEME palette. */
+/** Accent color per Scene kind, drawn from the REEL_TOKENS palette. */
 export const KIND_ACCENT: Readonly<Record<SceneKind, string>> = Object.freeze({
-  problem: THEME.danger,
-  code: THEME.focus,
-  result: THEME.focus,
-  requirement: THEME.accent,
-  "task-progress": THEME.accent,
-  steering: THEME.focus,
-  agent: THEME.accent,
-  hook: THEME.danger,
+  problem: REEL_TOKENS.danger,
+  code: REEL_TOKENS.focus,
+  result: REEL_TOKENS.focus,
+  requirement: REEL_TOKENS.accent,
+  "task-progress": REEL_TOKENS.accent,
+  steering: REEL_TOKENS.focus,
+  agent: REEL_TOKENS.accent,
+  hook: REEL_TOKENS.danger,
 });
 
 /** Eyebrow label per Scene kind, shown above the title. */
@@ -43,8 +43,8 @@ export function fadeIn(frame: number): number {
   return interpolate(frame, [0, 8], [0, 1], { extrapolateRight: "clamp" });
 }
 
-/** Full-bleed Scene root: dark background with a soft kind-colored glow. */
-export function sceneRootStyle(accent: string): CSSProperties {
+/** Full-bleed Scene root on the flat reel background. */
+export function sceneRootStyle(): CSSProperties {
   return {
     position: "absolute",
     inset: 0,
@@ -55,9 +55,9 @@ export function sceneRootStyle(accent: string): CSSProperties {
     gap: 40,
     padding: `${REEL_PADDING * 3}px ${REEL_PADDING * 1.5}px ${CAPTION_RESERVE}px`,
     overflow: "hidden",
-    color: THEME.text,
-    fontFamily: THEME.fontUi,
-    background: `radial-gradient(120% 60% at 0% 0%, ${accent}2e 0%, ${THEME.bg} 60%)`,
+    color: REEL_TOKENS.text,
+    fontFamily: REEL_TOKENS.fontUi,
+    background: REEL_TOKENS.bg,
   };
 }
 
@@ -79,7 +79,7 @@ export function eyebrowStyle(accent: string): CSSProperties {
     alignSelf: "flex-start",
     margin: 0,
     padding: "10px 24px",
-    borderRadius: THEME.radiusPill,
+    borderRadius: REEL_TOKENS.radiusPill,
     border: `2px solid ${accent}`,
     color: accent,
     background: `${accent}1a`,
@@ -109,11 +109,11 @@ export const BODY: CSSProperties = {
   margin: 0,
   fontSize: 46,
   lineHeight: 1.4,
-  color: THEME.text,
+  color: REEL_TOKENS.text,
 };
 
 /** Secondary body text (summaries). */
-export const MUTED_BODY: CSSProperties = { ...BODY, fontSize: 42, color: THEME.textMuted };
+export const MUTED_BODY: CSSProperties = { ...BODY, fontSize: 42, color: REEL_TOKENS.textMuted };
 
 /** Raised card used for grouped fields. */
 export const CARD: CSSProperties = {
@@ -122,9 +122,9 @@ export const CARD: CSSProperties = {
   gap: 28,
   margin: 0,
   padding: 40,
-  borderRadius: THEME.radiusLg,
-  border: `2px solid ${THEME.border}`,
-  background: THEME.surface,
+  borderRadius: REEL_TOKENS.radiusLg,
+  border: `2px solid ${REEL_TOKENS.border}`,
+  background: REEL_TOKENS.surface,
 };
 
 /** Small uppercase label of a field row. */
@@ -133,7 +133,7 @@ export const FIELD_LABEL: CSSProperties = {
   fontSize: 26,
   fontWeight: 700,
   letterSpacing: "0.14em",
-  color: THEME.textMuted,
+  color: REEL_TOKENS.textMuted,
 };
 
 /** Value of a field row. */
@@ -143,12 +143,12 @@ export const FIELD_VALUE: CSSProperties = { ...WRAP, margin: 0, fontSize: 40, li
 export const MONO: CSSProperties = {
   ...WRAP,
   margin: 0,
-  fontFamily: THEME.fontMono,
+  fontFamily: REEL_TOKENS.fontMono,
   fontSize: 34,
   lineHeight: 1.45,
-  color: THEME.text,
-  background: THEME.codeBg,
-  border: `2px solid ${THEME.border}`,
-  borderRadius: THEME.radiusMd,
+  color: REEL_TOKENS.text,
+  background: REEL_TOKENS.codeBg,
+  border: `2px solid ${REEL_TOKENS.border}`,
+  borderRadius: REEL_TOKENS.radiusMd,
   padding: "16px 22px",
 };

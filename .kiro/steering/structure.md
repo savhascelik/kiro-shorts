@@ -19,15 +19,24 @@ kiro-shorts/
 │   ├── specs/                # Feature specs (requirements, design, tasks)
 │   └── steering/             # Agent guidance: product.md, tech.md, structure.md, reel-rendering.md, ide-extension.md
 ├── packages/
-│   └── core-parser/          # @kiro-shorts/core-parser
-│       ├── package.json
-│       ├── tsconfig.json     # extends ../../tsconfig.base.json
+│   ├── core-parser/          # @kiro-shorts/core-parser
+│   │   ├── package.json
+│   │   ├── tsconfig.json     # extends ../../tsconfig.base.json
+│   │   ├── src/
+│   │   │   └── index.ts      # Public entry module (named, typed exports)
+│   │   └── test/
+│   │       ├── clamp-frame.test.ts
+│   │       ├── clamp-frame.property.test.ts
+│   │       └── workspace/    # Workspace invariant tests (manifests, tsconfig, steering)
+│   └── reel-player/          # @kiro-shorts/reel-player (source-only, React)
+│       ├── package.json      # exports point at src/index.ts
+│       ├── tsconfig.json     # extends ../../tsconfig.base.json, jsx: react-jsx
+│       ├── vitest.config.ts  # jsdom test environment
 │       ├── src/
-│       │   └── index.ts      # Public entry module (named, typed exports)
-│       └── test/
-│           ├── clamp-frame.test.ts
-│           ├── clamp-frame.property.test.ts
-│           └── workspace/    # Workspace invariant tests (manifests, tsconfig, steering)
+│       │   ├── index.ts      # Public entry: player runtime and reel API
+│       │   ├── player/       # Player runtime: frame clock, Player, Thumbnail, Sequence
+│       │   └── reels/        # Reel compositions (reel-rendering.md applies here)
+│       └── test/             # Vitest tests (player/, reels/, guards/)
 └── apps/
     ├── web-studio/           # @kiro-shorts/web-studio (React 19 + Vite)
     │   ├── package.json
@@ -37,9 +46,7 @@ kiro-shorts/
     │   └── src/
     │       ├── main.tsx      # Mounts <App /> with createRoot
     │       ├── App.tsx       # Root component
-    │       ├── App.test.tsx  # Co-located jsdom mount test
-    │       └── reels/        # Reel compositions (reel-rendering.md applies here)
-    │           └── placeholder.ts
+    │       └── App.test.tsx  # Co-located jsdom mount test
     └── ide-extension/        # @kiro-shorts/ide-extension (VS Code / Kiro IDE extension)
         ├── package.json      # Workspace manifest; the .vsix ships a staged copy named kiro-shorts
         ├── tsconfig.json     # Host, recorder, shared and tests; tsconfig.webview.json for the webview
@@ -61,9 +68,10 @@ kiro-shorts/
 Key paths:
 
 - `packages/core-parser`: the shared, UI-independent parsing package.
+- `packages/reel-player`: the shared reel player and reel compositions, used by both apps.
 - `apps/web-studio`: the browser studio app.
 - `apps/ide-extension`: the IDE extension for Kiro IDE and VS Code with the Kiro extension. `.kiro/steering/ide-extension.md` is loaded automatically for files matching `apps/ide-extension/**`.
-- `apps/web-studio/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `apps/web-studio/src/reels/**`.
+- `packages/reel-player/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `packages/reel-player/**`.
 - `.kiro/steering/`: steering files that Kiro loads as agent guidance.
 
 ## Package responsibilities
@@ -74,8 +82,16 @@ Key paths:
 
 - No React, DOM, Vite, or other browser or UI framework dependencies. Runtime dependencies must be free of browser and UI framework code.
 - Pure and deterministic: identical input produces identical output. No wall-clock time, no unseeded randomness.
-- Secret redaction lives here and only here. Redaction runs before any content reaches Shiki, `@remotion/player`, or the Narrator.
+- Secret redaction lives here and only here. Redaction runs before any content reaches Shiki, `@kiro-shorts/reel-player`, or the Narrator.
 - Public API is exported from `src/index.ts`. Consumers import named symbols from `@kiro-shorts/core-parser`, never deep paths into `src/` or `dist/`.
+
+### packages/reel-player
+
+`@kiro-shorts/reel-player` owns reel playback and the reel compositions that both apps render. It is source-only: its `exports` point at `src/index.ts`.
+
+- `src/player/`: the player runtime (frame clock, `<Player>`, `<Thumbnail>`, `<Sequence>`, `interpolate`, frame context hooks). Only this folder may use `requestAnimationFrame` or `performance.now`.
+- `src/reels/`: the reel compositions, Scene views, code preparation, and the Shiki highlighter. They are pure functions of the frame and their input props.
+- Depends on `@kiro-shorts/core-parser` for its types and consumes only redacted content. It imports nothing from `apps/`.
 
 ### packages/narrator-voice
 
@@ -87,10 +103,10 @@ Key paths:
 
 ### apps/web-studio
 
-`@kiro-shorts/web-studio` owns the browser studio and reel rendering.
+`@kiro-shorts/web-studio` owns the browser studio and reel rendering in the browser.
 
 - The studio UI: choosing an input source (local repository or a pasted public GitHub repository URL), previewing, and controlling playback.
-- Reel rendering with `@remotion/player` and `@shikijs/magic-move`, under `apps/web-studio/src/reels/`.
+- Reel rendering through `<Player>` and `<Thumbnail>` from `@kiro-shorts/reel-player`. The compositions live in that package, not in `apps/web-studio/src/`.
 - Consumes only redacted content produced by `core-parser`. Reel code never parses raw diffs or performs redaction itself.
 
 ### apps/ide-extension
@@ -101,13 +117,13 @@ Key paths:
 - The hook recorder (`src/recorder/`) is bundled into one Node script that the hooks copy into a workspace. It records episodes locally and prints nothing.
 - The webview (`src/webview/`) renders episodes and reels with the same libraries and versions as web-studio.
 - Consumes only redacted content: prompt text and paths pass core-parser redaction in the recorder and again in the host before any `postMessage`.
-- Must not import from `apps/web-studio`, not even its build output. Reel reuse goes through a future `packages/reel-player` package that both apps depend on.
+- Must not import from `apps/web-studio`, not even its build output. Reel reuse goes through `packages/reel-player`, which both apps depend on.
 
 ## Dependency direction
 
 Apps depend on packages, and packages depend on no app.
 
-- `apps/web-studio` and `apps/ide-extension` may depend on `@kiro-shorts/core-parser` through the `workspace:*` protocol.
+- `apps/web-studio` and `apps/ide-extension` may depend on `@kiro-shorts/core-parser` and `@kiro-shorts/reel-player` through the `workspace:*` protocol.
 - An app never imports from another app. Code that two apps share moves into a package first.
 - `packages/core-parser` must not import from, or declare a dependency on, anything under `apps/`.
 - A package may depend on another package only if that does not create a cycle.
@@ -139,6 +155,7 @@ Test files use the `*.test.ts` or `*.test.tsx` suffix. Property-based tests writ
 
 - `packages/core-parser`: tests go under `test/`, not next to the source. A test file is named after the module it covers, for example `test/clamp-frame.test.ts` and `test/clamp-frame.property.test.ts` for `clampFrame`.
 - `packages/core-parser/test/workspace/`: workspace invariant tests that read repository files (manifests, tsconfig files, steering front-matter and content).
+- `packages/reel-player`: tests go under `test/` (`test/player/`, `test/reels/`, `test/guards/`) and run under Vitest's jsdom environment; the source guard opts into Node with a `// @vitest-environment node` docblock.
 - `apps/web-studio`: tests sit next to their source as `*.test.tsx`, for example `src/App.test.tsx` beside `src/App.tsx`. They run under Vitest's jsdom environment.
 - `apps/ide-extension`: tests go under `test/` and run in the Node environment, with `vscode` aliased to `test/vscode-stub.ts`. Webview tests live in `test/webview/` and opt into jsdom with a `// @vitest-environment jsdom` docblock.
 - Every test command runs Vitest in single-run mode (`vitest run`), never watch mode.

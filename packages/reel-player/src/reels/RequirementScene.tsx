@@ -1,5 +1,5 @@
 // `requirement` Scenes: title and one list item per criterion (Requirement 7.5).
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { SceneShell } from "./SceneShell";
 import { BODY, CARD, KIND_ACCENT } from "./scene-styles";
 import type { SceneViewProps } from "./scene-view-props";
@@ -23,7 +23,7 @@ export function RequirementScene({ scene, frame }: SceneViewProps) {
                   flex: "0 0 auto",
                   width: 18,
                   height: 18,
-                  borderRadius: THEME.radiusSm,
+                  borderRadius: REEL_TOKENS.radiusSm,
                   background: accent,
                   transform: "translateY(-4px)",
                 }}

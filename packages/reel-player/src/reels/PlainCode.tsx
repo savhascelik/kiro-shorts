@@ -3,7 +3,7 @@
 // `after` lines. Lines are rendered verbatim, including tabs and the
 // Redaction_Mask (Requirement 8.8). Frame-driven only.
 import type { Scene } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { CodeCard } from "./CodeCard";
 import { transitionProgress } from "./code-frame";
 import type { PreparedCodeScene } from "./prepare-code";
@@ -32,7 +32,7 @@ export function PlainCode({ scene, frame, code }: PlainCodeProps) {
           lineHeight: "inherit",
           whiteSpace: "pre",
           tabSize: "inherit",
-          color: THEME.text,
+          color: REEL_TOKENS.text,
         }}
       >
         {lines.map((line) => line.text).join("\n")}

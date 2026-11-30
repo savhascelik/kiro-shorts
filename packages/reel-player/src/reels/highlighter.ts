@@ -124,3 +124,23 @@ export function getReelHighlighter(): Promise<HighlighterCore> {
   reelHighlighter ??= createReelHighlighter(GRAMMAR_SET);
   return reelHighlighter;
 }
+
+/**
+ * Loads the grammars that `languages` resolve to and `highlighter` does not
+ * have yet, through the same bundled loaders. `text` needs no grammar.
+ * Lets a host start with a small highlighter and add grammars before
+ * preparing a Reel's code.
+ */
+export async function ensureGrammars(
+  highlighter: HighlighterCore,
+  languages: readonly (string | undefined)[],
+): Promise<void> {
+  const loaded = new Set(highlighter.getLoadedLanguages());
+  const missing = new Set<GrammarId>();
+  for (const language of languages) {
+    const id = resolveGrammar(language);
+    if (id !== TEXT_GRAMMAR && !loaded.has(id)) missing.add(id);
+  }
+  if (missing.size === 0) return;
+  await highlighter.loadLanguage(...[...missing].map((id) => LANG_LOADERS[id]));
+}

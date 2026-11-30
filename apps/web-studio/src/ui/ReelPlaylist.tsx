@@ -15,9 +15,8 @@
 import { useEffect, useRef } from "react";
 import type { Reel } from "@kiro-shorts/core-parser";
 import { KIND_LABELS } from "../feed/kind-labels";
-import { REEL_FPS } from "../reels/constants";
-import { PERSONA_STYLES } from "../reels/persona-styles";
-import type { HighlighterState } from "../reels/use-highlighter";
+import { PERSONA_STYLES, REEL_FPS } from "@kiro-shorts/reel-player";
+import type { HighlighterState } from "@kiro-shorts/reel-player";
 import { ReelErrorBoundary } from "./ReelErrorBoundary";
 import { ReelThumbnail } from "./ReelThumbnail";
 

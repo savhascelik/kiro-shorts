@@ -17,13 +17,13 @@
  *   a row above the feed. The DOM order stays the same.
  */
 import { useCallback, useMemo, useReducer } from "react";
+import { useHighlighter } from "@kiro-shorts/reel-player";
 import { kindCounts } from "./feed/kind-labels";
 import { buildDemoFeed } from "./feed/load-demo";
 import { SELF_FEED } from "./feed/load-self";
 import { SHOWCASE_FEED } from "./feed/load-showcase";
 import { repoUrlErrorMessage } from "./feed/messages";
 import { useFeedLoader } from "./feed/use-feed-loader";
-import { useHighlighter } from "./reels/use-highlighter";
 import { ThemeStyle } from "./theme/ThemeStyle";
 import "./theme/studio.css";
 import { FeedView } from "./ui/FeedView";

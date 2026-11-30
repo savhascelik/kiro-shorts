@@ -13,7 +13,7 @@ const player = vi.hoisted(() => ({
   unmute: () => undefined as void,
 }));
 
-vi.mock("@remotion/player", async () => {
+vi.mock("@kiro-shorts/reel-player", async (importOriginal) => {
   const React = await import("react");
   function Player(props: Record<string, unknown> & { ref?: React.Ref<unknown> }) {
     player.props.push(props);
@@ -33,7 +33,7 @@ vi.mock("@remotion/player", async () => {
     }));
     return React.createElement("div", { "data-testid": "player" });
   }
-  return { Player };
+  return { ...(await importOriginal<typeof import("@kiro-shorts/reel-player")>()), Player };
 });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -79,13 +79,13 @@ describe("MuteButton", () => {
 });
 
 describe("ReelPlayer sound", () => {
-  it("starts muted with a numeric initialVolume and passes the audio folder", () => {
+  it("starts muted and passes the narration clips as audio tracks", () => {
     render(<ReelPlayer reel={REEL} code={[]} reducedMotion />);
     const props = player.props[0]!;
-    expect(props["initialVolume"]).toBe(1);
     expect(props["initiallyMuted"]).toBe(true);
-    expect(props["showVolumeControls"]).toBe(false);
-    expect((props["inputProps"] as { audioBase?: string }).audioBase).toMatch(/showcase\/audio\/$/);
+    const tracks = props["audioTracks"] as { src: string }[];
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0]?.src).toMatch(/showcase\/audio\/r00-s00\.wav$/);
   });
 
   it("unmutes and mutes through the Player ref without remounting", () => {

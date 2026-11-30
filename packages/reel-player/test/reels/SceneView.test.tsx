@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Scene } from "@kiro-shorts/core-parser";
-import { SceneView } from "./SceneView";
+import { SceneView } from "../../src/reels/SceneView";
 
 declare global {
   // Tells React 19 this environment supports act(), silencing act warnings.

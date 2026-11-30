@@ -49,8 +49,8 @@ describe("apps/web-studio entry files", () => {
     expect(source).toMatch(/\bcreateRoot\s*\(/);
   });
 
-  it("the reels placeholder module exists", () => {
-    expect(exists("apps/web-studio/src/reels/placeholder.ts")).toBe(true);
+  it("the reel-player entry module exists", () => {
+    expect(exists("packages/reel-player/src/index.ts")).toBe(true);
   });
 });
 

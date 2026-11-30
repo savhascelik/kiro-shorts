@@ -7,7 +7,7 @@ import { act, useReducer } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { buildDemoFeed } from "../feed/load-demo";
 import type { CurrentFeed } from "../feed/types";
-import type { HighlighterState } from "../reels/use-highlighter";
+import type { HighlighterState } from "@kiro-shorts/reel-player";
 import { FeedView } from "./FeedView";
 import { initialStudioState, studioReducer } from "./studio-reducer";
 import type { StudioState } from "./studio-reducer";

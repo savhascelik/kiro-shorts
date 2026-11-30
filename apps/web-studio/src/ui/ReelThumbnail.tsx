@@ -1,6 +1,6 @@
 /**
  * Reel_Thumbnail: a single still frame of a Reel for the playlist, rendered
- * with `<Thumbnail>` from `@remotion/player`. It never plays, so the
+ * with `<Thumbnail>` from `@kiro-shorts/reel-player`. It never plays, so the
  * "one Player at a time" rule for the Feed_View still holds (Requirement 6.1).
  *
  * - The frame shown comes from the Reel data only (`thumbnailFrame`): late in
@@ -10,15 +10,17 @@
  * - Render errors show an empty frame; the error is never displayed (Requirement 11.3).
  */
 import { useMemo } from "react";
-import type { CSSProperties } from "react";
-import { Thumbnail } from "@remotion/player";
-import type { ErrorFallback } from "@remotion/player";
+import type { CSSProperties, ReactNode } from "react";
 import type { Reel } from "@kiro-shorts/core-parser";
-import type { HighlighterCore } from "shiki/core";
-import { REEL_FPS, REEL_HEIGHT, REEL_WIDTH } from "../reels/constants";
-import { prepareReelCode } from "../reels/prepare-code";
-import { ReelComposition } from "../reels/ReelComposition";
-import type { ReelInputProps } from "../reels/ReelComposition";
+import {
+  prepareReelCode,
+  REEL_FPS,
+  REEL_HEIGHT,
+  REEL_WIDTH,
+  ReelComposition,
+  Thumbnail,
+} from "@kiro-shorts/reel-player";
+import type { HighlighterCore, ReelInputProps } from "@kiro-shorts/reel-player";
 
 /** Share of the first Scene after which its still frame is taken. */
 const FIRST_SCENE_SHARE = 0.85;
@@ -32,7 +34,7 @@ export function thumbnailFrame(reel: Reel): number {
 
 const THUMBNAIL_STYLE: CSSProperties = Object.freeze({ width: "100%", height: "100%" });
 
-const emptyFallback: ErrorFallback = () => null;
+const emptyFallback = (): ReactNode => null;
 
 export interface ReelThumbnailProps {
   /** The Reel, redacted by core-parser. */

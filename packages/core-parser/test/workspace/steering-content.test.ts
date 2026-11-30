@@ -50,7 +50,7 @@ const PRODUCT: Row[] = [
 const TECH: Row[] = [
   ["10.1", ["TypeScript", "strict", "pnpm workspaces", "Node.js 20", "minimum supported major version"]],
   ["10.1", [">=20.19.0"]],
-  ["10.2", ["@remotion/player", "reel playback library"]],
+  ["10.2", ["@kiro-shorts/reel-player", "reel playback library"]],
   ["10.2", ["@shikijs/magic-move", "Shiki", "code token transition library"]],
   ["10.3", ["React 19", "UI framework"]],
   ["10.3", ["Vite", "bundler and development server"]],
@@ -63,7 +63,7 @@ const TECH: Row[] = [
 ];
 
 const STRUCTURE: Row[] = [
-  ["11.1", ["packages/core-parser", "apps/web-studio", "apps/web-studio/src/reels/", ".kiro/steering/"]],
+  ["11.1", ["packages/core-parser", "packages/reel-player", "apps/web-studio", ".kiro/steering/"]],
   ["11.2", ["UI-independent parsing of git diffs", ".kiro/", "including secret redaction"]],
   ["11.3", ["owns the browser studio and reel rendering"]],
   ["11.4", ["apps depend on packages", "packages depend on no app"]],
@@ -74,7 +74,7 @@ const STRUCTURE: Row[] = [
 
 const REEL_RENDERING: Row[] = [
   ["12.1", ["9:16", "1080", "1920", "30 fps", "frames per second"]],
-  ["12.2", ["@remotion/player", "<Player>", "PlayerRef"]],
+  ["12.2", ["@kiro-shorts/reel-player", "<Player>", "PlayerRef"]],
   ["12.3", ["@shikijs/magic-move", "token transition", "fixed Shiki theme", "fixed language grammars"]],
   ["12.4", ["Deterministic_Mode", "identical inputs produce an identical sequence of frames"]],
   ["12.5", ["frame number", "input data"]],
@@ -82,7 +82,7 @@ const REEL_RENDERING: Row[] = [
   [
     "13.1",
     [
-      "Every Secret is replaced with the redaction mask before content reaches Shiki tokenization, `@remotion/player`, or the Narrator",
+      "Every Secret is replaced with the redaction mask before content reaches Shiki tokenization, `@kiro-shorts/reel-player`, or the Narrator",
     ],
   ],
   ["13.1", ["[REDACTED]"]],

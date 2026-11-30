@@ -4,7 +4,7 @@
 // Every value comes from the frame, the Scene, and the prepared code (Requirement 7.2).
 import type { ReactNode } from "react";
 import type { Scene } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { CODE_LINE_HEIGHT, REEL_PADDING, TAB_WIDTH } from "./constants";
 import { codeFontSize } from "./code-font";
 import { CodeGutter, gutterColumns } from "./CodeGutter";
@@ -25,11 +25,7 @@ const ACCENT = KIND_ACCENT.code;
 /** Horizontal inset of root + card body, matching codeFontSize's REEL_PADDING budget. */
 const SIDE_INSET = REEL_PADDING / 2;
 
-function Dot({ color }: { color: string }) {
-  return <span style={{ width: 18, height: 18, borderRadius: "50%", background: color }} />;
-}
-
-/** Card header: decorative window dots, the path pill, and the grammar label. */
+/** Card header: the path pill and the grammar label. */
 function CardHeader({ path, lang }: { path: string | undefined; lang: string }) {
   return (
     <div
@@ -38,15 +34,10 @@ function CardHeader({ path, lang }: { path: string | undefined; lang: string }) 
         alignItems: "center",
         gap: 18,
         padding: `18px ${SIDE_INSET}px`,
-        background: THEME.surface,
-        borderBottom: `2px solid ${THEME.border}`,
+        background: REEL_TOKENS.surface,
+        borderBottom: `2px solid ${REEL_TOKENS.border}`,
       }}
     >
-      <span aria-hidden="true" style={{ display: "flex", gap: 10, flex: "none" }}>
-        <Dot color={THEME.danger} />
-        <Dot color={THEME.accent} />
-        <Dot color={THEME.focus} />
-      </span>
       {path !== undefined ? (
         <code
           data-testid="code-path"
@@ -56,11 +47,11 @@ function CardHeader({ path, lang }: { path: string | undefined; lang: string }) 
             textOverflow: "ellipsis",
             whiteSpace: "pre",
             padding: "8px 20px",
-            borderRadius: THEME.radiusPill,
-            border: `2px solid ${THEME.border}`,
-            background: THEME.surfaceRaised,
-            color: THEME.text,
-            fontFamily: THEME.fontMono,
+            borderRadius: REEL_TOKENS.radiusPill,
+            border: `2px solid ${REEL_TOKENS.border}`,
+            background: REEL_TOKENS.surfaceRaised,
+            color: REEL_TOKENS.text,
+            fontFamily: REEL_TOKENS.fontMono,
             fontSize: 28,
           }}
         >
@@ -71,7 +62,7 @@ function CardHeader({ path, lang }: { path: string | undefined; lang: string }) 
         style={{
           marginLeft: "auto",
           flex: "none",
-          color: THEME.textMuted,
+          color: REEL_TOKENS.textMuted,
           fontSize: 24,
           fontWeight: 700,
           letterSpacing: "0.14em",
@@ -104,9 +95,9 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
         gap: 28,
         padding: `${REEL_PADDING * 2}px ${SIDE_INSET}px ${REEL_PADDING * 4}px`,
         overflow: "hidden",
-        color: THEME.text,
-        fontFamily: THEME.fontUi,
-        background: `radial-gradient(120% 60% at 0% 0%, ${ACCENT}2e 0%, ${THEME.bg} 60%)`,
+        color: REEL_TOKENS.text,
+        fontFamily: REEL_TOKENS.fontUi,
+        background: REEL_TOKENS.bg,
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 24, flex: "none", opacity }}>
@@ -125,8 +116,8 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
           flex: "0 1 auto",
           overflow: "hidden",
           borderRadius: 28,
-          border: `2px solid ${THEME.border}`,
-          background: code.bg ?? THEME.codeBg,
+          border: `2px solid ${REEL_TOKENS.border}`,
+          background: code.bg ?? REEL_TOKENS.codeBg,
           boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)",
           opacity,
         }}
@@ -138,7 +129,7 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
             minHeight: 0,
             overflow: "hidden",
             padding: `24px ${SIDE_INSET - 2}px`,
-            fontFamily: THEME.fontMono,
+            fontFamily: REEL_TOKENS.fontMono,
             fontSize: `${fontSize}px`,
             lineHeight: CODE_LINE_HEIGHT,
           }}
@@ -149,6 +140,7 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
               after={code.after}
               progress={gutterProgress}
               columns={columns}
+              path={scene.path}
             />
           </div>
           <div
@@ -161,7 +153,7 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
               overflow: "hidden",
               whiteSpace: "pre",
               tabSize: TAB_WIDTH,
-              color: THEME.text,
+              color: REEL_TOKENS.text,
             }}
           >
             {children}

@@ -18,11 +18,11 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 - **Vite** is the bundler and development server for `apps/web-studio`, with `@vitejs/plugin-react`.
 - **Vitest** is the test runner for every package. Tests always run in single-run mode (`vitest run`), never in watch mode.
 - **fast-check** is the property-based testing library, used with Vitest.
-- **jsdom** backs the Vitest `jsdom` environment in `apps/web-studio` and in the webview tests of `apps/ide-extension`. Any non-default Vitest environment must have its backing package declared as an exact pinned devDependency of the same package.
-- **`@remotion/player`** is the reel playback library. Reel compositions are mounted and controlled in the web studio with `@remotion/player`.
+- **jsdom** backs the Vitest `jsdom` environment in `apps/web-studio`, in `packages/reel-player`, and in the webview tests of `apps/ide-extension`. Any non-default Vitest environment must have its backing package declared as an exact pinned devDependency of the same package.
+- **`@kiro-shorts/reel-player`** is the reel playback library: our own MIT player in `packages/reel-player`. Its frame clock runs on `requestAnimationFrame` time and follows the `<audio>` element's `currentTime` while a narration track plays. Both apps mount and control reels with it.
 - **`@shikijs/magic-move`** with **Shiki** is the code token transition library. Shiki tokenizes code; `@shikijs/magic-move` animates token transitions between code steps.
 
-`@remotion/player`, `remotion`, `@shikijs/magic-move`, and Shiki are installed as exact pinned runtime dependencies of `apps/web-studio`. `remotion` stays at the same version as `@remotion/player`, because reel compositions import `useCurrentFrame`, `interpolate`, and `Sequence` from it. `apps/web-studio` declares no `fast-check` dependency.
+`@shikijs/magic-move`, Shiki, and `react` are installed as exact pinned runtime dependencies of `packages/reel-player`, at the same versions the apps use, so the bundles hold one copy of each. `@kiro-shorts/reel-player` is source-only: its `exports` point at `src/index.ts`, and its `build` and `typecheck` scripts run `tsc --noEmit`. `apps/web-studio` declares no `fast-check` dependency.
 
 ## Pinned versions
 
@@ -32,18 +32,16 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 | node (`engines.node`) | `>=20.19.0` | root |
 | typescript | `7.0.2` | root devDependency |
 | @types/node | `20.19.43` | root devDependency |
-| react | `19.3.1` | web-studio dependency |
-| react-dom | `19.3.1` | web-studio dependency |
-| @remotion/player | `4.0.547` | web-studio dependency |
-| remotion | `4.0.547` | web-studio dependency |
-| @shikijs/magic-move | `4.6.0` | web-studio dependency |
-| shiki | `4.6.0` | web-studio dependency |
-| vite | `8.4.0` | web-studio devDependency |
-| @vitejs/plugin-react | `6.3.0` | web-studio devDependency |
-| vitest | `4.1.12` | core-parser and web-studio devDependency |
-| jsdom | `29.1.1` | web-studio devDependency |
-| @types/react | `19.3.3` | web-studio devDependency |
-| @types/react-dom | `19.3.0` | web-studio devDependency |
+| react | `19.3.1` | web-studio and reel-player dependency |
+| react-dom | `19.3.1` | web-studio dependency, reel-player devDependency |
+| @shikijs/magic-move | `4.6.0` | reel-player dependency |
+| shiki | `4.6.0` | reel-player dependency |
+| vite | `8.4.0` | web-studio and reel-player devDependency |
+| @vitejs/plugin-react | `6.3.0` | web-studio and reel-player devDependency |
+| vitest | `4.1.12` | core-parser, web-studio and reel-player devDependency |
+| jsdom | `29.1.1` | web-studio and reel-player devDependency |
+| @types/react | `19.3.3` | web-studio and reel-player devDependency |
+| @types/react-dom | `19.3.0` | web-studio and reel-player devDependency |
 | fast-check | `4.11.0` | core-parser devDependency |
 | kokoro-js | `1.2.1` | narrator-voice dependency |
 | vitest | `4.1.12` | narrator-voice devDependency |
@@ -110,7 +108,6 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 | @types/vscode | `1.100.0` | ide-extension devDependency |
 | @vscode/vsce | `3.9.2` | ide-extension devDependency |
 | react, react-dom | `19.3.1` | ide-extension dependency (same as web-studio) |
-| @remotion/player, remotion | `4.0.547` | ide-extension dependency (same as web-studio) |
 | shiki, @shikijs/magic-move | `4.6.0` | ide-extension dependency (same as web-studio) |
 | vite | `8.4.0` | ide-extension devDependency |
 | @vitejs/plugin-react | `6.3.0` | ide-extension devDependency |

@@ -1,14 +1,15 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "apps/web-studio/src/reels/**"
+fileMatchPattern: "packages/reel-player/**"
 ---
 
 # Reel Rendering
 
-This guidance applies to everything under `apps/web-studio/src/reels/`. Reels are
-interactive 9:16 vertical code stories played with `@remotion/player` and animated
-with `@shikijs/magic-move` on top of Shiki. Reel code must be deterministic and must
-only ever see redacted content.
+This guidance applies to everything under `packages/reel-player/` and to the reel
+compositions under `apps/ide-extension/src/webview/reel/`. Reels are interactive
+9:16 vertical code stories played with `@kiro-shorts/reel-player`, our own MIT
+player, and animated with `@shikijs/magic-move` on top of Shiki. Reel code must be
+deterministic and must only ever see redacted content.
 
 ## Composition defaults
 
@@ -27,21 +28,31 @@ export const REEL_HEIGHT = 1920;
 export const REEL_FPS = 30;
 ```
 
-## Mounting and control with `@remotion/player`
+## Mounting and control with `@kiro-shorts/reel-player`
 
 - Mount every reel composition through the `<Player>` component from
-  `@remotion/player`. Pass the composition as `component`, its props as
+  `@kiro-shorts/reel-player`. Pass the composition as `component`, its props as
   `inputProps`, and set `compositionWidth`, `compositionHeight`, `fps`, and
-  `durationInFrames` from the shared constants and the input data.
+  `durationInFrames` from the shared constants and the input data. Still frames
+  use `<Thumbnail>` with `frameToDisplay`.
 - Control playback (play, pause, seek, frame stepping) through the Player ref
   (`PlayerRef`: `play()`, `pause()`, `seekTo(frame)`), not through component state
   inside the composition.
 - Inside a composition, read the current frame with `useCurrentFrame()` and the
-  config with `useVideoConfig()`. Use `interpolate`, `spring`, and `Sequence` for
-  timing.
-- Compositions are pure functions of `(frame, inputProps)`. They must not fetch data,
-  read files, or hold side effects; all data arrives already parsed and redacted via
-  `inputProps`.
+  config with `useVideoConfig()`. Use `interpolate` and `Sequence` from
+  `@kiro-shorts/reel-player` for timing.
+- Narration audio is passed as `<Player audioTracks>` (`{ src, from,
+  durationInFrames }[]`, built with `reelAudioTracks`), never rendered by a
+  composition. While a track plays, the Player's clock follows that `<audio>`
+  element's `currentTime`; otherwise it follows `requestAnimationFrame` time.
+- The clock lives only in `packages/reel-player/src/player/`. Only that folder may
+  use `requestAnimationFrame` or `performance.now`.
+- Compositions under `packages/reel-player/src/reels/` and
+  `apps/ide-extension/src/webview/reel/` are pure functions of
+  `(frame, inputProps)`. They must not fetch data, read files, or hold side
+  effects; all data arrives already parsed and redacted via `inputProps`.
+- Reels use the fixed `REEL_TOKENS` palette, flat colours only: no CSS gradients
+  and no decorative elements (window dots, glows, ornamental icons).
 
 ```tsx
 <Player
@@ -87,12 +98,12 @@ export const REEL_FPS = 30;
   - environment-dependent values: locale, time zone, viewport size, system theme,
     network responses.
 - If variation is needed, use a seeded generator whose seed comes from input data
-  (for example, the commit hash), or Remotion's `random(seed)`.
+  (for example, the commit hash).
 
 ## Secret redaction
 
 Every Secret is replaced with the redaction mask before content reaches Shiki
-tokenization, `@remotion/player`, or the Narrator. Nothing unredacted is ever
+tokenization, `@kiro-shorts/reel-player`, or the Narrator. Nothing unredacted is ever
 rendered, tokenized, cached for the Player, or written to a Storyboard_JSON file.
 
 ### Redaction mask
@@ -144,8 +155,9 @@ masked output does not leak the length or type of the original value.
 ## Checklist for reel changes
 
 - [ ] Composition uses 9:16 at 1080x1920 and 30 fps from shared constants.
-- [ ] Mounted through `<Player>` from `@remotion/player`; controlled via `PlayerRef`.
+- [ ] Mounted through `<Player>` from `@kiro-shorts/reel-player`; controlled via `PlayerRef`.
 - [ ] Shiki theme and grammars are fixed per reel and loaded up front.
 - [ ] All timing comes from the frame number and input data.
 - [ ] No wall-clock time, no `Math.random()`, no unseeded randomness.
+- [ ] Flat `REEL_TOKENS` colours: no gradients, no decorative elements.
 - [ ] Input content is redacted by `core-parser` before it reaches the reel.

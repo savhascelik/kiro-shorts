@@ -2,12 +2,12 @@
 // 13.3): one Reel_Card per Visible_Reel, the empty-filter message, exactly one
 // Player in the Active_Reel's card, and scroll snap selecting the Active_Reel.
 // Navigation keys and buttons are in FeedView.test.tsx.
-// ReelPlayer is mocked, so no Remotion Player mounts. Uses only react,
+// ReelPlayer is mocked, so no reel Player mounts. Uses only react,
 // react-dom/client, and vitest (no Testing Library).
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CurrentFeed } from "../feed/types";
-import type { HighlighterState } from "../reels/use-highlighter";
+import type { HighlighterState } from "@kiro-shorts/reel-player";
 import { reelCardLabel } from "./ReelCard";
 import type { ReelPlayerProps } from "./ReelPlayer";
 import { DEMO_FEED, READY, createFeedViewHarness } from "./FeedViewHarness";

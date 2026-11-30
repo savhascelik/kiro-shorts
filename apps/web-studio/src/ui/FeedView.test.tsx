@@ -3,7 +3,7 @@
 // the ends, the position indicator, keys left to text fields, and the Space/K
 // toggle call. Rendering, the empty filter, the single Player, and scroll snap
 // are in FeedView.render.test.tsx.
-// ReelPlayer is mocked, so no Remotion Player mounts. Uses only react,
+// ReelPlayer is mocked, so no reel Player mounts. Uses only react,
 // react-dom/client, and vitest (no Testing Library).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReelPlayerProps } from "./ReelPlayer";

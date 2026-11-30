@@ -19,17 +19,21 @@ export interface SceneShellProps {
   kind: SceneKind;
   frame: number;
   title?: string | undefined;
+  /** Eyebrow text; defaults to the kind's eyebrow. */
+  label?: string | undefined;
+  /** Eyebrow and title rule colour; defaults to the kind's accent. */
+  accent?: string | undefined;
   children?: ReactNode;
 }
 
 /** Root layout shared by the non-code Scene_Views. */
-export function SceneShell({ kind, frame, title, children }: SceneShellProps) {
-  const accent = KIND_ACCENT[kind];
+export function SceneShell({ kind, frame, title, label, accent, children }: SceneShellProps) {
+  const color = accent ?? KIND_ACCENT[kind];
   return (
-    <div data-scene-kind={kind} style={sceneRootStyle(accent)}>
+    <div data-scene-kind={kind} style={sceneRootStyle()}>
       <div style={enterStyle(frame)}>
-        <p style={eyebrowStyle(accent)}>{KIND_EYEBROW[kind]}</p>
-        {title !== undefined ? <h2 style={titleStyle(accent)}>{title}</h2> : null}
+        <p style={eyebrowStyle(color)}>{label ?? KIND_EYEBROW[kind]}</p>
+        {title !== undefined ? <h2 style={titleStyle(color)}>{title}</h2> : null}
         {children}
       </div>
     </div>

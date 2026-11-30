@@ -3,7 +3,7 @@
 // `frame` is the local frame inside the Scene's Sequence (DD5).
 import { useMemo } from "react";
 import type { Scene } from "@kiro-shorts/core-parser";
-import { THEME } from "../theme/tokens";
+import { REEL_TOKENS } from "./tokens";
 import { AgentScene } from "./AgentScene";
 import { Caption } from "./Caption";
 import { CodeTransition } from "./CodeTransition";
@@ -72,9 +72,9 @@ export function SceneView(props: SceneViewProps) {
         position: "absolute",
         inset: 0,
         overflow: "hidden",
-        background: THEME.bg,
-        color: THEME.text,
-        fontFamily: THEME.fontUi,
+        background: REEL_TOKENS.bg,
+        color: REEL_TOKENS.text,
+        fontFamily: REEL_TOKENS.fontUi,
       }}
     >
       {renderKind(props)}

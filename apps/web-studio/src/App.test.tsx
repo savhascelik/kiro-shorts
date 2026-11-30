@@ -1,7 +1,7 @@
 // apps/web-studio/src/App.test.tsx
 // Studio_Shell smoke test (Requirements 2.1, 2.6, 3.1, 9.6, 10.10, 11.2, 12.2,
 // 12.5, 13.5). Mounts <App /> into a #root element with createRoot inside
-// React's act(). ReelPlayer and useHighlighter are mocked, so no Remotion
+// React's act(). ReelPlayer and useHighlighter are mocked, so no reel
 // Player mounts and no Shiki highlighter is created. Uses only react,
 // react-dom/client, and vitest (no Testing Library).
 import { act } from "react";
@@ -22,7 +22,8 @@ vi.mock("./ui/ReelPlayer", async () => {
 });
 
 // A failed highlighter gives plain code, so no Shiki instance is ever created.
-vi.mock("./reels/use-highlighter", () => ({
+vi.mock("@kiro-shorts/reel-player", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@kiro-shorts/reel-player")>()),
   useHighlighter: () => ({ status: "failed" }),
 }));
 

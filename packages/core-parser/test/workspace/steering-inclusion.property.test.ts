@@ -14,7 +14,7 @@ const EXPECTED_FRONT_MATTER: Record<ExpectedSteeringFile, Record<string, string>
   "structure.md": { inclusion: "always" },
   "reel-rendering.md": {
     inclusion: "fileMatch",
-    fileMatchPattern: "apps/web-studio/src/reels/**",
+    fileMatchPattern: "packages/reel-player/**",
   },
 };
 
