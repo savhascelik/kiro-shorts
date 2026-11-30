@@ -1,0 +1,75 @@
+{
+  "name": "@kiro-shorts/ide-extension",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "displayName": "Kiro Shorts",
+  "description": "Records each Kiro prompt as a local episode and plays it as a vertical code reel beside your code.",
+  "publisher": "savhascelik",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./dist/host/extension.cjs",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Episode recording needs a trusted workspace because Kiro runs hooks only there."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "kiroShorts.openPanel",
+        "title": "Kiro Shorts: Open Panel"
+      },
+      {
+        "command": "kiroShorts.setupRecording",
+        "title": "Kiro Shorts: Set Up Episode Recording"
+      },
+      {
+        "command": "kiroShorts.removeRecording",
+        "title": "Kiro Shorts: Remove Episode Recording"
+      },
+      {
+        "command": "kiroShorts.runSpikeChecks",
+        "title": "Kiro Shorts: Run Spike Checks"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json && vite build -c vite.host.config.ts && vite build -c vite.recorder.config.ts && vite build -c vite.webview.config.ts && tsc -p build/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p build/tsconfig.json",
+    "test": "vitest run",
+    "package:vsix": "node dist/build/pack-vsix.js"
+  },
+  "dependencies": {
+    "@kiro-shorts/core-parser": "workspace:*",
+    "@remotion/player": "4.0.547",
+    "@shikijs/magic-move": "4.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.547",
+    "shiki": "4.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/vscode": "1.100.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vscode/vsce": "3.9.2",
+    "jsdom": "29.1.1",
+    "vite": "8.4.0",
+    "vitest": "4.1.12"
+  }
+}

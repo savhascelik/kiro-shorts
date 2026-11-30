@@ -17,6 +17,10 @@
     "typescript": "7.0.2"
   },
   "pnpm": {
+    "ignoredBuiltDependencies": [
+      "@vscode/vsce-sign",
+      "keytar"
+    ],
     "onlyBuiltDependencies": [
       "onnxruntime-node",
       "protobufjs",

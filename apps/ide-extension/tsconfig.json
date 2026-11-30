@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022"],
+    "types": ["node", "vscode"],
+    "customConditions": ["source"]
+  },
+  "include": [
+    "src/extension.ts",
+    "src/host",
+    "src/hooks",
+    "src/recorder",
+    "src/shared",
+    "test",
+    "build",
+    "vite.*.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["test/webview"]
+}
