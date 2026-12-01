@@ -158,13 +158,21 @@ describe("imports (Requirements 1.4, 11.5, 11.6)", () => {
 // Reel determinism (Requirement 7.2) is checked where the reels live:
 // packages/reel-player/test/guards/source-guard.test.ts.
 describe("network and storage (Requirements 11.4, 11.7)", () => {
-  it("references fetch nowhere", () => {
+  // The static showcase reads its own demo pack files; its loader is the one
+  // module that may call fetch, and only with relative URLs (checked below).
+  const PACK_LOADER = "./pack-showcase/load-pack.ts";
+  it("references fetch nowhere, except the showcase's loader of its own files", () => {
     const fetchUse = /(?<![\w$])fetch\s*\(|\b(?:globalThis|window|self)\s*\.\s*fetch\b/;
-    expect(productionMatching(fetchUse)).toEqual([]);
+    expect(productionMatching(fetchUse, GRAPH.production.filter((key) => key !== PACK_LOADER))).toEqual([]);
     expect(productionMatching(/\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/)).toEqual([]);
   });
 
-  it("never touches localStorage, sessionStorage, IndexedDB, or cookies", () => {
+  it("lets the showcase loader read only relative URLs of its own folder", () => {
+    const code = GRAPH.code.get(PACK_LOADER) ?? "";
+    expect(code).toContain('PACK_BASE = "./demo-pack/"');
+    expect(code).not.toMatch(/https?:|\/\/[a-z]/i);
+    expect(productionMatching(/\bPACK_BASE\b/)).toContain(PACK_LOADER);
+  });  it("never touches localStorage, sessionStorage, IndexedDB, or cookies", () => {
     const storage = /\b(?:localStorage|sessionStorage|indexedDB)\b|\bdocument\s*\.\s*cookie\b/;
     expect(productionMatching(storage)).toEqual([]);
   });

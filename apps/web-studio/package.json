@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:showcase": "vite build --config vite.showcase.config.ts",
+    "preview:showcase": "vite preview --config vite.showcase.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@kiro-shorts/core-parser": "workspace:*",
     "@kiro-shorts/reel-player": "workspace:*",
+    "@kiro-shorts/scene-script": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -1,0 +1,162 @@
+/* Static showcase page. The reel canvas carries the persona styling; the page
+   around it stays plain and dark so the short is the centre of attention. */
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  background: #0b0b10;
+  color: #e8e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.pack-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+.pack-header h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+.pack-header p,
+.pack-footer p {
+  margin: 0;
+  max-width: 70ch;
+  color: #a8a8b8;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pack-main {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  min-height: 0;
+  align-items: flex-start;
+}
+.pack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  flex: none;
+}
+.pack-list button {
+  text-align: left;
+  padding: 10px 12px;
+  background: #15151d;
+  color: inherit;
+  border: 1px solid #2a2a38;
+  border-left: 6px solid #888;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.pack-list button[aria-current="true"] {
+  background: #20202c;
+  border-color: #55556a;
+}
+.pack-list button:focus-visible,
+.pack-start:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.pack-list-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pack-list-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #9a9aac;
+}
+.pack-stage-frame {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.pack-stage {
+  position: relative;
+  height: min(86vh, 960px);
+  aspect-ratio: 9 / 16;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pack-stage-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #8a8a9a;
+  font-size: 14px;
+}
+.pack-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 0;
+  font: 600 20px system-ui, sans-serif;
+  cursor: pointer;
+}
+.pack-start span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #c8c8d8;
+}
+.pack-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #a8a8b8;
+}
+kbd {
+  padding: 1px 6px;
+  border: 1px solid #44445a;
+  border-radius: 4px;
+  background: #15151d;
+  color: #e8e8f0;
+  font: 12px ui-monospace, monospace;
+}
+.pack-recording {
+  padding: 0;
+  gap: 0;
+  background: #000;
+  height: 100vh;
+  min-height: 0;
+  cursor: none;
+}
+.pack-recording .pack-main {
+  align-items: stretch;
+  height: 100%;
+}
+.pack-recording .pack-stage {
+  height: 100vh;
+  border-radius: 0;
+}
+@media (max-width: 760px) {
+  .pack-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pack-list {
+    width: auto;
+  }
+  .pack-stage {
+    height: auto;
+    width: min(100%, 420px);
+    margin: 0 auto;
+  }
+}
