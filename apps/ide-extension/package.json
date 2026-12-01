@@ -112,10 +112,14 @@
         "kiroShorts.narrator.language": {
           "type": "string",
           "enum": [
-            "en"
+            "en",
+            "tr",
+            "es"
           ],
           "enumDescriptions": [
-            "English"
+            "English",
+            "Turkish (Türkçe)",
+            "Spanish (Español)"
           ],
           "default": "en",
           "description": "Language of the narration.",

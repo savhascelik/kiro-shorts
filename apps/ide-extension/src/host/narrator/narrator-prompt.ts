@@ -4,7 +4,11 @@
 import type { NarrationLanguage } from "../../shared/settings";
 import { MAX_BEATS, MAX_NARRATION_CHARS, MAX_TITLE_CHARS, MIN_BEATS } from "../../shared/storyboard";
 import type { StoryDigest } from "./story-digest";
-const LANGUAGE_NAMES: Record<NarrationLanguage, string> = { en: "English" };
+const LANGUAGE_NAMES: Record<NarrationLanguage, string> = {
+  en: "English",
+  tr: "Turkish (natural, everyday Turkish; keep technical terms like workflow, commit and test as developers say them)",
+  es: "Spanish (natural, neutral Spanish; keep technical terms like workflow, commit and test as developers say them)",
+};
 const PERSONA_LINES = [
   '- "crypt-keeper", The Crypt Keeper: a dry, mocking horror host. Treats bugs as curses and fixes as exorcisms. Short sentences, a wicked pun allowed.',
   '- "mad-scientist", The Mad Scientist: fast and gleeful. Specs are blueprints, code is the creature coming alive.',

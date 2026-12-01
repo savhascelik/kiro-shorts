@@ -18,12 +18,20 @@ function versionOf(stdout: string): string | null {
   const line = stdout.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").split(/\r?\n/).find((entry) => entry.trim() !== "");
   return line === undefined ? null : line.trim().slice(0, MAX_VERSION_CHARS);
 }
+/** Top-level identity fields of `whoami` in Kiro CLI 2.27 (observed 2026-12-01). */
+const IDENTITY_KEYS = ["accountType", "email", "provider"];
+const nonEmpty = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 function hasAccount(stdout: string): boolean {
   const value = extractJson(stdout);
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const account = (value as Record<string, unknown>).account;
-  if (typeof account === "string") return account.trim() !== "";
-  return typeof account === "object" && account !== null;
+  const record = value as Record<string, unknown>;
+  if ("account" in record) {
+    const account = record.account;
+    if (typeof account === "string") return account.trim() !== "";
+    return typeof account === "object" && account !== null;
+  }
+  // 2.27 prints {"accountType":"SocialGoogle","provider":"Google","email":"..."}.
+  return IDENTITY_KEYS.some((key) => nonEmpty(record[key]));
 }
 /**
  * Status of the Kiro CLI found by `locate`. A non-empty `KIRO_API_KEY` counts

@@ -44,7 +44,7 @@ Everything else stays byte-for-byte the same: reel and scene order, ids, titles,
 The IDE extension narrates one short per story (a workflow run or a session of Kiro work) with the same three personas and tones. The narrator is the user's Kiro CLI (`src/host/narrator/narrator-prompt.ts` holds the prompt) or, without AI, the template narrator (`src/host/narrator/template-narrator.ts`). Both write a storyboard that `src/shared/storyboard.ts` checks.
 
 - A short has 3 to 6 beats. Beat kinds: `hook` (first, the title and the ask), `work` (what was done: steps, prompts, files), `code` (at most one, only with a `codeMoment` index into the digest's code hunks), `result` (last: the outcome, lines in and out, tests).
-- Each narration is one or two short speakable sentences, at most 160 characters, English only in this release. The title is at most 60 characters. The narration rules above apply: facts from the story digest only, no code, paths, URLs, symbols or `[REDACTED]`.
+- Each narration is one or two short speakable sentences, at most 160 characters, in the narration language the user chose (English, Turkish or Spanish). The title is at most 60 characters. The narration rules above apply: facts from the story digest only, no code, paths, URLs, symbols or `[REDACTED]`.
 - Mood is one of `triumphant`, `eerie`, `playful`, `calm`; it picks the music bed.
 - The template narrator picks `crypt-keeper` when a test run failed, `ghost` when every changed file is Markdown, else `mad-scientist`.
 

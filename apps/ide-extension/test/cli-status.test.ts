@@ -30,6 +30,15 @@ describe("detectCli", () => {
     const cli = fakeCli({ "--version": ok("kiro-cli 1.21.0"), whoami: ok('{"account":{"email":"dev@example.com","type":"builder-id"}}') });
     expect(await detectCli(locate, cli.makeRunner, {})).toMatchObject({ cli: "ready", path: PATH });
   });
+  it("reports ready for the Kiro CLI 2.27 whoami shape with top-level identity fields", async () => {
+    const cli = fakeCli({
+      "--version": ok("kiro-cli-chat 2.27.0"),
+      whoami: ok('{"accountType":"SocialGoogle","provider":"Google","email":"dev@example.com"}\n'),
+    });
+    expect((await detectCli(locate, cli.makeRunner, {})).cli).toBe("ready");
+    const empty = fakeCli({ "--version": ok("kiro-cli-chat 2.27.0"), whoami: ok('{"accountType":"","email":""}') });
+    expect((await detectCli(locate, empty.makeRunner, {})).cli).toBe("signed-out");
+  });
   it("reports ready for a non-empty KIRO_API_KEY without whoami", async () => {
     const cli = fakeCli({ "--version": ok("kiro-cli 1.21.0") });
     expect((await detectCli(locate, cli.makeRunner, { KIRO_API_KEY: "x" })).cli).toBe("ready");

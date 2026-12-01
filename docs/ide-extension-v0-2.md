@@ -233,8 +233,10 @@ short with a "Writing the short" chip.
   empty list leaves only "Auto" and "No AI".
 - Speech and captions are aligned by estimate (words per second per persona),
   not by speech events, so a slow voice can lag the highlighted word.
-- English only. Without a local English voice the shorts play silent with
-  captions.
+- Narration languages: English, Turkish and Spanish. Speech uses the
+  system's local voices of that language; without one the shorts play
+  silent with captions, and the setup screen says so. Voice quality depends
+  on the installed system voices.
 - A story appears only after it is complete, up to 30 minutes after a run's
   last step when no notification arrives.
 - The narrator run passes `--trust-tools=`, which the Kiro CLI 2.27 help

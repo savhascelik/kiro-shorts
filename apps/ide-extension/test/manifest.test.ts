@@ -130,7 +130,7 @@ describe("ide-extension manifest", () => {
     expect(normalizeSettings(defaults)).toEqual(defaults);
     expect(defaults).toEqual({ ...DEFAULT_SETTINGS });
     expect(properties["kiroShorts.shorts.mode"]?.enum).toEqual([...SHORTS_MODES]);
-    expect(properties["kiroShorts.narrator.language"]?.enum).toEqual(["en"]);
+    expect(properties["kiroShorts.narrator.language"]?.enum).toEqual(["en", "tr", "es"]);
     expect(properties["kiroShorts.narrator.model"]?.markdownDescription).toContain("kiro-cli chat --list-models");
   });
 });

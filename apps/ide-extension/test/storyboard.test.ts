@@ -38,7 +38,7 @@ describe("storyboard guards", () => {
       { ...BOARD, source: "llm" },
       { ...BOARD, title: "" },
       { ...BOARD, title: "x".repeat(61) },
-      { ...BOARD, language: "tr" },
+      { ...BOARD, language: "de" },
       { ...BOARD, persona: "vampire" },
       { ...BOARD, mood: "angry" },
       { ...BOARD, beats: BOARD.beats.slice(0, 2) },

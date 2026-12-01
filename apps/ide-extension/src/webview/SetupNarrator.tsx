@@ -1,12 +1,28 @@
 // Narrator part of the setup screen: when shorts are made, which Kiro CLI
 // model writes them (or the template narrator), the language and the sound.
 // Edits only change the draft; nothing is posted from here.
-import { AUTO_MODEL, TEMPLATE_MODEL, type Settings, type ShortsMode } from "../shared/settings";
+import {
+  AUTO_MODEL,
+  LANGUAGE_LABELS,
+  NARRATION_LANGUAGES,
+  TEMPLATE_MODEL,
+  type NarrationLanguage,
+  type Settings,
+  type ShortsMode,
+} from "../shared/settings";
+import { usePersonaVoice } from "./audio/use-story-audio";
 import type { ViewState } from "../shared/view-state";
 import { Codicon } from "./Codicon";
 import { headingStyle, mutedStyle, optionStyle, sectionTitleStyle, selectStyle } from "./styles";
 export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story.";
-export const LANGUAGE_TEXT = "English is the only language with a local voice in this release.";
+export const LANGUAGE_TEXT = "Shorts are written and spoken in this language with a voice installed on this machine.";
+/** Whether this machine has a local voice for the chosen language. */
+export function voiceLine(language: NarrationLanguage, hasVoice: boolean): string {
+  const name = LANGUAGE_LABELS[language];
+  return hasVoice
+    ? `A local ${name} voice is installed.`
+    : `No local ${name} voice on this machine. Add one in the system speech settings; until then shorts play with captions only.`;
+}
 const MODES: { value: ShortsMode; label: string }[] = [
   { value: "auto", label: "Automatic: make a short when a story completes" },
   { value: "manual", label: "Manual: only when I press Make short" },
@@ -50,6 +66,11 @@ const SOUND: { key: "voice" | "music" | "effects"; label: string }[] = [
 ];
 export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
   const set = (patch: Partial<Settings>): void => onDraft({ ...draft, ...patch });
+  const hasVoice = usePersonaVoice("mad-scientist", draft.language) !== null;
+  const pickLanguage = (value: string): void => {
+    const language = NARRATION_LANGUAGES.find((code) => code === value);
+    if (language !== undefined) set({ language });
+  };
   return (
     <fieldset style={{ border: "none", margin: "12px 0 0", padding: 0 }}>
       <legend style={headingStyle}>
@@ -79,11 +100,23 @@ export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
       <p style={{ ...mutedStyle, margin: "2px 0" }}>{CREDITS_TEXT}</p>
       <label style={optionStyle}>
         <span>Language</span>
-        <select aria-label="Narration language" style={selectStyle} value={draft.language} onChange={() => set({ language: "en" })}>
-          <option value="en">English</option>
+        <select
+          aria-label="Narration language"
+          style={selectStyle}
+          value={draft.language}
+          onChange={(event) => pickLanguage(event.currentTarget.value)}
+        >
+          {NARRATION_LANGUAGES.map((code) => (
+            <option key={code} value={code}>
+              {LANGUAGE_LABELS[code]}
+            </option>
+          ))}
         </select>
       </label>
       <p style={{ ...mutedStyle, margin: "2px 0" }}>{LANGUAGE_TEXT}</p>
+      <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="voice-line">
+        {voiceLine(draft.language, hasVoice)}
+      </p>
       <div style={sectionTitleStyle}>Sound</div>
       {SOUND.map((entry) => (
         <label key={entry.key} style={optionStyle}>

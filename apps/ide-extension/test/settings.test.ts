@@ -6,6 +6,8 @@ describe("settings", () => {
     expect(isSettings({ ...DEFAULT_SETTINGS })).toBe(true);
     expect(isSettings({ ...DEFAULT_SETTINGS, shorts: "manual", model: "claude-sonnet-4.5", music: false })).toBe(true);
     expect(isSettings({ ...DEFAULT_SETTINGS, model: "template" })).toBe(true);
+    expect(isSettings({ ...DEFAULT_SETTINGS, language: "tr" })).toBe(true);
+    expect(isSettings({ ...DEFAULT_SETTINGS, language: "es" })).toBe(true);
   });
   it("rejects wrong shapes and values", () => {
     expect(isSettings(null)).toBe(false);
@@ -14,7 +16,7 @@ describe("settings", () => {
     const { effects: _effects, ...missing } = DEFAULT_SETTINGS;
     expect(isSettings(missing)).toBe(false);
     expect(isSettings({ ...DEFAULT_SETTINGS, shorts: "always" })).toBe(false);
-    expect(isSettings({ ...DEFAULT_SETTINGS, language: "tr" })).toBe(false);
+    expect(isSettings({ ...DEFAULT_SETTINGS, language: "de" })).toBe(false);
     expect(isSettings({ ...DEFAULT_SETTINGS, model: "--trust-all-tools" })).toBe(false);
     expect(isSettings({ ...DEFAULT_SETTINGS, voice: "yes" })).toBe(false);
   });
@@ -28,7 +30,8 @@ describe("settings", () => {
   });
   it("normalizes field by field", () => {
     expect(normalizeSettings({})).toEqual(DEFAULT_SETTINGS);
-    expect(normalizeSettings({ shorts: "off", model: "--x", language: "tr", voice: false, music: 1, effects: false })).toEqual({
+    expect(normalizeSettings({ language: "es" }).language).toBe("es");
+    expect(normalizeSettings({ shorts: "off", model: "--x", language: "de", voice: false, music: 1, effects: false })).toEqual({
       shorts: "off",
       model: "auto",
       language: "en",

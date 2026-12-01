@@ -56,7 +56,7 @@ describe("isWebviewMessage", () => {
       { type: "saveSetup", settings: { ...DEFAULT_SETTINGS }, scope: "both" },
       { type: "saveSetup", settings: { ...DEFAULT_SETTINGS } },
       { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, model: "--trust-all-tools" }, scope: null },
-      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, language: "tr" }, scope: null },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, language: "de" }, scope: null },
       { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, extra: 1 }, scope: null },
       { type: "openStory" },
       { type: "openStory", id: "" },

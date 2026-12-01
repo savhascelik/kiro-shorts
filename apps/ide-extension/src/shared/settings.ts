@@ -3,8 +3,14 @@
 /** auto: narrate completed stories; manual: only on "Make short"; off: no shorts. */
 export const SHORTS_MODES = ["auto", "manual", "off"] as const;
 export type ShortsMode = (typeof SHORTS_MODES)[number];
-export const NARRATION_LANGUAGES = ["en"] as const;
+export const NARRATION_LANGUAGES = ["en", "tr", "es"] as const;
 export type NarrationLanguage = (typeof NARRATION_LANGUAGES)[number];
+/** Display name of each narration language, in that language. */
+export const LANGUAGE_LABELS: Readonly<Record<NarrationLanguage, string>> = Object.freeze({
+  en: "English",
+  tr: "Türkçe",
+  es: "Español",
+});
 /** Model value that lets Kiro CLI pick the model (no `--model` flag). */
 export const AUTO_MODEL = "auto";
 /** Model value that never calls Kiro CLI: the template narrator writes every short. */

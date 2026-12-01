@@ -9,20 +9,23 @@ export interface PersonaProsody extends Prosody {
   prefer: readonly RegExp[];
 }
 export const PERSONA_PROSODY: Readonly<Record<Persona, PersonaProsody>> = Object.freeze({
+  // English hints first, then Turkish (Tolga, Emel, Ahmet) and Spanish
+  // (Pablo, Raul, Jorge, Helena, Laura, Sabina) Windows voice names. Hints
+  // only order voices inside the narration language.
   "crypt-keeper": {
     rate: 0.85,
     pitch: 0.6,
-    prefer: [/\bdavid\b/i, /\bgeorge\b/i, /\bdaniel\b/i, /\bmark\b/i, /\bmale\b/i],
+    prefer: [/\bdavid\b/i, /\bgeorge\b/i, /\bdaniel\b/i, /\bmark\b/i, /\btolga\b/i, /\bahmet\b/i, /\bpablo\b/i, /\bjorge\b/i, /\bmale\b/i],
   },
   "mad-scientist": {
     rate: 1.12,
     pitch: 1.35,
-    prefer: [/\bmark\b/i, /\bdavid\b/i, /\bguy\b/i, /\bmale\b/i],
+    prefer: [/\bmark\b/i, /\bdavid\b/i, /\bguy\b/i, /\bahmet\b/i, /\btolga\b/i, /\braul\b/i, /\bpablo\b/i, /\bmale\b/i],
   },
   ghost: {
     rate: 0.82,
     pitch: 1.15,
-    prefer: [/\bzira\b/i, /\bsusan\b/i, /\bhazel\b/i, /\baria\b/i, /\bjenny\b/i, /\bfemale\b/i],
+    prefer: [/\bzira\b/i, /\bsusan\b/i, /\bhazel\b/i, /\baria\b/i, /\bjenny\b/i, /\bemel\b/i, /\bhelena\b/i, /\blaura\b/i, /\bsabina\b/i, /\bfemale\b/i],
   },
 });
 /**

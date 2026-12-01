@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDigest } from "../src/host/narrator/story-digest";
 import { isSpeakable } from "../src/host/narrator/storyboard-parse";
+import { personaLinesFor } from "../src/host/narrator/template-i18n";
 import { TEMPLATE_LINES } from "../src/host/narrator/template-lines";
 import { templateStoryboard } from "../src/host/narrator/template-narrator";
 import type { StoryChanges } from "../src/host/story/story-changes";
@@ -73,6 +74,34 @@ describe("templateStoryboard", () => {
     const board = templateStoryboard(session, buildDigest(session, CHANGES, STATS), ctx(session.id), "no-ai");
     expect(board.title.startsWith("sayfa tasarımı")).toBe(true);
     expect(board.beats[0]?.narration.endsWith("Here is what Kiro built with you.")).toBe(true);
+  });
+  it("narrates in Turkish when the narration language is tr", () => {
+    const story = runStory();
+    const board = templateStoryboard(story, buildDigest(story, CHANGES, STATS), { ...ctx(story.id), language: "tr" }, "signed-out");
+    expectSpeakable(board);
+    expect(board.language).toBe("tr");
+    expect(board.beats[0]?.narration.endsWith("İşte bir Kiro workflow'unun kurdukları.")).toBe(true);
+    expect(board.beats[1]?.narration).toBe("6 workflow adımı, 2 dosyayı değiştirdi.");
+    expect(board.beats[2]?.narration).toBe("Asıl an, event record dosyasında.");
+    expect(board.beats[3]?.narration.startsWith("270 satır eklendi, 4 satır silindi. 1 test çalıştırması başarısız oldu.")).toBe(true);
+  });
+  it("narrates in Spanish when the narration language is es", () => {
+    const story = sessionStory("Add the story engine.", { passed: 2, failed: 0 });
+    const board = templateStoryboard(story, buildDigest(story, CHANGES, STATS), { ...ctx(story.id), language: "es" }, "no-ai");
+    expectSpeakable(board);
+    expect(board.language).toBe("es");
+    expect(board.beats[0]?.narration.endsWith("Esto es lo que Kiro construyó contigo.")).toBe(true);
+    expect(board.beats[1]?.narration).toBe("1 prompt cambió 2 archivos.");
+    expect(board.beats.at(-1)?.narration).toContain("270 líneas añadidas, 4 eliminadas. Las pruebas pasaron.");
+  });
+  it("has speakable Turkish and Spanish persona lines for every persona", () => {
+    for (const language of ["tr", "es"] as const) {
+      for (const persona of ["crypt-keeper", "mad-scientist", "ghost"] as const) {
+        const lines = personaLinesFor(language, persona);
+        expect(lines.openers.length).toBeGreaterThan(1);
+        for (const line of [...lines.openers, ...lines.closers]) expect(isSpeakable(line)).toBe(true);
+      }
+    }
   });
   it("is deterministic and uses persona lines without repeating one in every short", () => {
     const story = sessionStory("Add the story engine.");

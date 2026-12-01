@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewState } from "../../src/shared/view-state";
-import { CREDITS_TEXT, LANGUAGE_TEXT, modelOptions } from "../../src/webview/SetupNarrator";
+import { CREDITS_TEXT, LANGUAGE_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
 import { PER_FOLDER_EPISODES, RESTRICTED_TEXT } from "../../src/webview/SetupRecording";
 import { SetupScreen } from "../../src/webview/SetupScreen";
 import { STATE } from "./feed-fixtures";
@@ -80,11 +80,13 @@ describe("SetupScreen", () => {
     await choose("This workspace only");
     await choose("Manual");
     await select("Narrator model", "claude-sonnet-4.5");
+    await select("Narration language", "tr");
+    expect(container.querySelector('[data-testid="voice-line"]')?.textContent).toBe(voiceLine("tr", false));
     await act(async () => radio("Music").click());
     await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Save and start recording")?.click());
     expect(posted.at(-1)).toEqual({
       type: "saveSetup",
-      settings: { ...STATE.settings, shorts: "manual", model: "claude-sonnet-4.5", music: false },
+      settings: { ...STATE.settings, shorts: "manual", model: "claude-sonnet-4.5", language: "tr", music: false },
       scope: "workspace",
     });
     expect(saved).toBe(1);
