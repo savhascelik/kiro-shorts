@@ -64,7 +64,7 @@ describe("NarratorService", () => {
     expect(isStoryboard(board)).toBe(true);
     expect(board).toMatchObject({ source: "ai", model: "auto", storyId: "s1", fallbackReason: null, persona: "ghost" });
     expect(h.calls).toHaveLength(1);
-    expect(h.calls[0]).toMatchObject({ args: ["chat", "--no-interactive"], cwd: "tmp-1", timeoutMs: 120000 });
+    expect(h.calls[0]).toMatchObject({ args: ["chat", "--no-interactive", "--trust-tools="], cwd: "tmp-1", timeoutMs: 120000 });
     expect(h.calls[0]?.stdin).toContain("<story-digest>");
     expect(h.removed).toEqual(["tmp-1"]);
   });
@@ -72,9 +72,9 @@ describe("NarratorService", () => {
     const h = harness(() => done(REPLY));
     const board = await h.service.narrate(job("s1", { model: "claude-sonnet-4.5" }));
     expect(board.model).toBe("claude-sonnet-4.5");
-    expect(h.calls[0]?.args).toEqual(["chat", "--no-interactive", "--model", "claude-sonnet-4.5"]);
-    expect(narratorArgs("auto")).toEqual(["chat", "--no-interactive"]);
-    expect(narratorArgs("--trust-all-tools")).toEqual(["chat", "--no-interactive"]);
+    expect(h.calls[0]?.args).toEqual(["chat", "--no-interactive", "--trust-tools=", "--model", "claude-sonnet-4.5"]);
+    expect(narratorArgs("auto")).toEqual(["chat", "--no-interactive", "--trust-tools="]);
+    expect(narratorArgs("--trust-all-tools")).toEqual(["chat", "--no-interactive", "--trust-tools="]);
   });
   it("uses the template without detection for the template model", async () => {
     const h = harness(() => done(REPLY));

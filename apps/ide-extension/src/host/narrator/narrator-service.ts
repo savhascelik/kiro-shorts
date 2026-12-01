@@ -26,9 +26,9 @@ export interface NarrateJob {
   settings: Settings;
   ctx: { storyId: string; memberIds: readonly string[]; hunkCount: number };
 }
-/** CLI arguments of one narrator run; `--model` only for an explicit, valid model id. */
+/** CLI arguments of one narrator run: no tool is trusted, and `--model` only for an explicit, valid model id. */
 export function narratorArgs(model: string): string[] {
-  const args = ["chat", "--no-interactive"];
+  const args = ["chat", "--no-interactive", "--trust-tools="];
   if (model !== AUTO_MODEL && model !== TEMPLATE_MODEL && MODEL_ID.test(model)) args.push("--model", model);
   return args;
 }

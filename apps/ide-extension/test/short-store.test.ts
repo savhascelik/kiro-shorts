@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -72,5 +72,28 @@ describe("ShortStore", () => {
     expect(files).not.toContain("first.json");
     expect(files).toContain("newest.json");
     expect(files.some((name) => name.endsWith(".tmp"))).toBe(false);
+  });
+  it("removes free template boards before older AI and attempted boards", () => {
+    const store = new ShortStore(dir);
+    mkdirSync(dir, { recursive: true });
+    const oldest = new Date(Date.now() - 86_400_000);
+    const paid: Storyboard[] = [
+      { ...board("ai"), source: "ai", model: "auto", fallbackReason: null },
+      { ...board("tried"), fallbackReason: "timeout" },
+    ];
+    for (const entry of paid) {
+      writeFileSync(join(dir, `${entry.storyId}.json`), JSON.stringify(entry));
+      utimesSync(join(dir, `${entry.storyId}.json`), oldest, oldest);
+    }
+    const older = new Date(Date.now() - 3_600_000);
+    for (let i = 0; i < MAX_STORED_SHORTS - 1; i++) {
+      const free = i % 2 === 0 ? board(`s${i}`) : { ...board(`s${i}`), fallbackReason: "restricted" as const };
+      writeFileSync(join(dir, `s${i}.json`), JSON.stringify(free));
+      utimesSync(join(dir, `s${i}.json`), older, older);
+    }
+    store.put(board("newest"));
+    const files = readdirSync(dir);
+    expect(files).toHaveLength(MAX_STORED_SHORTS);
+    expect(files).toEqual(expect.arrayContaining(["ai.json", "tried.json", "newest.json"]));
   });
 });

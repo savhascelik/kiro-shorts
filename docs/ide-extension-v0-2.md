@@ -170,12 +170,14 @@ short with a "Writing the short" chip.
    run, never on activation or in Restricted Mode. Reason: a cloned repository
    must not be able to plant a `kiro-cli`, and the extension must never open a
    login on its own.
-5. **Narrator run.** `kiro-cli chat --no-interactive [--model <id>]`, prompt
-   on stdin, fresh temp `cwd`, `NO_COLOR=1`, `KIRO_SHORTS_NARRATOR=1`, no trust
-   flags, model ids checked against `MODEL_ID`. Reason: headless mode denies
-   untrusted tools, the temp folder keeps the agent away from the repository,
-   the env guard keeps the run out of the episodes, and the id check stops
-   flag injection.
+5. **Narrator run.** `kiro-cli chat --no-interactive --trust-tools= [--model <id>]`,
+   prompt on stdin, fresh temp `cwd`, `NO_COLOR=1`, `KIRO_SHORTS_NARRATOR=1`,
+   model ids checked against `MODEL_ID`. Reason: `--trust-tools=` (an empty
+   list) trusts no tool, even one the user's default agent or
+   `permissions.yaml` trusts, and headless mode denies untrusted tools, so the
+   model cannot read files; the temp folder keeps the agent away from the
+   repository, the env guard keeps the run out of the episodes, and the id
+   check stops flag injection.
 6. **Cost and timeout policy.** One run at a time, 120 s timeout, no
    automatic retry, one AI run per story completion, cached on disk. A story
    whose members were all covered by an earlier AI or attempted short (for
@@ -235,13 +237,10 @@ short with a "Writing the short" chip.
   captions.
 - A story appears only after it is complete, up to 30 minutes after a run's
   last step when no notification arrives.
-- The narrator run cannot turn tools off. Kiro CLI documents
-  `--trust-all-tools` and `--trust-tools <list>`, but no option that trusts
-  no tools, so tools that the user's default agent or `permissions.yaml`
-  already trusts (such as file reads) stay usable. The prompt carries up to
-  three hunks of redacted diff text and tells the model to use no tools; the
-  run's `cwd` is an empty temp folder, and the reply passes the fail-closed
-  validator before it is stored.
+- The narrator run passes `--trust-tools=`, which the Kiro CLI 2.27 help
+  text describes as "trust no tools". Its effect in headless mode was found
+  in the binary's help text, not observed in a signed-in run; checklist item
+  4 confirms it.
 - The template narrator never speaks the prompt: its hook line is a persona
   opener and a generic line, because prompts can be in any language and the
   voice is English. The title derived from the prompt is shown on screen.
@@ -266,6 +265,10 @@ Run these in Kiro IDE with the packaged
    shown as a prompt.
 4. **Narrator signed in.** With Kiro CLI signed in and mode Auto, a completed
    story shows the "Writing the short" chip, then an AI short with a persona.
+   This confirms that a run with `--trust-tools=` still returns a valid
+   storyboard. The notice "The narrator reply was not usable, so the template
+   narrator wrote this short." or "failed" instead means the flag broke the
+   run.
 5. **Template fallback signed out.** Sign Kiro CLI out (or rename it) and
    complete a story. The template short plays with the notice "Kiro CLI is not
    signed in, so the template narrator wrote this short." (or "was not

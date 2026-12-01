@@ -202,7 +202,7 @@ describe("ReelsController", () => {
     const [writing, done] = byType("short");
     expect([writing?.writing, writing?.short?.storyboard.source]).toEqual([true, "template"]);
     expect([done?.writing, done?.short?.storyboard.source]).toEqual([false, "ai"]);
-    expect(runs).toEqual([["chat", "--no-interactive"]]);
+    expect(runs).toEqual([["chat", "--no-interactive", "--trust-tools="]]);
     const shortStates = byType("stories").map((m) => m.stories[0]?.short);
     expect(shortStates.slice(-2)).toEqual(["writing", "ready"]);
     const wire = JSON.stringify(posts.filter((m) => m.type !== "state"));

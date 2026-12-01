@@ -3,10 +3,21 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { safeSessionId } from "../../shared/episode";
-import { isStoryboard, type Storyboard } from "../../shared/storyboard";
-/** Most storyboard files kept; the oldest are removed first. */
+import { isStoryboard, type FallbackReason, type Storyboard } from "../../shared/storyboard";
+/** Most storyboard files kept; free template boards are removed first, then the oldest. */
 export const MAX_STORED_SHORTS = 300;
 const SUFFIX = ".json";
+/** Template reasons that involve no AI run, so the board costs nothing to write again. */
+const FREE_REASONS: readonly (FallbackReason | null)[] = [null, "no-ai", "restricted"];
+/** True for a template board written without an AI run, or a file that is not a valid board. */
+function isFree(path: string): boolean {
+  try {
+    const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+    return !isStoryboard(value) || (value.source === "template" && FREE_REASONS.includes(value.fallbackReason));
+  } catch {
+    return true;
+  }
+}
 export class ShortStore {
   constructor(private readonly dir: string) {}
   private fileOf(storyId: string): string {
@@ -50,20 +61,24 @@ export class ShortStore {
     } catch {
       return false;
     }
-    this.prune();
+    this.prune(file);
     return true;
   }
-  private prune(): void {
+  /**
+   * Keeps at most MAX_STORED_SHORTS files besides `kept`. Free boards (and
+   * unreadable files) go first, oldest first, so a paid board is removed only
+   * when nothing else is left to remove.
+   */
+  private prune(kept: string): void {
     try {
-      const files = readdirSync(this.dir)
-        .filter((name) => name.endsWith(SUFFIX))
-        .map((name) => {
-          const path = join(this.dir, name);
-          return { path, mtime: statSync(path).mtimeMs };
-        });
-      if (files.length <= MAX_STORED_SHORTS) return;
-      files.sort((a, b) => a.mtime - b.mtime || (a.path < b.path ? -1 : 1));
-      for (const { path } of files.slice(0, files.length - MAX_STORED_SHORTS)) unlinkSync(path);
+      const names = readdirSync(this.dir).filter((name) => name.endsWith(SUFFIX));
+      if (names.length <= MAX_STORED_SHORTS) return;
+      const files = names
+        .map((name) => join(this.dir, name))
+        .filter((path) => path !== kept)
+        .map((path) => ({ path, free: isFree(path), mtime: statSync(path).mtimeMs }));
+      files.sort((a, b) => Number(b.free) - Number(a.free) || a.mtime - b.mtime || (a.path < b.path ? -1 : 1));
+      for (const { path } of files.slice(0, names.length - MAX_STORED_SHORTS)) unlinkSync(path);
     } catch {
       // Pruning is best effort; the next put tries again.
     }

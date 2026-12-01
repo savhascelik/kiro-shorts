@@ -1,9 +1,13 @@
 // Shorts with an in-memory store and a real NarratorService over a fake CLI
 // runner: no real kiro-cli runs.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { CliRunner } from "../src/host/narrator/cli-run";
 import type { CliStatus } from "../src/host/narrator/cli-status";
 import { NarratorService } from "../src/host/narrator/narrator-service";
+import { MAX_STORED_SHORTS, ShortStore } from "../src/host/narrator/short-store";
 import { FALLBACK_NOTICES, Shorts } from "../src/host/shorts";
 import type { Story } from "../src/host/story/group-stories";
 import type { KnownStory } from "../src/host/story/story-engine";
@@ -18,6 +22,8 @@ function known(story: Story, worthy = true): KnownStory {
   return { story, memberIds: story.members.map(({ episode }) => episode.id), stats: STATS, changes: CHANGES, worthy, complete: true };
 }
 interface Options {
+  /** A real store instead of the in-memory one. */
+  store?: ShortStore;
   settings?: Partial<Settings>;
   setupDone?: boolean;
   trusted?: boolean;
@@ -39,7 +45,7 @@ function setup(stories: KnownStory[], options: Options = {}) {
   const settings: Settings = { ...DEFAULT_SETTINGS, ...options.settings };
   const shorts = new Shorts({
     story: (id) => stories.find((entry) => entry.story.id === id),
-    store: {
+    store: options.store ?? {
       get: (id) => boards.get(id) ?? null,
       put: (board) => (boards.set(board.storyId, board), true),
       all: () => [...boards.values()],
@@ -106,7 +112,7 @@ describe("Shorts.make", () => {
       "ai",
       "The feed learns to tell stories",
     ]);
-    expect(runs).toEqual([["chat", "--no-interactive"]]);
+    expect(runs).toEqual([["chat", "--no-interactive", "--trust-tools="]]);
     expect(boards.get(STORY.story.id)?.source).toBe("ai");
     expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "ai", notice: null });
     expect(changed).toEqual([STORY.story.id, STORY.story.id]);
@@ -167,6 +173,25 @@ describe("Shorts.storyCompleted", () => {
     const grown = known({ ...evicted.story, members: [...evicted.story.members, { episode: episode({ session: "sess_long", start: 70000, stop: 80000, prompt: "More." }), role: "turn" }] });
     await reloaded.shorts.storyCompleted(grown);
     expect(reloaded.runs).toHaveLength(1);
+  });
+  it("keeps a paid short through store pruning, so a reload does not pay again", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ks-shorts-"));
+    try {
+      const store = new ShortStore(join(root, "stories"));
+      const live = setup([STORY], { store });
+      await live.shorts.storyCompleted(STORY);
+      expect(live.runs).toHaveLength(1);
+      const scrolled = Array.from({ length: MAX_STORED_SHORTS }, (_, i) => known({ ...STORY.story, id: `scrolled-${i}` }));
+      const browsing = setup(scrolled, { store });
+      for (const entry of scrolled) await browsing.shorts.open(entry.story.id);
+      expect(browsing.runs).toEqual([]);
+      const reloaded = setup([STORY], { store });
+      await reloaded.shorts.storyCompleted(STORY);
+      expect(reloaded.runs).toEqual([]);
+      expect(store.get(STORY.story.id)?.source).toBe("ai");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
   it("runs nothing before setup, for backlog stories, unworthy stories, manual mode or Restricted Mode", async () => {
     const backlog = known({ ...STORY.story, id: "old", endedAt: SETUP_AT - 1 });
