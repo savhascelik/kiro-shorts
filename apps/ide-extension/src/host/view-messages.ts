@@ -12,6 +12,10 @@ export interface ShortsFeed {
   root(id: string): string | undefined;
   open(id: string): Promise<void>;
   make(id: string): Promise<void>;
+  /** Posts the neural audio of a story's short (or null). */
+  audio?(id: string): Promise<void>;
+  /** Enters or leaves Demo mode. */
+  setDemo?(on: boolean): Promise<void>;
 }
 /** Actions behind the rail and channel buttons. */
 export interface ViewActions {
@@ -42,6 +46,12 @@ export async function handleViewMessage(
       return true;
     case "makeShort":
       await feed.make(message.id);
+      return true;
+    case "audioRequest":
+      await feed.audio?.(message.id);
+      return true;
+    case "demo":
+      await feed.setDemo?.(message.on);
       return true;
     case "openFile": {
       const root = feed.root(message.storyId);

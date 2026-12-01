@@ -131,10 +131,16 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 
 The `.vsix` is written to `dist/ide-extension/kiro-shorts-<version>.vsix` at the repository root. It is build output: never commit it, and never publish it from an agent session.
 
+### Neural English voice (v0.5, opt-in)
+
+- `packages/tts-runner` (`@kiro-shorts/tts-runner`, private) pins `@met4citizen/headtts` `1.4.0` (MIT) and `onnxruntime-web` `1.31.1` (MIT). The extension host runs it as a Node child process (`process.execPath` with `ELECTRON_RUN_AS_NODE=1`); the `.vsix` ships only the runner, six HeadTTS files (including the CMU dictionary), three onnxruntime-web files and the ES modules of onnxruntime-common (its import is rewritten to a relative path) in `tts/lib/` (about 17 MB raw, 4.5 MB zipped), no native binary.
+- Model: `onnx-community/Kokoro-82M-v1.0-ONNX-timestamped` at revision `dd4401a9add81ac692d20e240d22ec9dda82cc29` (Apache-2.0), q8 (`onnx/model_quantized.onnx`, about 88 MiB), `tokenizer.json` and three voices, about 90 MB in all, downloaded once after the user's consent. The only network call of the extension; see `ide-extension.md`.
+- The runner needs about 700 MB of RAM while it works and stops after a minute without jobs. `pnpm install` also installs transformers.js and sharp (LGPL libvips) because HeadTTS declares them; they are never bundled or shipped.
+
 ### Narration and audio in the extension (v0.2, v0.3)
 
 - AI narration runs the user's own Kiro CLI (`kiro-cli chat --no-interactive`) as a child process of the extension host, with the user's login and credits. The extension bundles no LLM, telemetry or AI SDK package and never calls a model API itself; `test/source-guard.test.ts` rejects such package names and network APIs in `src/`.
 - v0.3 exception: the extension may call the IDE's own `vscode.lm` API, and only after the user chose an IDE model (`lm:<id>`) on the setup screen and pressed Save. Listing the models (`selectChatModels`) runs only when the setup screen opens in a trusted window. "Narrate in Kiro chat" calls no API: it copies a prompt to the clipboard for the user to paste.
 - v0.3 added no third-party dependency; `@kiro-shorts/scene-script` is a workspace package, and the animated shorts are drawn in code (SVG) with no image assets.
 - Speech uses the webview's `speechSynthesis` with local OS voices only. Music and sound effects are generated in code with the Web Audio API (oscillators and seeded noise in `src/webview/audio/`); the `.vsix` ships no audio files.
-- v0.2 added no dependency. A neural voice engine (WebAssembly or native ONNX runtime) is out of scope: the webview CSP forbids `wasm-unsafe-eval`, and the models are 80+ MB.
+- v0.2 added no dependency. A neural voice engine in the webview stays out of scope: the webview CSP forbids `wasm-unsafe-eval`, and the models are 80+ MB. v0.5 runs one in the extension host instead (section above).

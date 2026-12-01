@@ -54,11 +54,16 @@ The Narrator is an optional, opt-in feature. In the web studio it is off unless 
 - With the opt-in animated shorts setting, the narrator call also directs the scenes as plain data in a fixed scene language; scenes that fail validation get one repair call with the validation errors, and without the setting, or when a scene is still invalid, a deterministic scene script is used. Model-written code is never executed.
 - The Narrator writes its output as a Storyboard JSON file on the local machine. The file describes reel scenes and narration text, and the studio reads it to render a narrated reel.
 
+## Voice and Demo mode (IDE extension)
+
+- Default narration voice is the browser `speechSynthesis` with the system's local voices. The opt-in neural English voice (HeadTTS English G2P and Kokoro-82M q8 on onnxruntime-web WebAssembly, in a Node child process of the extension host) voices English shorts only, in the background, after a short is written. Other languages and shorts whose audio is not ready yet keep the system voice. Hooks never run synthesis.
+- Demo mode plays a bundled demo pack (`showcase/demo-pack/`, shipped as `demo-pack/` in the .vsix) with pre-generated neural audio. It needs no Kiro CLI, no credits and no model download, never mixes demo shorts into the user's short cache, and says so when the pack is missing.
+
 ## Local-First Data Rule
 
 - kiro-shorts keeps repository content, redacted content, and Storyboard JSON files on the local machine.
 - kiro-shorts has no backend service, telemetry, or upload step.
-- The IDE extension makes no network calls of its own. Its hooks, recorder, episode files, and webview all stay on the local machine.
+- The IDE extension makes no network calls of its own, with one explicit exception: the opt-in neural English voice. Only after the user turns "Neural English voice (~90 MB)" on and presses Save, the extension downloads the voice model once from `huggingface.co` (one pinned revision, SHA-256 checked, with progress); afterwards it runs offline, and turning the option off deletes the model. No repository content, prompt or story text is ever sent in that download. Its hooks, recorder, episode files, and webview all stay on the local machine.
 - When the user records all Kiro windows, the global recorder also appends redacted events to `~/.kiro/kiro-shorts/stream/` on the local machine.
 - The only path by which repository content leaves the local machine is the user's own Kiro session, when the user explicitly invokes the Narrator on redacted content or turns on AI narration in the extension's setup. An IDE model the user picked in setup receives the same redacted digest through the IDE's own language model API.
 

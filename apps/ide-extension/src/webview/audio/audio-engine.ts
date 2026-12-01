@@ -4,7 +4,7 @@
 // start a context suspended until a user gesture, so the first pointer or key
 // event resumes it.
 import { noiseSamples } from "./sound-effects";
-export type AudioBus = "music" | "effects";
+export type AudioBus = "music" | "effects" | "voice";
 /** One oscillator note, timed in seconds on the engine clock. */
 export interface Tone {
   bus: AudioBus;
@@ -37,6 +37,12 @@ export interface AudioEngine {
   setBusGain(bus: AudioBus, value: number, seconds?: number): void;
   /** Stops every sound scheduled on a bus. */
   stopBus(bus: AudioBus): void;
+  /** True when the context is running, so a played buffer is audible (it starts suspended until a user gesture). */
+  running(): boolean;
+  /** Decodes a WAV file; null when Web Audio is missing or the file is invalid. */
+  decode(wav: ArrayBuffer): Promise<AudioBuffer | null>;
+  /** Plays `buffer` on the voice bus after `delaySeconds`; `onEnded` fires once when it ends or is stopped. Null without Web Audio. */
+  playBuffer(buffer: AudioBuffer, delaySeconds: number, onEnded: () => void): { stop(): void } | null;
 }
 /** Overall level of everything the engine plays. */
 export const MASTER_GAIN = 0.7;
@@ -59,7 +65,11 @@ function buildGraph(Context: typeof AudioContext): Graph {
     node.connect(master);
     return node;
   };
-  return { ctx, buses: { music: bus(), effects: bus() }, sources: { music: new Set(), effects: new Set() } };
+  return {
+    ctx,
+    buses: { music: bus(), effects: bus(), voice: bus() },
+    sources: { music: new Set(), effects: new Set(), voice: new Set() },
+  };
 }
 function envelope(ctx: AudioContext, peak: number, start: number, duration: number): GainNode {
   const node = ctx.createGain();
@@ -138,6 +148,45 @@ export function createAudioEngine(target: EventTarget | null = typeof window ===
       const param = ready.buses[bus].gain;
       param.cancelScheduledValues(ready.ctx.currentTime);
       param.setTargetAtTime(value, ready.ctx.currentTime, seconds);
+    },
+    running: () => graph?.ctx.state === "running",
+    async decode(wav) {
+      const ready = ensure();
+      if (ready === null) return null;
+      try {
+        return await ready.ctx.decodeAudioData(wav);
+      } catch {
+        return null;
+      }
+    },
+    playBuffer(buffer, delaySeconds, onEnded) {
+      const ready = ensure();
+      if (ready === null) return null;
+      const source = ready.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ready.buses.voice);
+      const start = ready.ctx.currentTime + Math.max(0, delaySeconds);
+      let ended = false;
+      const finish = (): void => {
+        if (ended) return;
+        ended = true;
+        ready.sources.voice.delete(source);
+        source.disconnect();
+        onEnded();
+      };
+      source.onended = finish;
+      ready.sources.voice.add(source);
+      source.start(start);
+      return {
+        stop: () => {
+          try {
+            source.stop();
+          } catch {
+            // Not started yet or already stopped.
+          }
+          finish();
+        },
+      };
     },
     stopBus(bus) {
       const ready = graph;

@@ -46,6 +46,8 @@ export interface ViewState {
   narrator: NarratorStatus;
   /** Message of the last failed setup from the view, else null. */
   setupError: string | null;
+  /** Demo mode is on: the feed and the channel show the bundled demo shorts. */
+  demo: boolean;
 }
 const RECORDING: readonly unknown[] = ["off", "workspace", "global", "both"];
 const NARRATOR_CLI: readonly unknown[] = ["unchecked", "checking", "missing", "signed-out", "ready"];
@@ -98,6 +100,7 @@ export function isViewState(value: unknown): value is ViewState {
     typeof value.setupDone === "boolean" &&
     isSettings(value.settings) &&
     isNarratorStatus(value.narrator) &&
-    isStringOrNull(value.setupError)
+    isStringOrNull(value.setupError) &&
+    typeof value.demo === "boolean"
   );
 }

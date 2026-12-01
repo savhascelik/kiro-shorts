@@ -8,6 +8,7 @@ import type { Settings } from "../shared/settings";
 import type { RecordingScope, ViewState } from "../shared/view-state";
 import { SetupChannel } from "./SetupChannel";
 import { SetupNarrator } from "./SetupNarrator";
+import { SetupNeural } from "./SetupNeural";
 import { SetupRecording } from "./SetupRecording";
 import { buttonRowStyle, errorStyle, linkButtonStyle, primaryButtonStyle, rootStyle } from "./styles";
 import { postToHost } from "./vscode-api";
@@ -40,6 +41,7 @@ export function SetupScreen({ state, onSaved, onCancel }: SetupScreenProps) {
     <main style={{ ...rootStyle, overflowY: "auto", maxHeight: "100vh", boxSizing: "border-box" }} aria-label="Kiro Shorts setup">
       <SetupRecording state={state} scope={restricted ? null : scope} onScope={setScope} />
       <SetupNarrator state={state} draft={draft} onDraft={setDraft} />
+      <SetupNeural draft={draft} onDraft={setDraft} />
       <SetupChannel draft={draft} onDraft={setDraft} />
       {state.setupError === null ? null : (
         <p role="alert" style={errorStyle}>

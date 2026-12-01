@@ -29,6 +29,7 @@ const STATE: ViewState = {
   settings: { ...DEFAULT_SETTINGS },
   narrator: { cli: "unchecked", version: null, models: [], lm: NO_LM },
   setupError: null,
+  demo: false,
 };
 const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null, script: SCRIPT };
 const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false, local: true };

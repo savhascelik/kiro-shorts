@@ -131,9 +131,10 @@ describe("Feed", () => {
     const first = CARDS[0] as StoryCard;
     const shorts = new Map([[first.id, { short: SHORT, writing: false }]]);
     await render(shorts);
-    expect(posted).toEqual([]);
+    const asks = () => posted.filter((message) => (message as { type?: string }).type === "openStory");
+    expect(asks()).toEqual([]);
     await render(shorts, [{ ...first, endedAt: first.endedAt + 60_000 }, ...CARDS.slice(1)]);
-    expect(posted).toEqual([{ type: "openStory", id: first.id }]);
+    expect(asks()).toEqual([{ type: "openStory", id: first.id }]);
   });
   it("has seven 44 px rail buttons on a tall stage, Open channel and Settings in the top bar, and marks a short watched when it ends", async () => {
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(800);

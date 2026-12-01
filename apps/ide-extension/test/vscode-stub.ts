@@ -289,7 +289,20 @@ export function resolveFakeView(viewId: string, visible = true) {
   };
 }
 
+export enum ProgressLocation {
+  Notification = 15,
+}
+/** Titles of the progress notifications, and the reports each one received. */
+export const progressTitles: string[] = [];
+export const progressReports: { increment?: number; message?: string }[] = [];
 export const window = {
+  async withProgress<T>(
+    options: { title?: string },
+    task: (progress: { report(value: { increment?: number; message?: string }): void }, token: { onCancellationRequested(listener: () => void): unknown }) => Promise<T>,
+  ): Promise<T> {
+    progressTitles.push(options.title ?? "");
+    return task({ report: (value) => void progressReports.push(value) }, { onCancellationRequested: () => undefined });
+  },
   async showInformationMessage(message: string, ..._items: unknown[]): Promise<string | undefined> {
     shownMessages.push(message);
     return dialogAnswers.info.shift();

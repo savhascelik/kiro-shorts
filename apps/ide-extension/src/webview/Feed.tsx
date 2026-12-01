@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type WheelEvent } from "react
 import type { PlayerRef } from "@kiro-shorts/reel-player";
 import type { Settings } from "../shared/settings";
 import type { StoryCard } from "../shared/story";
+import { DemoBanner } from "./DemoBanner";
 import { FeedItem, type ShortEntry } from "./FeedItem";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { NewShortCue } from "./NewShortCue";
@@ -29,11 +30,13 @@ export interface FeedProps {
   onFreshSeen?: (ids: readonly string[]) => void;
   /** Ids of the starred shorts. */
   starred?: ReadonlySet<string>;
+  /** Demo mode: the feed shows the bundled demo shorts, which have no story to act on. */
+  demo?: boolean;
 }
 const NO_FRESH: readonly string[] = [];
 const NO_STARS: ReadonlySet<string> = new Set();
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
-export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = NO_FRESH, onFreshSeen, starred = NO_STARS }: FeedProps) {
+export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = NO_FRESH, onFreshSeen, starred = NO_STARS, demo = false }: FeedProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -109,6 +112,7 @@ export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = 
   };
   return (
     <div style={feedStyle} onWheel={onWheel} role="region" aria-label="Kiro Shorts feed" data-index={index}>
+      {demo ? <DemoBanner /> : null}
       <NewShortCue
         cards={cueCards}
         onOpen={(picked) => setActiveId(picked.id)}
@@ -122,6 +126,7 @@ export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = 
           settings={settings}
           restricted={restricted}
           starred={starred.has(card.id)}
+          local={!demo}
           player={player}
           muted={muted}
           onMute={() => setMuted((value) => !value)}

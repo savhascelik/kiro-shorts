@@ -6,6 +6,7 @@ import { MAX_CHANNEL_ENTRIES } from "../shared/channel";
 import type { StoredFolder } from "../shared/stored-short";
 import type { ViewState } from "../shared/view-state";
 import { buildChannelEntries } from "./channel/channel-entries";
+import type { DemoMode } from "./demo/demo-mode";
 import { ChannelController } from "./channel/channel-controller";
 import type { ChannelPanel } from "./channel/channel-panel";
 import { EditorLayout } from "./channel/editor-layout";
@@ -30,13 +31,14 @@ export interface ChannelWiring {
   settings: SettingsPort;
   actions: ViewActions;
   state(): ViewState;
+  demo: DemoMode;
 }
 /** The key and name a stored short records for the folder at `root`. */
 export function storedFolder(root: string): StoredFolder {
   return { key: folderKey(root), name: folderName(root) };
 }
 export function wireChannel(wiring: ChannelWiring): ChannelController {
-  const { panel, engine, shorts, store, watched, starred, hidden, feed, settings, actions, state } = wiring;
+  const { panel, engine, shorts, store, watched, starred, hidden, feed, settings, actions, state, demo } = wiring;
   const hereKeys = (): Set<string> =>
     new Set((vscode.workspace.workspaceFolders ?? []).map((folder) => folderKey(folder.uri.fsPath)));
   return new ChannelController({
@@ -48,7 +50,9 @@ export function wireChannel(wiring: ChannelWiring): ChannelController {
     layout: new EditorLayout(),
     starred: () => starredIds(starred),
     entries: () =>
-      buildChannelEntries({
+      demo.active()
+        ? demo.entries()
+        : buildChannelEntries({
         live: shorts.liveEntries(engine.worthy()),
         snapshots: store.snapshots(),
         watched: watched.ids(),

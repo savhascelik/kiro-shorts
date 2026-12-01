@@ -100,6 +100,8 @@ All settings apply to the whole application, not to a workspace, so a cloned rep
 - `kiroShorts.channel.location`: `editor` (an editor tab in the active group, the default) or `beside` (beside the active editor). A change applies the next time the channel page opens.
 - `kiroShorts.shorts.animated`: let the AI narrator direct the animated scenes (off by default; one extra call per story only when the scenes need a fix).
 - `kiroShorts.audio.voice`, `kiroShorts.audio.music`, `kiroShorts.audio.effects`: on or off.
+- `kiroShorts.audio.neural`: the opt-in neural English voice, off by default. Turn it on in the setup screen ("Neural English voice (~90 MB)"); Save downloads the model once. English shorts are then voiced in the background and play with the neural voice and word-synced captions once the audio is ready; until then, and for Turkish and Spanish, the system voice plays. Turning it off deletes the model.
+- **Demo mode** (command "Kiro Shorts: Demo Mode (Bundled Shorts)" or "Try demo mode" on the setup screen) plays bundled demo shorts with a pre-generated neural voice. It needs no Kiro CLI, no credits and no download, and leaves your own shorts untouched.
 
 ## Requirements
 
@@ -112,7 +114,7 @@ All settings apply to the whole application, not to a workspace, so a cloned rep
 - Episodes are written to `.kiro/episodes/` in your workspace, which is git-ignored. Shorts and the watched, starred and deleted lists are kept in the extension's own storage folder. Deleting a short removes only its file there.
 - When all Kiro windows are recorded, the recorder in `~/.kiro/kiro-shorts/` also appends each redacted event to `~/.kiro/kiro-shorts/stream/` on this machine. Stream files older than 7 days are deleted, and at most 200 are kept.
 - Prompt text, file paths and code pass secret redaction before they are stored, shown, copied or given to the narrator.
-- The only content that leaves your machine is the redacted story digest, sent by your own Kiro CLI to your Kiro account, pasted by you into Kiro chat, or sent by the IDE to the IDE model you picked. The extension itself makes no network requests and sends no telemetry.
+- The only content that leaves your machine is the redacted story digest, sent by your own Kiro CLI to your Kiro account, pasted by you into Kiro chat, or sent by the IDE to the IDE model you picked. The extension sends no telemetry and makes no network request of its own, with one exception you control: if you turn on **Neural English voice** and press Save, it downloads the voice model (about 90 MB) once from huggingface.co. Nothing from your repository is part of that request, and turning the option off deletes the model.
 - A narrator reply, from any path, is checked field by field before it is used. Directed scenes are plain data from a fixed vocabulary; no code from a reply is ever run. The one request for corrected scenes carries only the scene rules, the problems found and the previous scenes, not the story digest.
 - Speech uses only voices that run on this machine.
 - When the extension updates, a recorder copy in a workspace is refreshed automatically. A recorder copy in `~/.kiro/kiro-shorts/` is updated only after you choose **Update** in a notification.

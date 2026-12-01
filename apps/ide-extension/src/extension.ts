@@ -8,6 +8,14 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as vscode from "vscode";
+import type { HostMessage } from "./shared/messages";
+import { DemoMode } from "./host/demo/demo-mode";
+import { demoFeed, guardDemoActions } from "./host/demo/demo-feed";
+import { AudioCache } from "./host/tts/audio-cache";
+import { ModelStore } from "./host/tts/model-store";
+import { createNeuralSetup } from "./host/tts/neural-setup";
+import { NeuralVoice } from "./host/tts/neural-voice";
+import { spawnRunner, TtsClient } from "./host/tts/tts-client";
 import { streamDir } from "./recorder/stream-store";
 import { ChannelPanel } from "./host/channel/channel-panel";
 import { ChatNarration, createChatRequests } from "./host/chat/chat-narration";
@@ -43,10 +51,13 @@ export const COMMAND_IDS = [
   "kiroShorts.removeRecording",
   "kiroShorts.openSettings",
   "kiroShorts.openChannel",
+  "kiroShorts.demoMode",
 ] as const;
 export type CommandId = (typeof COMMAND_IDS)[number];
 /** Built-in command that VS Code creates for every contributed view. */
 export const FOCUS_VIEW_COMMAND = `${REELS_VIEW_ID}.focus`;
+/** Shown when Demo mode finds no demo pack in this install. */
+export const DEMO_MISSING_TEXT = "Kiro Shorts: this install has no demo pack, so Demo mode has nothing to show. Install a build that bundles the demo shorts.";
 export const ONBOARDING_REVEALED_KEY = "kiroShorts.onboarding.revealed";
 function extensionVersion(context: vscode.ExtensionContext): string {
   const manifest = context.extension?.packageJSON as { version?: unknown } | undefined;
@@ -102,6 +113,20 @@ export function activate(context: vscode.ExtensionContext): void {
   const status = new StatusBarController();
   const engine = storyEngine(watcher);
   const detect = cliDetector(rc.homeDir);
+  const panel = new ChannelPanel(context.extensionUri);
+  const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath);
+  const postBoth = (message: HostMessage): Promise<unknown> => Promise.all([view.post(message), panel.post(message)]);
+  const models = new ModelStore(context.globalStorageUri.fsPath);
+  const ttsClient = new TtsClient(spawnRunner(vscode.Uri.joinPath(context.extensionUri, "tts", "runner.mjs").fsPath), () => models.dir());
+  const neural = new NeuralVoice({
+    settings: readSettings,
+    modelInstalled: () => models.installed(),
+    cache: new AudioCache(vscode.Uri.joinPath(context.globalStorageUri, "shorts-audio").fsPath),
+    client: ttsClient,
+    board: (id) => store.get(id),
+    post: postBoth,
+  });
+  const demo = new DemoMode(vscode.Uri.joinPath(context.extensionUri, "demo-pack").fsPath, postBoth);
   let controller: ReelsController | undefined;
   const setup = new SetupFlow({
     rc,
@@ -112,9 +137,8 @@ export function activate(context: vscode.ExtensionContext): void {
     listModels: (cli) => (cli.path === null ? Promise.resolve([]) : listModels(createCliRunner(cli.path, process.env))),
     checkLm: () => checkLanguageModels(),
     changed: () => void controller?.refresh(),
+    applyNeural: createNeuralSetup({ store: models, stop: () => neural.stop() }),
   });
-  const panel = new ChannelPanel(context.extensionUri);
-  const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath);
   const channelDir = vscode.Uri.joinPath(context.globalStorageUri, "channel").fsPath;
   const watched = new WatchedStore(channelDir);
   const starred = new MarkStore(channelDir, "starred.json", MAX_STARRED);
@@ -130,11 +154,12 @@ export function activate(context: vscode.ExtensionContext): void {
     folder: storedFolder,
     now: Date.now,
     // Both surfaces keep the latest short of every story they asked for.
-    post: (message) => Promise.all([view.post(message), panel.post(message)]),
+    post: postBoth,
     hidden: () => hidden.ids(),
+    stored: (board) => neural.schedule(board),
   });
   const deletion = new ShortDeletion({ store, hidden, forget: (id) => shorts.forget(id), now: Date.now });
-  const actions = createViewActions({
+  const actions = guardDemoActions(createViewActions({
     view,
     panel,
     watched,
@@ -143,13 +168,13 @@ export function activate(context: vscode.ExtensionContext): void {
     channel: () => channel,
     chat: () => chat,
     now: Date.now,
-  });
+  }), demo);
   const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests(folderPaths) });
-  const feed = storyFeed(engine, shorts);
+  const feed = demoFeed(storyFeed(engine, shorts), demo, neural, () => void vscode.window.showWarningMessage(DEMO_MISSING_TEXT));
   const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
-  controller = new ReelsController({ rc, view, feed, setup, settings, status, actions, starred: () => starredIds(starred) });
+  controller = new ReelsController({ rc, view, feed, setup, settings, status, actions, starred: () => starredIds(starred), demo: () => demo.active() });
   const ctrl = controller;
-  const channel = wireChannel({ panel, engine, shorts, store, watched, starred, hidden, feed, settings, actions, state: () => ctrl.state() });
+  const channel = wireChannel({ panel, engine, shorts, store, watched, starred, hidden, feed, settings, actions, state: () => ctrl.state(), demo });
   context.subscriptions.push(
     watcher,
     engine,
@@ -160,6 +185,8 @@ export function activate(context: vscode.ExtensionContext): void {
     panel,
     channel,
     chat,
+    { dispose: () => ttsClient.dispose() },
+    demo.onChange(() => (void ctrl.refresh(), void channel.postEntries())),
     watcher.onEpisode(() => void engine.refresh()),
     engine.onComplete((known) => void shorts.storyCompleted(known)),
   );
@@ -184,6 +211,10 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     "kiroShorts.openChannel": async () => {
       channel.open();
+    },
+    "kiroShorts.demoMode": async () => {
+      if (demo.active()) return demo.exit();
+      if (!demo.enter()) void vscode.window.showWarningMessage(DEMO_MISSING_TEXT);
     },
   };
   for (const id of COMMAND_IDS) {

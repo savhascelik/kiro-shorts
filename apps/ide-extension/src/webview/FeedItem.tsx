@@ -12,6 +12,7 @@ import { PERSONA_IDS, type Short } from "../shared/storyboard";
 import { ActionRail } from "./ActionRail";
 import { Codicon } from "./Codicon";
 import { ProgressBar } from "./ProgressBar";
+import { useNeuralStory } from "./audio/neural-store";
 import { buildStoryTimeline } from "./reel/story-timeline";
 import { ShortPlayer } from "./ShortPlayer";
 import {
@@ -126,9 +127,10 @@ export function FeedItem(props: FeedItemProps) {
     () => (short === null ? null : persona === null ? short.storyboard : { ...short.storyboard, persona }),
     [short, persona],
   );
+  const neural = useNeuralStory(card.id, storyboard?.language ?? "en", storyboard?.persona ?? "crypt-keeper", storyboard !== null && settings.voice);
   const timeline = useMemo(
-    () => (storyboard === null || short === null ? null : buildStoryTimeline(storyboard, short.scene !== null)),
-    [storyboard, short],
+    () => (storyboard === null || short === null ? null : buildStoryTimeline(storyboard, short.scene !== null, neural?.beats ?? null)),
+    [storyboard, short, neural],
   );
   const writing = card.short === "writing" || entry?.writing === true;
   const file = short?.file ?? null;
@@ -153,6 +155,7 @@ export function FeedItem(props: FeedItemProps) {
             short={short}
             storyboard={storyboard}
             timeline={timeline}
+            neural={neural}
             settings={settings}
             muted={muted}
             size={size}

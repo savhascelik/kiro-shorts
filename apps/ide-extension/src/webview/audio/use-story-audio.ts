@@ -4,12 +4,13 @@
 // the persona's voice, ducking the bed while speaking. Pause, seek and
 // unmount stop speech and the bed. Each layer honours its setting and `muted`.
 import { useEffect, useState, type RefObject } from "react";
-import type { PlayerEvent, PlayerRef } from "@kiro-shorts/reel-player";
+import { REEL_FPS, type PlayerEvent, type PlayerRef } from "@kiro-shorts/reel-player";
 import type { Persona } from "@kiro-shorts/core-parser";
 import type { Storyboard } from "../../shared/storyboard";
-import { entryIndexAt, type StoryTimeline } from "../reel/story-timeline";
+import { entryIndexAt, NEURAL_LEAD_FRAMES, type StoryTimeline } from "../reel/story-timeline";
 import type { AudioEngine } from "./audio-engine";
 import { MusicBed } from "./music-bed";
+import type { NeuralStory } from "./neural-store";
 import { PERSONA_PROSODY, pickPersonaVoice } from "./persona-voice";
 import { chime, sting, whoosh } from "./sound-effects";
 import { listVoices, speakLine, speechEngine, stopSpeech } from "./speech";
@@ -41,6 +42,7 @@ export function useStoryAudio(
   storyboard: Storyboard,
   options: StoryAudioOptions,
   engine: AudioEngine,
+  neural: NeuralStory | null = null,
 ): void {
   const voice = usePersonaVoice(storyboard.persona, storyboard.language);
   const { muted } = options;
@@ -55,6 +57,8 @@ export function useStoryAudio(
     const prosody = PERSONA_PROSODY[storyboard.persona];
     // Only the newest line may duck or restore the bed.
     let line = 0;
+    // The neural line that is playing, if any.
+    let neuralLine: { stop(): void } | null = null;
     const enter = (index: number): void => {
       const entry = entries[index];
       if (entry === undefined) return;
@@ -64,9 +68,21 @@ export function useStoryAudio(
         if (entry.kind === "code") chime(engine);
         if (entry.kind === "result") sting(engine);
       }
-      if (!speakOn || voice === null) return;
+      if (!speakOn) return;
       line += 1;
       const id = line;
+      neuralLine?.stop();
+      neuralLine = null;
+      const beat = neural?.persona === storyboard.persona ? (neural.beats[entry.beat] ?? null) : null;
+      if (beat !== null && engine.running()) {
+        bed.duck(true);
+        neuralLine = engine.playBuffer(beat.buffer, NEURAL_LEAD_FRAMES / REEL_FPS, () => {
+          if (id === line) bed.duck(false);
+        });
+        if (neuralLine !== null) return;
+        bed.duck(false);
+      }
+      if (voice === null) return;
       speakLine(entry.narration, voice, prosody, {
         onStart: () => {
           if (id === line) bed.duck(true);
@@ -78,6 +94,8 @@ export function useStoryAudio(
     };
     const stopAll = (): void => {
       line += 1;
+      neuralLine?.stop();
+      neuralLine = null;
       if (speakOn) stopSpeech();
       bed.stop();
     };
@@ -112,5 +130,5 @@ export function useStoryAudio(
       ref.removeEventListener("pause", onPause);
       stopAll();
     };
-  }, [player, timeline, storyboard, engine, voice, speakOn, musicOn, effectsOn]);
+  }, [player, timeline, storyboard, engine, voice, speakOn, musicOn, effectsOn, neural]);
 }

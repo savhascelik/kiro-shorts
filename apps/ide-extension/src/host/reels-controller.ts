@@ -65,6 +65,8 @@ export interface ControllerDeps {
   actions: ViewActions;
   /** Ids of the starred shorts, posted on `ready`. */
   starred(): string[];
+  /** Whether Demo mode is on; default off. */
+  demo?(): boolean;
 }
 /** The feed of `engine` with the shorts of `shorts`. */
 export function storyFeed(engine: StoryEngine, shorts: Shorts): StoryFeed {
@@ -135,6 +137,7 @@ export class ReelsController implements vscode.Disposable {
       settings: this.deps.settings.read(),
       narrator: setup.narrator,
       setupError: setup.setupError,
+      demo: this.deps.demo?.() ?? false,
     };
   }
   /** Re-reads the recording scope, updates the status bar and posts the state. */

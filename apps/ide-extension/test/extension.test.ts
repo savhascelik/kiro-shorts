@@ -84,9 +84,9 @@ beforeEach(() => {
 afterEach(() => rmSync(base, { recursive: true, force: true }));
 
 describe("activate", () => {
-  it("registers exactly the five manifest commands, the view and the status bar item", () => {
+  it("registers exactly the six manifest commands, the view and the status bar item", () => {
     activate(fakeContext().context);
-    expect(MANIFEST_IDS).toHaveLength(5);
+    expect(MANIFEST_IDS).toHaveLength(6);
     expect([...COMMAND_IDS].sort()).toEqual([...MANIFEST_IDS].sort());
     expect([...registeredCommands].sort()).toEqual([...MANIFEST_IDS].sort());
     expect(webviewViewProviders.get(REELS_VIEW_ID)?.options).toEqual({

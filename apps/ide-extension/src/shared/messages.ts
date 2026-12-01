@@ -5,6 +5,7 @@
 // paths, counts and storyboards: never a prompt or an absolute path.
 import { isChannelEntry, MAX_CHANNEL_ENTRIES, MAX_STARRED, type ChannelEntry } from "./channel";
 import type { HookScope } from "./episode";
+import { isStoryAudio, type StoryAudio } from "./neural-audio";
 import { isSettings, type Settings } from "./settings";
 import { isStoryCard, type StoryCard } from "./story";
 import { isShort, type Short } from "./storyboard";
@@ -28,7 +29,9 @@ export type HostMessage =
   /** The short of story `id` just became ready (the feed shows its New short cue). */
   | { type: "newShort"; id: string }
   /** Ids of the starred shorts (every window), at most `MAX_STARRED`. */
-  | { type: "starred"; ids: string[] };
+  | { type: "starred"; ids: string[] }
+  /** The neural narration audio of story `storyId` (null: none, play the system voice). */
+  | { type: "audio"; storyId: string; audio: StoryAudio | null };
 export type WebviewMessage =
   | { type: "ready" }
   /** The setup screen's Save button, the user's consent; `scope` null records nothing new. */
@@ -54,7 +57,11 @@ export type WebviewMessage =
   /** Delete the cached short of story `id` and hide the story; never touches the workspace. */
   | { type: "deleteShort"; id: string }
   /** Undo a recent `deleteShort` of story `id`. */
-  | { type: "undoDelete"; id: string };
+  | { type: "undoDelete"; id: string }
+  /** The short of story `id` is shown: send its neural audio when there is any. */
+  | { type: "audioRequest"; id: string }
+  /** Enter (`on`) or leave Demo mode, which plays the bundled demo shorts. */
+  | { type: "demo"; on: boolean };
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -73,6 +80,7 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
     case "playing":
       return true;
     case "fullscreen":
+    case "demo":
       return typeof value.on === "boolean";
     case "saveSetup":
       return isSettings(value.settings) && (value.scope === null || value.scope === "workspace" || value.scope === "global");
@@ -82,6 +90,7 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
     case "narrateInChat":
     case "deleteShort":
     case "undoDelete":
+    case "audioRequest":
       return isId(value.id);
     case "star":
       return isId(value.id) && typeof value.on === "boolean";
@@ -120,6 +129,8 @@ export function isHostMessage(value: unknown): value is HostMessage {
       );
     case "layout":
       return typeof value.fullscreen === "boolean";
+    case "audio":
+      return isId(value.storyId) && (value.audio === null || isStoryAudio(value.audio));
     default:
       return false;
   }

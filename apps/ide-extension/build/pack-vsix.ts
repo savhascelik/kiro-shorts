@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join, resolve } from "node:path";
 import { createVSIX } from "@vscode/vsce";
 import { EXTENSION_NAME, toShippingManifest, type Manifest } from "./shipping-manifest.js";
+import { stageDemoPack, stageTts } from "./stage-extras.js";
 
 const REQUIRED_OUTPUTS = [
   "dist/host/extension.cjs",
@@ -35,6 +36,8 @@ async function main(): Promise<number> {
   cpSync(join(appDir, "README.md"), join(stage, "README.md"));
   cpSync(join(repoRoot, "LICENSE"), join(stage, "LICENSE"));
   cpSync(join(appDir, "THIRD_PARTY_NOTICES.md"), join(stage, "THIRD_PARTY_NOTICES.md"));
+  stageTts(repoRoot, stage);
+  process.stdout.write(stageDemoPack(repoRoot, stage) ? "Demo pack included.\n" : "No demo pack found: Demo mode will say so.\n");
 
   const workspaceManifest = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8")) as Manifest;
   const shipped = toShippingManifest(workspaceManifest);

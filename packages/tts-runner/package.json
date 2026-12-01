@@ -1,0 +1,15 @@
+{
+  "name": "@kiro-shorts/tts-runner",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Node child-process runner of the opt-in neural English voice: HeadTTS English G2P and Kokoro q8 on onnxruntime-web WebAssembly. Not imported by any bundle; the extension packaging copies it.",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@met4citizen/headtts": "1.4.0",
+    "onnxruntime-web": "1.31.1"
+  }
+}

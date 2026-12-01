@@ -14,7 +14,7 @@ import type { ShortEntry } from "./FeedItem";
 import { SetupScreen } from "./SetupScreen";
 import { onHostMessage, postToHost } from "./vscode-api";
 function emptyReason(state: ViewState, stories: readonly StoryCard[] | null): EmptyReason | null {
-  if (state.settings.shorts === "off") return "shorts-off";
+  if (state.settings.shorts === "off" && !state.demo) return "shorts-off";
   if (stories === null) return "loading";
   if (stories.length > 0) return null;
   return state.recording === "off" ? "recording-off" : "nothing-yet";
@@ -33,11 +33,15 @@ export function App() {
   }, []);
   /** Save was pressed: the next state closes the screen unless it reports a setup error. */
   const saving = useRef(false);
+  const wasDemo = useRef(false);
   useEffect(() => {
     const handle = (message: HostMessage): void => {
       switch (message.type) {
         case "state":
           setState(message.state);
+          // Entering Demo mode leaves the setup screen once; later state updates keep it open.
+          if (message.state.demo && !wasDemo.current) setSettingsOpen(false);
+          wasDemo.current = message.state.demo;
           if (saving.current) {
             saving.current = false;
             if (message.state.setupError === null) setSettingsOpen(false);
@@ -67,7 +71,7 @@ export function App() {
     return unsubscribe;
   }, []);
   if (state === null) return null;
-  if (!state.setupDone || settingsOpen) {
+  if ((!state.setupDone && !state.demo) || settingsOpen) {
     return (
       <SetupScreen
         state={state}
@@ -92,6 +96,7 @@ export function App() {
       fresh={fresh}
       onFreshSeen={freshSeen}
       starred={starred}
+      demo={state.demo}
     />
   );
 }

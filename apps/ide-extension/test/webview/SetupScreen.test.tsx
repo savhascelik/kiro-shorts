@@ -72,7 +72,7 @@ describe("SetupScreen", () => {
     expect(pathList()).toEqual([STATE.paths.workspaceRecorder, STATE.paths.workspaceHook, STATE.paths.workspaceEpisodes]);
     await choose("Not now");
     expect(pathList()).toEqual([]);
-    expect(buttons()).toEqual(["Save"]);
+    expect(buttons()).toEqual(["Try demo mode", "Save"]);
     expect(posted).toEqual([{ type: "checkNarrator" }]);
     expect(container.textContent).toContain(CREDITS_TEXT);
     expect(container.textContent).toContain(LANGUAGE_TEXT);
@@ -176,7 +176,7 @@ describe("SetupScreen", () => {
     expect(container.textContent).toContain("Recording: all Kiro windows.");
     expect(radio("Not now").checked).toBe(true);
     await choose("All Kiro windows");
-    expect(buttons()).toEqual(["Save", "Cancel"]);
+    expect(buttons()).toEqual(["Try demo mode", "Save", "Cancel"]);
     await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Cancel")?.click());
     expect(cancelled).toBe(1);
     await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Save")?.click());

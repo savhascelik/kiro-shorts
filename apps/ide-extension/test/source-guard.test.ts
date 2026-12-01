@@ -69,8 +69,27 @@ describe("ide-extension sources", () => {
   });
 
   it("uses no network APIs", () => {
-    const network = /(?<![\w$])fetch\s*\(|\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/;
+    const network =
+      /(?<![\w$])fetch\s*\(|\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b|\b(?:https?|net|tls|dgram)\s*\.\s*(?:get|request|connect|createConnection|createSocket)\s*\(|\bfrom\s*["'](?:node:)?(?:https?|net|tls|dgram|http2)["']|\bimport\s*\(\s*["'](?:node:)?(?:https?|net|tls|dgram|http2)["']/;
     expect(FILES.filter((file) => network.test(codeOf(file.text))).map((file) => file.key)).toEqual([]);
+  });
+  it("reaches the network in exactly one place: the consented neural voice model download from the pinned revision", () => {
+    // The single exception to "the extension makes no network calls of its own" (product.md).
+    const download = FILES.find((file) => file.key === "host/tts/model-download.ts");
+    expect(download).toBeDefined();
+    const code = codeOf(download?.text ?? "");
+    expect(code).toMatch(/\(options\.fetch \?\? fetch\)\(`\$\{MODEL_URL_PREFIX\}\$\{file\.path\}`/);
+    // The consent text on the setup screen names the host, but never builds a URL from it.
+    expect(FILES.filter((file) => /huggingface\.co/.test(codeOf(file.text))).map((file) => file.key).sort()).toEqual([
+      "host/tts/model-spec.ts",
+      "webview/SetupNeural.tsx",
+    ]);
+    expect(codeOf(FILES.find((file) => file.key === "host/tts/model-spec.ts")?.text ?? "")).toMatch(
+      /MODEL_URL_PREFIX = `https:\/\/huggingface\.co\/\$\{MODEL_REPO\}\/resolve\/\$\{MODEL_REVISION\}\/`/,
+    );
+    // Only the download module may use the global fetch at all.
+    const users = FILES.filter((file) => /(?<![\w$.])fetch\b/.test(codeOf(file.text)));
+    expect(users.map((file) => file.key)).toEqual(["host/tts/model-download.ts"]);
   });
 
   it("imports nothing from apps/web-studio", () => {

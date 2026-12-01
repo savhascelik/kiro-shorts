@@ -20,6 +20,7 @@ export const STATE: ViewState = {
   settings: { ...DEFAULT_SETTINGS },
   narrator: { cli: "unchecked", version: null, models: [], lm: { state: "unchecked", models: [] } },
   setupError: null,
+  demo: false,
 };
 export const READY_STATE: ViewState = { ...STATE, recording: "global", setupDone: true };
 export const CARDS: StoryCard[] = [

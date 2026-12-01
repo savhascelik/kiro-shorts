@@ -45,6 +45,8 @@ export interface ShortsDeps {
   post(message: HostMessage): Promise<unknown>;
   /** Ids of the hidden (deleted) stories, read again on every call. */
   hidden(): ReadonlySet<string>;
+  /** Called with every board after it was stored (the neural voice queues its audio). */
+  stored?(board: Storyboard): void;
 }
 type Listener = (id: string) => void;
 const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
@@ -224,6 +226,7 @@ export class Shorts {
     this.results.set(result.storyboard.storyId, result);
     this.deps.store.put(storedShortOf(known, result, this.deps.folder(known.story.root), this.deps.now()));
     this.paid.mark(result.storyboard);
+    this.deps.stored?.(result.storyboard);
   }
   /** The short of a record of a story this window does not know. */
   private recordShort(record: StoredShort): Short {

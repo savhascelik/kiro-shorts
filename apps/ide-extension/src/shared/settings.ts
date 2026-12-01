@@ -32,6 +32,8 @@ export interface Settings {
   effects: boolean;
   /** The narrator also directs the scenes of an AI short (a longer reply, still one call per story). */
   animated: boolean;
+  /** Opt-in neural English voice (a one-time model download after Save); off uses the system voices. */
+  neuralVoice: boolean;
   /** Where the channel page opens. */
   channel: ChannelLocation;
 }
@@ -43,9 +45,10 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   music: true,
   effects: true,
   animated: false,
+  neuralVoice: false,
   channel: "editor",
 });
-const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects", "animated", "channel"];
+const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects", "animated", "neuralVoice", "channel"];
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -67,6 +70,7 @@ export function isSettings(value: unknown): value is Settings {
     typeof value.music === "boolean" &&
     typeof value.effects === "boolean" &&
     typeof value.animated === "boolean" &&
+    typeof value.neuralVoice === "boolean" &&
     isOneOf(CHANNEL_LOCATIONS, value.channel)
   );
 }
@@ -81,6 +85,7 @@ export function normalizeSettings(raw: Record<string, unknown>): Settings {
     music: flag(raw.music, DEFAULT_SETTINGS.music),
     effects: flag(raw.effects, DEFAULT_SETTINGS.effects),
     animated: flag(raw.animated, DEFAULT_SETTINGS.animated),
+    neuralVoice: flag(raw.neuralVoice, DEFAULT_SETTINGS.neuralVoice),
     channel: isOneOf(CHANNEL_LOCATIONS, raw.channel) ? raw.channel : DEFAULT_SETTINGS.channel,
   };
 }

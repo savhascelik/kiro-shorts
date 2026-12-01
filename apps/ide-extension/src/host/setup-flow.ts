@@ -25,6 +25,8 @@ export interface SetupFlowDeps {
   checkLm(): Promise<LmCheck>;
   /** Called whenever the narrator status changed. */
   changed(): void;
+  /** Applies the neural voice choice on Save (download or delete); an error message when it failed. */
+  applyNeural?: (enabled: boolean) => Promise<string | null>;
   install?: (rc: RecordingContext, scope: HookScope) => Promise<InstallResult>;
 }
 /** True when `recording` already covers `scope`. */
@@ -55,6 +57,11 @@ export class SetupFlow {
       if (!result.ok) this.setupError = result.message;
     }
     await this.deps.writeSettings(settings);
+    const neuralError = (await this.deps.applyNeural?.(settings.neuralVoice)) ?? null;
+    if (neuralError !== null) {
+      this.setupError ??= neuralError;
+      await this.deps.writeSettings({ ...settings, neuralVoice: false });
+    }
     if (this.setupError !== null || this.done()) return;
     const state = this.deps.rc.context.globalState;
     await state.update(SETUP_DONE_KEY, true);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, MODEL_ID, isSettings, normalizeSettings } from "../src/shared/settings";
 describe("settings", () => {
   it("accepts the defaults and exact valid settings", () => {
-    expect(DEFAULT_SETTINGS).toEqual({ shorts: "auto", model: "auto", language: "en", voice: true, music: true, effects: true, animated: false, channel: "editor" });
+    expect(DEFAULT_SETTINGS).toEqual({ shorts: "auto", model: "auto", language: "en", voice: true, music: true, effects: true, animated: false, neuralVoice: false, channel: "editor" });
     expect(isSettings({ ...DEFAULT_SETTINGS })).toBe(true);
     expect(isSettings({ ...DEFAULT_SETTINGS, animated: true })).toBe(true);
     expect(isSettings({ ...DEFAULT_SETTINGS, shorts: "manual", model: "claude-sonnet-4.5", music: false })).toBe(true);
@@ -47,8 +47,11 @@ describe("settings", () => {
       music: true,
       effects: false,
       animated: false,
+      neuralVoice: false,
       channel: "editor",
     });
+    expect(normalizeSettings({ neuralVoice: true }).neuralVoice).toBe(true);
+    expect(normalizeSettings({ neuralVoice: "yes" }).neuralVoice).toBe(false);
     expect(normalizeSettings({ model: "claude-haiku-4.5" }).model).toBe("claude-haiku-4.5");
     expect(normalizeSettings({ animated: true }).animated).toBe(true);
     expect(normalizeSettings({ animated: "yes" }).animated).toBe(false);

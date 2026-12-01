@@ -9,6 +9,7 @@ import type { Settings } from "../shared/settings";
 import type { StoryCard } from "../shared/story";
 import type { Short, Storyboard } from "../shared/storyboard";
 import { sharedAudioEngine } from "./audio/audio-engine";
+import type { NeuralStory } from "./audio/neural-store";
 import { useStoryAudio } from "./audio/use-story-audio";
 import { StoryComposition } from "./reel/StoryComposition";
 import type { StoryTimeline } from "./reel/story-timeline";
@@ -23,6 +24,8 @@ export interface ShortPlayerProps {
   /** The short's storyboard with the persona picked on the rail. */
   storyboard: Storyboard;
   timeline: StoryTimeline;
+  /** Decoded neural narration for this short and persona, or null (the system voice plays). */
+  neural?: NeuralStory | null;
   settings: Settings;
   muted: boolean;
   size: PlayerSize;
@@ -32,7 +35,7 @@ export interface ShortPlayerProps {
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
-export function ShortPlayer({ player, card, short, storyboard, timeline, settings, muted, size, onEnded }: ShortPlayerProps) {
+export function ShortPlayer({ player, card, short, storyboard, timeline, neural, settings, muted, size, onEnded }: ShortPlayerProps) {
   const code = useStoryCode(short.scene);
   const [autoPlay] = useState(() => !prefersReducedMotion());
   const ended = useRef(onEnded);
@@ -73,6 +76,7 @@ export function ShortPlayer({ player, card, short, storyboard, timeline, setting
     storyboard,
     { voice: settings.voice, music: settings.music, effects: settings.effects, muted },
     sharedAudioEngine(),
+    neural ?? null,
   );
   return (
     <Player

@@ -124,6 +124,13 @@ Key paths:
 - Exports `showcase/feed.json`, checks that `showcase/storyboard.json` (written by the `reel-director` agent) changed nothing but narrated-only fields, and voices it with Kokoro into `apps/web-studio/src/showcase/narrated-feed.json` and `apps/web-studio/public/showcase/audio/`.
 - Kokoro is imported only in `src/voice.ts`. web-studio may import this package only from its Node-side `build/` folder, never from `src/`.
 
+### packages/tts-runner
+
+`@kiro-shorts/tts-runner` is the private Node child-process runner of the IDE extension's opt-in neural English voice (`src/runner.mjs`, `src/ort-web-shim.mjs`, plain ESM, no build step). It is not in the layout tree above and imports nothing from the workspace.
+
+- Runs HeadTTS English G2P and Kokoro q8 on onnxruntime-web WebAssembly (no native binary). Nothing imports it: `apps/ide-extension/build/stage-extras.ts` copies it, with the few HeadTTS and onnxruntime-web files it loads, into the `.vsix` `tts/` folder.
+- Its dependencies (`@met4citizen/headtts`, which also pulls transformers.js and sharp into the workspace install, and `onnxruntime-web`) never enter a bundle or the `.vsix` as packages. Model files are downloaded by the extension host, never committed.
+
 ### apps/web-studio
 
 `@kiro-shorts/web-studio` owns the browser studio and reel rendering in the browser.

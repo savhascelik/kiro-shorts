@@ -1,6 +1,6 @@
 {
   "name": "@kiro-shorts/ide-extension",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -68,6 +68,10 @@
         "command": "kiroShorts.openChannel",
         "title": "Kiro Shorts: Open Channel",
         "icon": "$(play-circle)"
+      },
+      {
+        "command": "kiroShorts.demoMode",
+        "title": "Kiro Shorts: Demo Mode (Bundled Shorts)"
       }
     ],
     "menus": {
@@ -145,6 +149,12 @@
           "type": "boolean",
           "default": true,
           "description": "Speak the narration with a local voice.",
+          "scope": "application"
+        },
+        "kiroShorts.audio.neural": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Neural English voice (opt-in, about 90 MB). Enable it on the Kiro Shorts setup screen: pressing Save downloads the model once from huggingface.co; turning it off deletes the model. English shorts only; other languages keep the system voice.",
           "scope": "application"
         },
         "kiroShorts.audio.music": {
