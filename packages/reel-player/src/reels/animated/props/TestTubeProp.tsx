@@ -1,17 +1,18 @@
 // A test tube in a rack, filling with glowing liquid and fizzing, with the
-// story number named by `cue.stat` on its tag.
+// story number named by `cue.stat` on its tag and its unit under the tag.
 import { REEL_TOKENS } from "../../tokens";
 import { range } from "../layout";
-import { clamp, countUp, easeOutCubic, num, wrap } from "../motion";
+import { clamp, easeOutCubic, num, wrap } from "../motion";
 import { alpha, mix } from "../palette";
-import { numberSize, type PropProps } from "./prop-props";
+import { numberSize, shownCount, type PropProps } from "./prop-props";
 import { PropLabel } from "./PropLabel";
+import { StatUnit } from "./StatUnit";
 const TUBE_TOP = -300;
 const TUBE_BOTTOM = -40;
-export function TestTubeProp({ frame, palette, value, label }: PropProps) {
+export function TestTubeProp({ frame, palette, value, unit, label, language }: PropProps) {
   const level = (0.35 + 0.55 * clamp((value ?? 0) / 5)) * easeOutCubic(frame / 20);
   const liquidTop = TUBE_BOTTOM - 40 - (TUBE_BOTTOM - 40 - TUBE_TOP - 30) * level;
-  const shown = String(countUp(frame, value ?? 0));
+  const shown = shownCount(frame, value, language);
   const liquid = mix(palette.accent, "#ffffff", 0.1);
   return (
     <g data-prop="test-tube">
@@ -36,10 +37,11 @@ export function TestTubeProp({ frame, palette, value, label }: PropProps) {
       />
       <rect x={-50} y={TUBE_TOP - 34} width={100} height={36} rx={8} fill="#a0703a" />
       <g transform="translate(110 -230)">
-        <rect x={-56} y={-40} width={112} height={80} rx={16} fill={alpha("#0b0f14", 0.86)} stroke={palette.accent} strokeWidth={4} />
-        <text x={0} y={18} textAnchor="middle" fontFamily={REEL_TOKENS.fontUi} fontSize={numberSize(shown, 54, 96)} fontWeight={900} fill={palette.accent}>
+        <rect x={-70} y={-40} width={140} height={80} rx={16} fill={alpha("#0b0f14", 0.86)} stroke={palette.accent} strokeWidth={4} />
+        <text data-testid="stat-value" x={0} y={18} textAnchor="middle" fontFamily={REEL_TOKENS.fontUi} fontSize={numberSize(shown, 54, 120)} fontWeight={900} fill={palette.accent}>
           {shown}
         </text>
+        <StatUnit unit={unit} y={66} color={REEL_TOKENS.text} />
       </g>
       <PropLabel text={label} y={30} accent={palette.accent} />
     </g>

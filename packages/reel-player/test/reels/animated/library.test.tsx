@@ -4,7 +4,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
-import { ACTIONS, CAST_IDS, EFFECT_KINDS, ENTRANCES, EXPRESSIONS, POSITIONS, PROP_KINDS, SET_IDS } from "@kiro-shorts/scene-script";
+import {
+  ACTIONS,
+  CAST_IDS,
+  EFFECT_KINDS,
+  ENTRANCES,
+  EXPRESSIONS,
+  POSITIONS,
+  PROP_KINDS,
+  SET_IDS,
+  STAT_PROPS,
+  TRANSITION_EFFECTS,
+  type PropKind,
+} from "@kiro-shorts/scene-script";
 import { CastMember } from "../../../src/reels/animated/cast/CastMember";
 import { EffectLayer } from "../../../src/reels/animated/effects/EffectLayer";
 import { paletteOf } from "../../../src/reels/animated/palette";
@@ -81,7 +93,7 @@ describe("cast", () => {
 describe("props", () => {
   it("draw every PROP_KINDS value", () => {
     for (const kind of PROP_KINDS) {
-      const stat = kind === "stat-counter" || kind === "file-stack" || kind === "test-tube" || kind === "tombstone" ? "files" : null;
+      const stat = STAT_PROPS.includes(kind) ? "files" : null;
       for (const frame of FRAMES) {
         const markup = stable(
           <PropLayer
@@ -101,13 +113,37 @@ describe("props", () => {
       }
     }
   });
-  it("label stat props with the stat name unless the cue has a label", () => {
-    const render = (label: string | null) =>
-      renderToStaticMarkup(
-        <PropLayer props={[propCue({ kind: "stat-counter", stat: "added", label })]} frame={30} durationInFrames={BEAT} seed={SEED} palette={PALETTE} facts={FACTS} scene={null} code={null} codeTop={80} />,
+  it("show a grouped number with its unit, and the cue label only in the pill", () => {
+    const render = (kind: PropKind, label: string | null, language?: string) => {
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(
+        <PropLayer
+          props={[propCue({ kind, stat: "added", label })]}
+          frame={30}
+          durationInFrames={BEAT}
+          seed={SEED}
+          palette={PALETTE}
+          facts={{ ...FACTS, added: 8677 }}
+          scene={null}
+          code={null}
+          codeTop={80}
+          language={language}
+        />,
       );
-    expect(render(null)).toContain("lines added");
-    expect(render("New lines")).toContain("New lines");
+      const text = (selector: string) => host.querySelector(selector)?.textContent ?? null;
+      return { value: text('[data-testid="stat-value"]'), unit: text('[data-testid="stat-unit"]'), label: text('[data-testid="prop-label"]') };
+    };
+    expect(render("tombstone", "Merge")).toEqual({ value: "8,677", unit: "lines added", label: "Merge" });
+    expect(render("tombstone", "Merge", "tr")).toEqual({ value: "8.677", unit: "satır eklendi", label: "Merge" });
+    expect(render("tombstone", null, "es")).toEqual({ value: "8.677", unit: "líneas añadidas", label: null });
+    for (const kind of STAT_PROPS) expect(render(kind, "Merge")).toEqual({ value: "8,677", unit: "lines added", label: "Merge" });
+  });
+  it("use the singular unit for one", () => {
+    const markup = renderToStaticMarkup(
+      <PropLayer props={[propCue({ kind: "stat-counter", stat: "files" })]} frame={30} durationInFrames={BEAT} seed={SEED} palette={PALETTE} facts={{ ...FACTS, files: 1 }} scene={null} code={null} codeTop={80} />,
+    );
+    expect(markup).toContain(">file<");
+    expect(markup).not.toContain(">files<");
   });
 });
 describe("effects", () => {
@@ -120,6 +156,18 @@ describe("effects", () => {
       }
       expect(() => renderToStaticMarkup(<EffectLayer effects={[effectCue({ kind })]} frame={0} durationInFrames={BEAT} seed={SEED} palette={PALETTE} />)).not.toThrow();
     }
+  });
+  it("cover the first frame of the shot for transitions, then clear", () => {
+    for (const kind of TRANSITION_EFFECTS) {
+      const at = (frame: number) => stable(<EffectLayer effects={[effectCue({ kind, durationInFrames: 24 })]} frame={frame} durationInFrames={BEAT} seed={SEED} palette={PALETTE} />);
+      expect(at(0)).toContain(`data-effect="${kind}" opacity="1.000"`);
+      expect(at(0)).toContain("<rect");
+      expect(at(20)).not.toContain("<rect");
+    }
+    const iris = renderToStaticMarkup(<EffectLayer effects={[effectCue({ kind: "iris" })]} frame={6} durationInFrames={BEAT} seed={SEED} palette={PALETTE} />);
+    const id = /mask id="([^"]+)"/.exec(iris)?.[1];
+    expect(id).toMatch(/^ks-fx-iris-crypt-keeper-\d+$/);
+    expect(iris).toContain(`mask="url(#${id})"`);
   });
   it("end with the cue, clamped to the beat", () => {
     const cue = effectCue({ kind: "confetti", from: 10, durationInFrames: 50 });

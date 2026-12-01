@@ -35,8 +35,10 @@ export interface AnimatedShotProps {
   scene: Scene | null;
   /** Prepared code of `scene`; null until ready (plain code is shown). */
   code: PreparedCodeScene | null;
+  /** The short's language (`en`, `tr`, `es`): units and digit grouping of stat props. Default `en`. */
+  language?: string;
 }
-export function AnimatedShot({ shot, frame, durationInFrames, seed, narrator, facts, title, scene, code }: AnimatedShotProps) {
+export function AnimatedShot({ shot, frame, durationInFrames, seed, narrator, facts, title, scene, code, language = "en" }: AnimatedShotProps) {
   const palette = paletteOf(narrator);
   const hasCode = scene !== null && shot.props.some((cue) => cue.kind === "code-window" && cue.from < durationInFrames);
   const castScale = hasCode ? CODE_CAST_SCALE : 1;
@@ -67,6 +69,7 @@ export function AnimatedShot({ shot, frame, durationInFrames, seed, narrator, fa
           scene={scene}
           code={code}
           codeTop={shot.headline === null ? 80 : 190}
+          language={language}
         />
         <svg data-layer="cast" viewBox={VIEW_BOX} style={LAYER_STYLE} aria-hidden="true">
           {shot.cast.map((cue, index) => (

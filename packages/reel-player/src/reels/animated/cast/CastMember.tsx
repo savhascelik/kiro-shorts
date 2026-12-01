@@ -24,6 +24,10 @@ export interface CastMemberProps {
   /** Size of the character (1 is about 580 px tall). */
   scale: number;
 }
+/** Frames a `drop` entrance falls before it lands and squashes. */
+export const DROP_FRAMES = 12;
+/** How far above its spot a `drop` entrance starts, in composition px. */
+export const DROP_HEIGHT = 1100;
 export interface EntranceState {
   dx: number;
   dy: number;
@@ -52,6 +56,15 @@ export function entranceState(enter: Entrance, frame: number, at: Position): Ent
     case "rise": {
       const t = easeOutCubic(frame / 22);
       return { ...still, dy: (1 - t) * 380, opacity: clamp(frame / 10) };
+    }
+    case "drop": {
+      if (frame < DROP_FRAMES) {
+        const t = clamp(frame / DROP_FRAMES);
+        return { ...still, dy: -(1 - t * t) * DROP_HEIGHT, squash: 1.12, opacity: clamp(frame / 3) };
+      }
+      const landed = frame - DROP_FRAMES;
+      const squash = 1 - 0.28 * Math.exp(-landed * 0.25) * Math.cos(landed * 0.7);
+      return { ...still, squash: clamp(squash, 0.72, 1.25) };
     }
   }
 }

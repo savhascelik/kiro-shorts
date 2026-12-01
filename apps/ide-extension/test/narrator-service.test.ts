@@ -1,4 +1,4 @@
-import { fallbackSceneScript, isSceneScript } from "@kiro-shorts/scene-script";
+import { fallbackSceneScript, isSceneScript, mergeShots } from "@kiro-shorts/scene-script";
 import { describe, expect, it } from "vitest";
 import type { CliResult, CliRunner } from "../src/host/narrator/cli-run";
 import type { CliStatus } from "../src/host/narrator/cli-status";
@@ -181,7 +181,6 @@ describe("NarratorService", () => {
 describe("NarratorService scenes", () => {
   const beats = ["hook", "work", "result"] as const;
   const ctx = { seed: "s1", narrator: "ghost", mood: "calm", beats: [...beats], workflow: false, testsPassed: 0, testsFailed: 0 } as const;
-  const fallback = fallbackSceneScript({ ...ctx, beats: [...beats] });
   const own = fallbackSceneScript({ ...ctx, beats: [...beats], seed: "own", narrator: "crypt-keeper" }).shots;
   const withScenes = (scenes: unknown): string => JSON.stringify({ ...JSON.parse(REPLY), scenes });
   it("asks for scenes only with animated shorts on, and keeps the narrator's valid shots", async () => {
@@ -195,7 +194,9 @@ describe("NarratorService scenes", () => {
   it("replaces one invalid shot by its fallback shot", async () => {
     const h = harness(() => done(withScenes([own[0], { ...own[1], camera: "zoom" }, own[2]])));
     const { script } = await h.service.narrate(job("s1", { animated: true }));
-    expect(script?.shots).toEqual([own[0], fallback.shots[1], own[2]]);
+    const merged = mergeShots([own[0] ?? null, null, own[2] ?? null], { ...ctx, beats: [...beats] }).shots;
+    expect(script?.shots).toEqual([own[0], merged[1], own[2]]);
+    expect(merged[1]?.set).not.toBe(own[0]?.set);
   });
   it("gives no script for the wrong shot count, missing scenes, animated off or the template", async () => {
     const wrong = harness(() => done(withScenes(own.slice(1))));

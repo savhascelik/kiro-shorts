@@ -65,6 +65,7 @@ function BeatSlot({ entry, props, breath }: { entry: StoryEntry; props: StoryInp
           title={entry.kind === "hook" ? storyboard.title : null}
           scene={scene}
           code={code}
+          language={storyboard.language}
         />
       )}
       <PersonaGlow glow={PERSONA_STYLES[storyboard.persona].glow} breath={breath} />

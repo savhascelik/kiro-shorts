@@ -13,6 +13,7 @@ import {
   STATS,
   isSceneScript,
   isSceneText,
+  shotIssues,
   validateShot,
   validateShots,
   type BeatKind,
@@ -64,7 +65,7 @@ describe("validateShot", () => {
       { ...SHOT, camera: { ...SHOT.camera, speed: 2 } },
       { ...SHOT, set: "beach" },
       { ...SHOT, camera: { ...SHOT.camera, move: "zoom" } },
-      { ...SHOT, cast: [{ ...cue, action: "dance" }] },
+      { ...SHOT, cast: [{ ...cue, action: "moonwalk" }] },
       { ...SHOT, camera: { ...SHOT.camera, from: 301 } },
       { ...SHOT, camera: { ...SHOT.camera, from: 1.5 } },
       { ...SHOT, camera: { ...SHOT.camera, durationInFrames: 0 } },
@@ -129,5 +130,74 @@ describe("validateShots and isSceneScript", () => {
     expect(isSceneScript({ v: 1, seed: "s1", shots: [SHOT, SHOT, SHOT, SHOT] }, BEATS)).toBe(true);
     expect(isSceneScript({ v: 1, seed: "s1", shots: [CODE_SHOT, SHOT, SHOT, SHOT] }, BEATS)).toBe(false);
     expect(isSceneScript({ v: 1, seed: "s1", shots: shots.slice(1) }, BEATS)).toBe(false);
+  });
+});
+describe("requireCode", () => {
+  const noCode = [SHOT, SHOT, SHOT, SHOT];
+  it("rejects a code beat's shot without a code window only when required", () => {
+    expect(validateShots(noCode, { beats: BEATS, isSafeText: safe, requireCode: true })).toEqual([SHOT, SHOT, null, SHOT]);
+    expect(validateShots(noCode, { beats: BEATS, isSafeText: safe })).toEqual(noCode);
+    expect(validateShots([SHOT, SHOT, CODE_SHOT, SHOT], { beats: BEATS, isSafeText: safe, requireCode: true })).toEqual([SHOT, SHOT, CODE_SHOT, SHOT]);
+  });
+  it("keeps isSceneScript lenient so v0.3 stored scripts still load", () => {
+    expect(isSceneScript({ v: 1, seed: "s1", shots: noCode }, BEATS)).toBe(true);
+  });
+});
+describe("shotIssues", () => {
+  const ctx = { beats: BEATS, isSafeText: safe };
+  const cue = SHOT.cast[0]!;
+  it("is empty for valid shots", () => {
+    expect(shotIssues([SHOT, SHOT, CODE_SHOT, SHOT], ctx)).toEqual([]);
+  });
+  it("names the path of each broken rule", () => {
+    const broken = { ...SHOT, props: [{ kind: "x", at: "left", from: 0, stat: null, label: null }] };
+    expect(shotIssues([SHOT, broken, CODE_SHOT, SHOT], ctx)).toEqual(['shots[1].props[0].kind: "x" is not in the vocabulary']);
+    const many = { ...SHOT, set: "beach", camera: { ...SHOT.camera, from: 400 }, cast: [{ ...cue, action: "moonwalk" }] };
+    expect(shotIssues([many, SHOT, CODE_SHOT, SHOT], ctx)).toEqual([
+      'shots[0].set: "beach" is not in the vocabulary',
+      "shots[0].camera.from: must be an integer from 0 to 300",
+      'shots[0].cast[0].action: "moonwalk" is not in the vocabulary',
+    ]);
+  });
+  it("echoes only short vocabulary-like words", () => {
+    const issues = shotIssues([{ ...SHOT, set: "Visit my site at evil dot com" }, SHOT, CODE_SHOT, SHOT], ctx);
+    expect(issues).toEqual(["shots[0].set: an invalid value is not in the vocabulary"]);
+    const label = shotIssues([withProp({ kind: "scroll", at: "left", from: 0, stat: null, label: "src/index" }), SHOT, CODE_SHOT, SHOT], ctx);
+    expect(label).toHaveLength(1);
+    expect(label[0]).toMatch(/^shots\[0\]\.props\[0\]\.label: must be null/);
+    expect(label[0]).not.toContain("src/index");
+  });
+  it("reports stat, key, uniqueness and code window rules", () => {
+    const issues = shotIssues(
+      [
+        withProp({ kind: "tombstone", at: "left", from: 0, stat: null, label: null }),
+        { ...SHOT, cast: [cue, { ...cue, at: "left" }] },
+        { ...SHOT, cast: [cue, { ...cue, who: "ghost", at: "left" }] },
+        CODE_SHOT,
+      ],
+      { ...ctx, requireCode: true },
+    );
+    expect(issues).toEqual([
+      'shots[0].props[0].stat: is required for "tombstone"',
+      "shots[1].cast: each who and each at may appear only once",
+      'shots[2].props: the shot of the "code" beat needs exactly one "code-window"',
+      'shots[3].props: "code-window" belongs only in the shot of the "code" beat',
+    ]);
+  });
+  it("reports objects with other keys", () => {
+    expect(shotIssues([{ ...SHOT, extra: 1 }, SHOT, CODE_SHOT, SHOT], ctx)).toEqual([
+      "shots[0]: must be an object with exactly the keys set, camera, cast, props, effects, headline",
+    ]);
+  });
+  it("reports a wrong count or a non-array", () => {
+    expect(shotIssues([SHOT], ctx)).toEqual(["shots: must have 4 shots, one per beat, not 1"]);
+    expect(shotIssues({ 0: SHOT }, ctx)).toEqual(["shots: must be an array of 4 shots, one per beat"]);
+    expect(shotIssues([], { beats: [], isSafeText: safe })).toEqual(["shots: the storyboard must have 1 to 6 beats"]);
+  });
+  it("keeps at most 12 issues of at most 160 characters", () => {
+    const bad = { set: 1, camera: 1, cast: [1, 2, 3], props: [1, 2, 3, 4], effects: [1, 2, 3], headline: 1 };
+    const issues = shotIssues([bad, bad, bad, bad], ctx);
+    expect(issues).toHaveLength(12);
+    for (const issue of issues) expect(issue.length).toBeLessThanOrEqual(160);
   });
 });

@@ -10,7 +10,7 @@ import {
   ChatRequests,
   type ChatOutcome,
 } from "../src/host/chat/chat-requests";
-import { fallbackSceneScript } from "@kiro-shorts/scene-script";
+import { fallbackSceneScript, mergeShots } from "@kiro-shorts/scene-script";
 import { ensureEpisodesDir } from "../src/recorder/episode-store";
 import { isStoryboard } from "../src/shared/storyboard";
 import { AI_REPLY } from "./fixtures/story-diff";
@@ -140,8 +140,8 @@ describe("ChatRequests", () => {
     const outcome = results[0]?.outcome;
     if (outcome?.ok !== true) throw new Error("not adopted");
     const board = outcome.storyboard;
-    const fallback = fallbackSceneScript({ seed: "s1", narrator: board.persona, mood: board.mood, beats: [...BEATS], ...FACTS });
-    expect(outcome.script).toEqual({ v: 1, seed: "s1", shots: [SHOTS[0], fallback.shots[1], SHOTS[2]] });
+    const merged = mergeShots([SHOTS[0] ?? null, null, SHOTS[2] ?? null], { seed: "s1", narrator: board.persona, mood: board.mood, beats: [...BEATS], ...FACTS });
+    expect(outcome.script).toEqual({ v: 1, seed: "s1", shots: [SHOTS[0], merged.shots[1], SHOTS[2]] });
   });
   it("starts one timer while requests are pending and refuses a malformed token", () => {
     const chat = requests();

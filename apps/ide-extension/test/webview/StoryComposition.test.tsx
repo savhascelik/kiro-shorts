@@ -6,6 +6,7 @@ import type { Scene } from "@kiro-shorts/core-parser";
 import { REEL_FPS, REEL_HEIGHT, REEL_WIDTH, Thumbnail, type PreparedCodeScene } from "@kiro-shorts/reel-player";
 import type { SceneScript } from "@kiro-shorts/scene-script";
 import type { StoryCard } from "../../src/shared/story";
+import type { Storyboard } from "../../src/shared/storyboard";
 import { StoryComposition } from "../../src/webview/reel/StoryComposition";
 import { storyFacts } from "../../src/webview/reel/story-facts";
 import { buildStoryTimeline } from "../../src/webview/reel/story-timeline";
@@ -35,13 +36,14 @@ interface RenderOptions {
   scene?: Scene | null;
   card?: StoryCard;
   script?: SceneScript;
+  storyboard?: Storyboard;
 }
 function renderAt(frame: number, options: RenderOptions = {}): void {
   const scene = options.scene === undefined ? SCENE : options.scene;
   const timeline = scene === null ? buildStoryTimeline(STORYBOARD, false) : TIMELINE;
   const inputProps = {
     timeline,
-    storyboard: STORYBOARD,
+    storyboard: options.storyboard ?? STORYBOARD,
     card: options.card ?? CARD,
     script: options.script ?? SCRIPT,
     scene,
@@ -93,6 +95,15 @@ describe("StoryComposition", () => {
     expect(statValues()).toContain("5");
     expect(container.textContent).toContain("steps");
     expect(container.querySelector('[data-testid="shot-title"]')).toBeNull();
+  });
+  it("names the story numbers in the short's language", () => {
+    const units = () => [...container.querySelectorAll('[data-testid="stat-unit"]')].map((el) => el.textContent);
+    renderAt((entry("work")?.from ?? 0) + 60);
+    expect(units()).toEqual(["files", "steps"]);
+    renderAt((entry("work")?.from ?? 0) + 60, { storyboard: { ...STORYBOARD, language: "tr" } });
+    expect(units()).toEqual(["dosya", "adım"]);
+    renderAt((entry("work")?.from ?? 0) + 60, { storyboard: { ...STORYBOARD, language: "es" } });
+    expect(units()).toEqual(["archivos", "pasos"]);
   });
   it("shows the code scene in the code window without the scene narration", () => {
     renderAt((entry("code")?.from ?? 0) + 60);

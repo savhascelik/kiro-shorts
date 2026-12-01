@@ -20,4 +20,7 @@ describe("sceneVocabularyLines", () => {
   it("states the frame limit", () => {
     expect(text).toContain(`0 to ${MAX_CUE_FRAME}`);
   });
+  it("says flash and iris are transitions placed at frame 0", () => {
+    expect(text).toContain('"flash", "iris" are transitions into the shot: place them at "from" 0.');
+  });
 });

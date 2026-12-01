@@ -20,6 +20,7 @@ import {
   SET_IDS,
   STAT_PROPS,
   STATS,
+  TRANSITION_EFFECTS,
 } from "./vocabulary";
 const list = (values: readonly string[]): string => values.map((value) => `"${value}"`).join(", ");
 /** One line per vocabulary list and limit of the scene language. */
@@ -35,6 +36,7 @@ export function sceneVocabularyLines(): string[] {
     `- props: 0 to ${MAX_PROPS} of { "kind", "at", "from", "stat", "label" }; kind: ${list(PROP_KINDS)}.`,
     `- stat: ${list(STATS)}; required for ${list(STAT_PROPS)}, null for every other prop.`,
     `- effects: 0 to ${MAX_EFFECTS} of { "kind", "from", "durationInFrames" }; kind: ${list(EFFECT_KINDS)}.`,
+    `- ${list(TRANSITION_EFFECTS)} are transitions into the shot: place them at "from" 0.`,
     `- from: an integer frame from 0 to ${MAX_CUE_FRAME} after the beat starts (30 frames per second); durationInFrames: an integer from 1 to ${MAX_CUE_DURATION}.`,
     `- label: null or 1 to ${MAX_LABEL_CHARS} characters; headline: null or 1 to ${MAX_HEADLINE_CHARS} characters. Only letters, digits, spaces and . , ! ? ' - in both.`,
   ];
