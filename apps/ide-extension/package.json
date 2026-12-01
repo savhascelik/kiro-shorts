@@ -135,6 +135,12 @@
           "description": "Language of the narration.",
           "scope": "application"
         },
+        "kiroShorts.shorts.animated": {
+          "type": "boolean",
+          "default": false,
+          "description": "Let the narrator direct animated scenes (longer AI replies, still one call per story).",
+          "scope": "application"
+        },
         "kiroShorts.audio.voice": {
           "type": "boolean",
           "default": true,
@@ -165,6 +171,7 @@
   "dependencies": {
     "@kiro-shorts/core-parser": "workspace:*",
     "@kiro-shorts/reel-player": "workspace:*",
+    "@kiro-shorts/scene-script": "workspace:*",
     "@vscode/codicons": "0.0.45",
     "react": "19.3.1",
     "react-dom": "19.3.1"

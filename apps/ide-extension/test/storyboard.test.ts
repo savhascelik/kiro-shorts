@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PERSONAS } from "@kiro-shorts/core-parser";
 import { PERSONA_IDS, isShort, isStoryboard, type Storyboard } from "../src/shared/storyboard";
 import { codeScene, FILES } from "./fixtures/narrator-story";
+import { scriptFor } from "./webview/story-fixtures";
 const BOARD: Storyboard = {
   v: 1,
   storyId: "1796112360117-sess_orchestrator",
@@ -52,13 +53,17 @@ describe("storyboard guards", () => {
     ];
     expect(bad.filter((value) => isStoryboard(value))).toEqual([]);
   });
-  it("accepts a short with a code scene and its file, or neither", () => {
+  it("accepts a short with a code scene and its file, or neither, and a script for its beats", () => {
     const scene = codeScene("src/a.ts", ["a"], ["b"]);
-    expect(isShort({ storyboard: BOARD, scene, file: FILES[0] })).toBe(true);
-    expect(isShort({ storyboard: BOARD, scene: null, file: null })).toBe(true);
-    expect(isShort({ storyboard: BOARD, scene: { ...scene, kind: "problem" }, file: null })).toBe(false);
-    expect(isShort({ storyboard: { ...BOARD, v: 0 }, scene: null, file: null })).toBe(false);
-    expect(isShort({ storyboard: BOARD, scene: null, file: { path: "x" } })).toBe(false);
-    expect(isShort({ storyboard: BOARD, scene: null })).toBe(false);
+    const script = scriptFor(BOARD);
+    expect(isShort({ storyboard: BOARD, scene, file: FILES[0], script })).toBe(true);
+    expect(isShort({ storyboard: BOARD, scene: null, file: null, script })).toBe(true);
+    expect(isShort({ storyboard: BOARD, scene: { ...scene, kind: "problem" }, file: null, script })).toBe(false);
+    expect(isShort({ storyboard: { ...BOARD, v: 0 }, scene: null, file: null, script })).toBe(false);
+    expect(isShort({ storyboard: BOARD, scene: null, file: { path: "x" }, script })).toBe(false);
+    expect(isShort({ storyboard: BOARD, scene: null, script })).toBe(false);
+    expect(isShort({ storyboard: BOARD, scene: null, file: null })).toBe(false);
+    expect(isShort({ storyboard: BOARD, scene: null, file: null, script: null })).toBe(false);
+    expect(isShort({ storyboard: BOARD, scene: null, file: null, script: { ...script, shots: script.shots.slice(1) } })).toBe(false);
   });
 });

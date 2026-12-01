@@ -1,7 +1,20 @@
 // Synthetic story short data shared by the webview story tests.
 import type { Scene } from "@kiro-shorts/core-parser";
+import { fallbackSceneScript, type SceneScript } from "@kiro-shorts/scene-script";
 import type { StoryCard } from "../../src/shared/story";
 import type { Storyboard } from "../../src/shared/storyboard";
+/** The deterministic scene script of `board` (a workflow run with passed tests, like CARD). */
+export function scriptFor(board: Storyboard, card: Pick<StoryCard, "kind" | "testRuns"> = CARD): SceneScript {
+  return fallbackSceneScript({
+    seed: board.storyId,
+    narrator: board.persona,
+    mood: board.mood,
+    beats: board.beats.map((beat) => beat.kind),
+    workflow: card.kind === "workflow-run",
+    testsPassed: card.testRuns.passed,
+    testsFailed: card.testRuns.failed,
+  });
+}
 export const STORYBOARD: Storyboard = {
   v: 1,
   storyId: "100-s1",

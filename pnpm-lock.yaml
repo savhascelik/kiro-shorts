@@ -34,6 +34,9 @@ importers:
       '@kiro-shorts/reel-player':
         specifier: workspace:*
         version: link:../../packages/reel-player
+      '@kiro-shorts/scene-script':
+        specifier: workspace:*
+        version: link:../../packages/scene-script
       '@vscode/codicons':
         specifier: 0.0.45
         version: 0.0.45
@@ -161,6 +164,15 @@ importers:
       vite:
         specifier: 8.4.0
         version: 8.4.0(@types/node@20.19.43)
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@20.19.43)(jsdom@29.1.1)(vite@8.4.0(@types/node@20.19.43))
+
+  packages/scene-script:
+    devDependencies:
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
       vitest:
         specifier: 4.1.12
         version: 4.1.12(@types/node@20.19.43)(jsdom@29.1.1)(vite@8.4.0(@types/node@20.19.43))

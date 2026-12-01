@@ -9,10 +9,18 @@ import type { StoryFeed } from "../src/host/reels-controller";
 import type { ChannelEntry } from "../src/shared/channel";
 import type { HostMessage, WebviewMessage } from "../src/shared/messages";
 import { DEFAULT_SETTINGS } from "../src/shared/settings";
-import { CARD, STORYBOARD } from "./webview/story-fixtures";
+import { CARD, STORYBOARD, scriptFor } from "./webview/story-fixtures";
 import { READY_STATE } from "./webview/feed-fixtures";
 import { EventEmitter, Uri, builtinCommands, executedCommands, resetStub, webviewPanels } from "./vscode-stub";
-const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, hasScene: true, folder: "work", here: true, watched: false };
+const ENTRY: ChannelEntry = {
+  card: CARD,
+  storyboard: STORYBOARD,
+  script: scriptFor(STORYBOARD),
+  hasScene: true,
+  folder: "work",
+  here: true,
+  watched: false,
+};
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
 let posts: HostMessage[];
 let calls: string[];

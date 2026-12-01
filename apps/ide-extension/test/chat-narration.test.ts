@@ -68,7 +68,7 @@ beforeEach(() => {
     remove: (path) => rmSync(path, { force: true }),
     ensureDir: (root) => void mkdirSync(join(ensureEpisodesDir(root), "narrations"), { recursive: true }),
   });
-  chat = new ChatNarration({ shorts: shortsOf(() => [known]), language: () => "en", requests });
+  chat = new ChatNarration({ shorts: shortsOf(() => [known]), settings: () => DEFAULT_SETTINGS, requests });
 });
 afterEach(() => {
   chat.dispose();
@@ -95,6 +95,7 @@ describe("ChatNarration", () => {
     const record = records.get(known.story.id);
     expect(record?.storyboard).toMatchObject({ source: "ai", model: "kiro-chat", memberIds: known.memberIds });
     expect(record?.card.narrator).toBe("ai");
+    expect(record?.script).toBeNull();
     const short = posts.find((message) => message.type === "short");
     expect(short).toMatchObject({ storyId: known.story.id, short: { storyboard: { source: "ai", model: "kiro-chat" } } });
   });

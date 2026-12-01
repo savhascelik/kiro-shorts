@@ -27,6 +27,8 @@ export interface Settings {
   voice: boolean;
   music: boolean;
   effects: boolean;
+  /** The narrator also directs the scenes of an AI short (a longer reply, still one call per story). */
+  animated: boolean;
 }
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   shorts: "auto",
@@ -35,8 +37,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   voice: true,
   music: true,
   effects: true,
+  animated: false,
 });
-const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects"];
+const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects", "animated"];
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,7 +59,8 @@ export function isSettings(value: unknown): value is Settings {
     isOneOf(NARRATION_LANGUAGES, value.language) &&
     typeof value.voice === "boolean" &&
     typeof value.music === "boolean" &&
-    typeof value.effects === "boolean"
+    typeof value.effects === "boolean" &&
+    typeof value.animated === "boolean"
   );
 }
 /** Settings from raw stored values; each invalid or missing field takes its default. */
@@ -69,5 +73,6 @@ export function normalizeSettings(raw: Record<string, unknown>): Settings {
     voice: flag(raw.voice, DEFAULT_SETTINGS.voice),
     music: flag(raw.music, DEFAULT_SETTINGS.music),
     effects: flag(raw.effects, DEFAULT_SETTINGS.effects),
+    animated: flag(raw.animated, DEFAULT_SETTINGS.animated),
   };
 }

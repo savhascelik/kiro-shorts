@@ -1,3 +1,4 @@
+import { fallbackSceneScript, isSceneScript } from "@kiro-shorts/scene-script";
 import { describe, expect, it } from "vitest";
 import type { CliResult, CliRunner } from "../src/host/narrator/cli-run";
 import type { CliStatus } from "../src/host/narrator/cli-status";
@@ -66,7 +67,7 @@ function job(storyId: string, settings: Partial<Settings> = {}): NarrateJob {
 describe("NarratorService", () => {
   it("writes an AI short through one headless run in a fresh temp dir", async () => {
     const h = harness(() => done("```json\n" + REPLY + "\n```"));
-    const board = await h.service.narrate(job("s1"));
+    const { storyboard: board } = await h.service.narrate(job("s1"));
     expect(isStoryboard(board)).toBe(true);
     expect(board).toMatchObject({ source: "ai", model: "auto", storyId: "s1", fallbackReason: null, persona: "ghost" });
     expect(h.calls).toHaveLength(1);
@@ -76,7 +77,7 @@ describe("NarratorService", () => {
   });
   it("passes --model only for an explicit model id", async () => {
     const h = harness(() => done(REPLY));
-    const board = await h.service.narrate(job("s1", { model: "claude-sonnet-4.5" }));
+    const { storyboard: board } = await h.service.narrate(job("s1", { model: "claude-sonnet-4.5" }));
     expect(board.model).toBe("claude-sonnet-4.5");
     expect(h.calls[0]?.args).toEqual(["chat", "--no-interactive", "--trust-tools=", "--model", "claude-sonnet-4.5"]);
     expect(narratorArgs("auto")).toEqual(["chat", "--no-interactive", "--trust-tools="]);
@@ -84,16 +85,16 @@ describe("NarratorService", () => {
   });
   it("uses the template without detection for the template model", async () => {
     const h = harness(() => done(REPLY));
-    const board = await h.service.narrate(job("s1", { model: "template" }));
+    const { storyboard: board } = await h.service.narrate(job("s1", { model: "template" }));
     expect(board).toMatchObject({ source: "template", fallbackReason: "no-ai" });
     expect(h.detected()).toBe(0);
     expect(h.calls).toEqual([]);
   });
   it("falls back to the template when the CLI is missing or signed out, without a run", async () => {
     const missing = harness(() => done(REPLY), { cli: "missing", version: null, path: null });
-    expect((await missing.service.narrate(job("s1"))).fallbackReason).toBe("cli-missing");
+    expect((await missing.service.narrate(job("s1"))).storyboard.fallbackReason).toBe("cli-missing");
     const signedOut = harness(() => done(REPLY), { ...READY, cli: "signed-out" });
-    expect((await signedOut.service.narrate(job("s1"))).fallbackReason).toBe("signed-out");
+    expect((await signedOut.service.narrate(job("s1"))).storyboard.fallbackReason).toBe("signed-out");
     expect([...missing.calls, ...signedOut.calls]).toEqual([]);
   });
   it("falls back with the right reason and never retries", async () => {
@@ -106,7 +107,7 @@ describe("NarratorService", () => {
     ];
     for (const [result, reason] of cases) {
       const h = harness(() => result);
-      const board = await h.service.narrate(job("s1"));
+      const { storyboard: board } = await h.service.narrate(job("s1"));
       expect(board).toMatchObject({ source: "template", model: null, fallbackReason: reason });
       expect(isStoryboard(board)).toBe(true);
       expect(h.calls).toHaveLength(1);
@@ -115,11 +116,11 @@ describe("NarratorService", () => {
   });
   it("gives the template with failed when detection throws, and removes the dir when the runner throws", async () => {
     const broken = harness(() => done(REPLY), READY, { detect: async () => Promise.reject(new Error("x")) });
-    expect((await broken.service.narrate(job("s1"))).fallbackReason).toBe("failed");
+    expect((await broken.service.narrate(job("s1"))).storyboard.fallbackReason).toBe("failed");
     const throwing = harness(() => {
       throw new Error("spawn");
     });
-    expect((await throwing.service.narrate(job("s1"))).fallbackReason).toBe("failed");
+    expect((await throwing.service.narrate(job("s1"))).storyboard.fallbackReason).toBe("failed");
     expect(throwing.removed).toEqual(["tmp-1"]);
   });
   it("runs one job at a time and shares a job for the same story and members", async () => {
@@ -144,7 +145,7 @@ describe("NarratorService", () => {
       return { stdout: REPLY, failed: false, timedOut: false, missing: false };
     };
     const h = harness(() => done(REPLY), READY, { lm });
-    const board = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
+    const { storyboard: board } = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
     expect(isStoryboard(board)).toBe(true);
     expect(board).toMatchObject({ source: "ai", model: "lm:copilot-gpt-4o", fallbackReason: null, persona: "ghost" });
     expect(asked).toHaveLength(1);
@@ -165,7 +166,7 @@ describe("NarratorService", () => {
     ];
     for (const [extra, reason] of cases) {
       const h = harness(() => done(REPLY), READY, extra);
-      const board = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
+      const { storyboard: board } = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
       expect(board).toMatchObject({ source: "template", model: null, fallbackReason: reason });
       expect(isStoryboard(board)).toBe(true);
       expect(h.calls).toEqual([]);
@@ -175,5 +176,48 @@ describe("NarratorService", () => {
     const h = harness(() => done(REPLY), READY, { timeoutMs: 50 });
     await h.service.narrate(job("s1"));
     expect(h.calls[0]?.timeoutMs).toBe(50);
+  });
+});
+describe("NarratorService scenes", () => {
+  const beats = ["hook", "work", "result"] as const;
+  const ctx = { seed: "s1", narrator: "ghost", mood: "calm", beats: [...beats], workflow: false, testsPassed: 0, testsFailed: 0 } as const;
+  const fallback = fallbackSceneScript({ ...ctx, beats: [...beats] });
+  const own = fallbackSceneScript({ ...ctx, beats: [...beats], seed: "own", narrator: "crypt-keeper" }).shots;
+  const withScenes = (scenes: unknown): string => JSON.stringify({ ...JSON.parse(REPLY), scenes });
+  it("asks for scenes only with animated shorts on, and keeps the narrator's valid shots", async () => {
+    const h = harness(() => done(withScenes(own)));
+    const result = await h.service.narrate(job("s1", { animated: true }));
+    expect(h.calls[0]?.stdin).toContain("\nScenes:\n");
+    expect(result.storyboard.source).toBe("ai");
+    expect(result.script).toEqual({ v: 1, seed: "s1", shots: own });
+    expect(isSceneScript(result.script, [...beats])).toBe(true);
+  });
+  it("replaces one invalid shot by its fallback shot", async () => {
+    const h = harness(() => done(withScenes([own[0], { ...own[1], camera: "zoom" }, own[2]])));
+    const { script } = await h.service.narrate(job("s1", { animated: true }));
+    expect(script?.shots).toEqual([own[0], fallback.shots[1], own[2]]);
+  });
+  it("gives no script for the wrong shot count, missing scenes, animated off or the template", async () => {
+    const wrong = harness(() => done(withScenes(own.slice(1))));
+    expect((await wrong.service.narrate(job("s1", { animated: true }))).script).toBeNull();
+    const missing = harness(() => done(REPLY));
+    expect((await missing.service.narrate(job("s1", { animated: true }))).script).toBeNull();
+    const off = harness(() => done(withScenes(own)));
+    const plain = await off.service.narrate(job("s1"));
+    expect([plain.storyboard.source, plain.script]).toEqual(["ai", null]);
+    expect(off.calls[0]?.stdin).not.toContain("Scenes:");
+    const template = harness(() => done(withScenes(own)));
+    expect((await template.service.narrate(job("s1", { model: "template", animated: true }))).script).toBeNull();
+  });
+  it("asks an IDE model for scenes too", async () => {
+    let prompt = "";
+    const lm = async (_id: string, text: string): Promise<LmResult> => {
+      prompt = text;
+      return { stdout: withScenes(own), failed: false, timedOut: false, missing: false };
+    };
+    const h = harness(() => done(REPLY), READY, { lm });
+    const { script } = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o", animated: true }));
+    expect(prompt).toContain("\nScenes:\n");
+    expect(script?.shots).toEqual(own);
   });
 });

@@ -10,8 +10,9 @@ import {
 import { DEFAULT_SETTINGS } from "../src/shared/settings";
 import type { Short } from "../src/shared/storyboard";
 import { MAX_LM_MODELS, MAX_NARRATOR_MODELS, isNarratorStatus, isViewState, type ViewState } from "../src/shared/view-state";
-import { CARD, SCENE, STORYBOARD } from "./webview/story-fixtures";
+import { CARD, SCENE, STORYBOARD, scriptFor } from "./webview/story-fixtures";
 const NO_LM = { state: "unchecked" as const, models: [] };
+const SCRIPT = scriptFor(STORYBOARD);
 const STATE: ViewState = {
   recording: "off",
   paths: {
@@ -29,8 +30,8 @@ const STATE: ViewState = {
   narrator: { cli: "unchecked", version: null, models: [], lm: NO_LM },
   setupError: null,
 };
-const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null };
-const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, hasScene: true, folder: "work", here: true, watched: false };
+const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null, script: SCRIPT };
+const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false };
 describe("isWebviewMessage", () => {
   it("accepts every v0.2 view message", () => {
     const valid: WebviewMessage[] = [
@@ -102,7 +103,7 @@ describe("isHostMessage", () => {
       { type: "stories", stories: [] },
       { type: "stories", stories: [CARD, { ...CARD, id: "200-s2", short: "none", narrator: null }] },
       { type: "short", storyId: "100-s1", short: SHORT, writing: false },
-      { type: "short", storyId: "100-s1", short: { storyboard: STORYBOARD, scene: null, file: null }, writing: true },
+      { type: "short", storyId: "100-s1", short: { storyboard: STORYBOARD, scene: null, file: null, script: SCRIPT }, writing: true },
       { type: "short", storyId: "100-s1", short: null, writing: false },
       { type: "showSettings" },
       { type: "channel", entries: [] },
@@ -126,6 +127,10 @@ describe("isHostMessage", () => {
       { type: "short", storyId: "", short: null, writing: false },
       { type: "short", storyId: "100-s1", short: { ...SHORT, scene: { kind: "title" } }, writing: false },
       { type: "short", storyId: "100-s1", short: { ...SHORT, storyboard: { ...STORYBOARD, beats: [] } }, writing: false },
+      { type: "short", storyId: "100-s1", short: { storyboard: STORYBOARD, scene: null, file: null }, writing: false },
+      { type: "short", storyId: "100-s1", short: { ...SHORT, script: { ...SCRIPT, shots: SCRIPT.shots.slice(1) } }, writing: false },
+      { type: "short", storyId: "100-s1", short: { ...SHORT, script: { ...SCRIPT, shots: [{ ...SCRIPT.shots[0], set: "beach" }, ...SCRIPT.shots.slice(1)] } }, writing: false },
+      { type: "channel", entries: [{ ...ENTRY, script: null }] },
       { type: "channel", entries: Array.from({ length: MAX_CHANNEL_ENTRIES + 1 }, () => ENTRY) },
       { type: "channel", entries: [{ ...ENTRY, path: "C:\\work" }] },
       { type: "channel", entries: [{ ...ENTRY, card: { ...CARD, id: "other" } }] },

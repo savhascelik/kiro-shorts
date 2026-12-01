@@ -8,8 +8,8 @@ import { closeSync, existsSync, mkdirSync, openSync, readSync, rmSync } from "no
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { ensureEpisodesDir } from "../../recorder/episode-store";
-import type { NarrationLanguage } from "../../shared/settings";
-import type { Storyboard } from "../../shared/storyboard";
+import type { Settings } from "../../shared/settings";
+import type { NarrationResult } from "../narrator/scene-scripts";
 import type { NarratorJob } from "../short-view";
 import { ChatRequests, type ChatOutcome } from "./chat-requests";
 export const CHAT_RESTRICTED_TEXT = "Restricted Mode: Kiro Shorts does not prepare narrator prompts here.";
@@ -25,9 +25,10 @@ export function adoptedText(title: string): string {
 export interface ChatNarrationDeps {
   shorts: {
     chatJob(id: string): NarratorJob | undefined;
-    adopt(storyId: string, memberIds: readonly string[], board: Storyboard): Promise<boolean>;
+    adopt(storyId: string, memberIds: readonly string[], result: NarrationResult): Promise<boolean>;
   };
-  language(): NarrationLanguage;
+  /** The narration language and whether scenes are asked for (animated shorts). */
+  settings(): Pick<Settings, "language" | "animated">;
   requests: ChatRequests;
 }
 /** Reads at most `maxBytes + 1` bytes of `path`. */
@@ -79,8 +80,9 @@ export class ChatNarration implements vscode.Disposable {
       await vscode.window.showWarningMessage(CHAT_UNKNOWN_TEXT);
       return;
     }
-    const { root, digest, ctx } = job;
-    const request = this.deps.requests.create({ root, digest, ...ctx, language: this.deps.language() });
+    const { root, digest, ctx, facts } = job;
+    const { language, animated } = this.deps.settings();
+    const request = this.deps.requests.create({ root, digest, ...ctx, facts, language, animated });
     this.titles.set(id, job.title);
     await vscode.env.clipboard.writeText(request.prompt);
     await vscode.window.showInformationMessage(copiedText(request.relPath));
@@ -94,7 +96,7 @@ export class ChatNarration implements vscode.Disposable {
       await vscode.window.showWarningMessage(CHAT_INVALID_TEXT);
       return;
     }
-    const adopted = await this.deps.shorts.adopt(storyId, memberIds, outcome.storyboard);
+    const adopted = await this.deps.shorts.adopt(storyId, memberIds, { storyboard: outcome.storyboard, script: outcome.script });
     if (!adopted) {
       await vscode.window.showWarningMessage(CHAT_CHANGED_TEXT);
       return;

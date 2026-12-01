@@ -14,12 +14,13 @@ import type { KnownStory } from "../src/host/story/story-engine";
 import type { HostMessage } from "../src/shared/messages";
 import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
 import { isStoredShort, type StoredShort } from "../src/shared/stored-short";
-import type { Storyboard } from "../src/shared/storyboard";
+import { isShort, type Storyboard } from "../src/shared/storyboard";
+import { fallbackSceneScript, isSceneScript } from "@kiro-shorts/scene-script";
 import { AI_REPLY } from "./fixtures/story-diff";
 import { CHANGES, STATS, sessionStory } from "./fixtures/narrator-story";
 import { FOLDER, recordOf } from "./fixtures/stored-short";
 import { episode } from "./fixtures/story-episodes";
-import { CARD, SCENE, STORYBOARD } from "./webview/story-fixtures";
+import { CARD, SCENE, STORYBOARD, scriptFor } from "./webview/story-fixtures";
 const SETUP_AT = 50_000;
 const SAVED_AT = 70_000;
 function known(story: Story, worthy = true): KnownStory {
@@ -143,10 +144,21 @@ describe("Shorts.open", () => {
     const { shorts, posts } = setup([], { records: [recordOf(STORYBOARD, { scene: SCENE, file })] });
     await shorts.open(STORYBOARD.storyId);
     await shorts.open("unknown-story");
+    const script = scriptFor(STORYBOARD);
     expect(shortPosts(posts)).toEqual([
-      { type: "short", storyId: STORYBOARD.storyId, short: { storyboard: STORYBOARD, scene: SCENE, file }, writing: false },
+      { type: "short", storyId: STORYBOARD.storyId, short: { storyboard: STORYBOARD, scene: SCENE, file, script }, writing: false },
       { type: "short", storyId: "unknown-story", short: null, writing: false },
     ]);
+  });
+  it("plays a record's narrator script only with animated shorts on", async () => {
+    const own = { ...scriptFor(STORYBOARD), seed: "own" };
+    const records = [recordOf(STORYBOARD, { script: own })];
+    const on = setup([], { records, settings: { animated: true } });
+    await on.shorts.open(STORYBOARD.storyId);
+    expect(shortPosts(on.posts)[0]?.short?.script).toEqual(own);
+    const off = setup([], { records });
+    await off.shorts.open(STORYBOARD.storyId);
+    expect(shortPosts(off.posts)[0]?.short?.script).toEqual(scriptFor(STORYBOARD));
   });
   it("gives the code moment's scene a display path and its file", async () => {
     const { shorts, posts } = setup([STORY]);
@@ -193,6 +205,37 @@ describe("Shorts.make", () => {
     expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "ai", notice: null });
     expect(changed).toEqual([STORY.story.id, STORY.story.id]);
     expect(ready).toEqual([STORY.story.id]);
+  });
+  it("stores the narrator's scenes with animated shorts on and posts the fallback script when it is off", async () => {
+    const reply = JSON.parse(AI_REPLY) as Storyboard;
+    const facts = { workflow: false, testsPassed: 0, testsFailed: 0 };
+    const beats = reply.beats.map((beat) => beat.kind);
+    const own = fallbackSceneScript({ seed: "own", narrator: "crypt-keeper", mood: "eerie", beats, ...facts }).shots;
+    const stdout = JSON.stringify({ ...reply, scenes: own });
+    const on = setup([STORY], { stdout, settings: { animated: true } });
+    await on.shorts.make(STORY.story.id);
+    const stored = on.records.get(STORY.story.id);
+    expect(stored?.script).toEqual({ v: 1, seed: STORY.story.id, shots: own });
+    const posted = shortPosts(on.posts).at(-1)?.short;
+    expect(posted?.script).toEqual(stored?.script);
+    const off = setup([STORY], { records: stored === undefined ? [] : [stored] });
+    await off.shorts.open(STORY.story.id);
+    const plain = shortPosts(off.posts)[0]?.short;
+    expect(plain?.storyboard.source).toBe("ai");
+    expect(plain?.script).toEqual(fallbackSceneScript({ seed: STORY.story.id, narrator: "ghost", mood: "calm", beats, ...facts }));
+  });
+  it("posts a script for every beat of every short", async () => {
+    const { shorts, posts } = setup([STORY]);
+    await shorts.open(STORY.story.id);
+    await shorts.make(STORY.story.id);
+    const all = shortPosts(posts).map((post) => post.short);
+    expect(all.length).toBeGreaterThan(1);
+    for (const short of all) {
+      expect(short).not.toBeNull();
+      if (short === null) continue;
+      expect(isSceneScript(short.script, short.storyboard.beats.map((beat) => beat.kind))).toBe(true);
+      expect(isShort(short)).toBe(true);
+    }
   });
   it("keeps the template with a notice when the narrator reply is unusable", async () => {
     const { shorts } = setup([STORY], { stdout: "not json" });

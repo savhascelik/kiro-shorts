@@ -10,6 +10,7 @@ import {
   ChatRequests,
   type ChatOutcome,
 } from "../src/host/chat/chat-requests";
+import { fallbackSceneScript } from "@kiro-shorts/scene-script";
 import { ensureEpisodesDir } from "../src/recorder/episode-store";
 import { isStoryboard } from "../src/shared/storyboard";
 import { AI_REPLY } from "./fixtures/story-diff";
@@ -36,7 +37,18 @@ function requests(): ChatRequests {
   chat.onResult((storyId, memberIds, outcome) => void results.push({ storyId, memberIds, outcome }));
   return chat;
 }
-const input = { storyId: "s1", memberIds: ["m1", "m2"], hunkCount: 1, language: "en" as const, digest: sessionDigest() };
+const FACTS = { workflow: false, testsPassed: 0, testsFailed: 0 };
+const input = {
+  storyId: "s1",
+  memberIds: ["m1", "m2"],
+  hunkCount: 1,
+  language: "en" as const,
+  digest: sessionDigest(),
+  animated: false,
+  facts: FACTS,
+};
+const BEATS = ["hook", "work", "result"] as const;
+const SHOTS = fallbackSceneScript({ seed: "own", narrator: "ghost", mood: "calm", beats: [...BEATS], ...FACTS }).shots;
 const replyWith = (patch: (reply: Record<string, unknown>) => void): string => {
   const reply = JSON.parse(AI_REPLY) as Record<string, unknown>;
   patch(reply);
@@ -80,6 +92,8 @@ describe("ChatRequests", () => {
     if (result?.outcome.ok !== true) throw new Error("not adopted");
     expect(isStoryboard(result.outcome.storyboard)).toBe(true);
     expect(result.outcome.storyboard).toMatchObject({ source: "ai", model: "kiro-chat", storyId: "s1", memberIds: ["m1", "m2"] });
+    expect(result.outcome.script).toBeNull();
+    expect(request.prompt).not.toContain("Scenes:");
     expect(existsSync(file)).toBe(false);
     expect([chat.size, timers[0]?.disposed]).toEqual([0, true]);
     writeFileSync(file, AI_REPLY);
@@ -115,6 +129,19 @@ describe("ChatRequests", () => {
     chat.poll();
     expect(results).toEqual([]);
     expect([existsSync(late), existsSync(stray), chat.size, timers[0]?.disposed]).toEqual([true, true, 0, true]);
+  });
+  it("asks for scenes with animated shorts on and merges the reply's shots", () => {
+    const chat = requests();
+    const request = chat.create({ root: base, ...input, animated: true });
+    expect(request.prompt).toContain("\nScenes:\n");
+    const scenes = [SHOTS[0], { ...SHOTS[1], set: "beach" }, SHOTS[2]];
+    writeFileSync(join(base, request.relPath), replyWith((reply) => void (reply.scenes = scenes)));
+    chat.poll();
+    const outcome = results[0]?.outcome;
+    if (outcome?.ok !== true) throw new Error("not adopted");
+    const board = outcome.storyboard;
+    const fallback = fallbackSceneScript({ seed: "s1", narrator: board.persona, mood: board.mood, beats: [...BEATS], ...FACTS });
+    expect(outcome.script).toEqual({ v: 1, seed: "s1", shots: [SHOTS[0], fallback.shots[1], SHOTS[2]] });
   });
   it("starts one timer while requests are pending and refuses a malformed token", () => {
     const chat = requests();

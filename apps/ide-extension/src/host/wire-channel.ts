@@ -47,6 +47,7 @@ export function wireChannel({ panel, engine, shorts, store, watched, feed, setti
         snapshots: store.snapshots(),
         watched: watched.ids(),
         hereKeys: hereKeys(),
+        animated: settings.read().animated,
         max: MAX_CHANNEL_ENTRIES,
       }),
   });

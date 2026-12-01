@@ -8,7 +8,7 @@ import { formatDuration } from "../../src/webview/channel/ChannelCard";
 import { buildStoryTimeline } from "../../src/webview/reel/story-timeline";
 import { installDomStubs, installFrameDriver } from "./dom-stubs";
 import { READY_STATE, SHORT } from "./feed-fixtures";
-import { CARD, STORYBOARD } from "./story-fixtures";
+import { CARD, STORYBOARD, scriptFor } from "./story-fixtures";
 vi.mock("../../src/webview/reel/use-story-code", () => ({ useStoryCode: () => null }));
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -17,10 +17,11 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const posted: unknown[] = [];
 vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: (message: unknown) => posted.push(message) }));
 const ENTRIES: ChannelEntry[] = [
-  { card: CARD, storyboard: STORYBOARD, hasScene: true, folder: "work", here: true, watched: false },
+  { card: CARD, storyboard: STORYBOARD, script: scriptFor(STORYBOARD), hasScene: true, folder: "work", here: true, watched: false },
   {
     card: { ...CARD, id: "300-s3", title: "Setup screen in one page", endedAt: 800, narrator: "ai" },
     storyboard: { ...STORYBOARD, storyId: "300-s3", source: "ai", model: "auto", fallbackReason: null, language: "tr" },
+    script: scriptFor({ ...STORYBOARD, storyId: "300-s3" }),
     hasScene: false,
     folder: "work",
     here: true,
@@ -29,6 +30,7 @@ const ENTRIES: ChannelEntry[] = [
   {
     card: { ...CARD, id: "900-s9", title: "A short from another window", endedAt: 700 },
     storyboard: { ...STORYBOARD, storyId: "900-s9" },
+    script: scriptFor({ ...STORYBOARD, storyId: "900-s9" }),
     hasScene: false,
     folder: "other-repo",
     here: false,

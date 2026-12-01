@@ -12,6 +12,7 @@ export const SETTING_KEYS: Readonly<Record<keyof Settings, string>> = Object.fre
   voice: "audio.voice",
   music: "audio.music",
   effects: "audio.effects",
+  animated: "shorts.animated",
 });
 const FIELDS = Object.keys(SETTING_KEYS) as (keyof Settings)[];
 /** The current settings; invalid or missing values take their defaults. */

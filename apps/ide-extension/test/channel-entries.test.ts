@@ -3,12 +3,13 @@ import { buildChannelEntries, type LiveEntry } from "../src/host/channel/channel
 import type { StoryCard } from "../src/shared/story";
 import type { Storyboard } from "../src/shared/storyboard";
 import { FOLDER, OTHER_FOLDER, recordOf } from "./fixtures/stored-short";
-import { CARD, STORYBOARD } from "./webview/story-fixtures";
+import { CARD, STORYBOARD, scriptFor } from "./webview/story-fixtures";
 const boardOf = (id: string): Storyboard => ({ ...STORYBOARD, storyId: id, memberIds: [id] });
 const cardOf = (id: string, endedAt: number): StoryCard => ({ ...CARD, id, endedAt });
 const live = (id: string, endedAt: number): LiveEntry => ({
   card: cardOf(id, endedAt),
   storyboard: boardOf(id),
+  script: scriptFor(boardOf(id)),
   hasScene: true,
   folder: FOLDER,
 });
@@ -23,6 +24,7 @@ describe("buildChannelEntries", () => {
       ],
       watched: new Set(["b", "c"]),
       hereKeys: new Set([FOLDER.key]),
+      animated: false,
       max: 100,
     });
     expect(entries.map((entry) => [entry.card.id, entry.card.endedAt, entry.folder, entry.here, entry.watched, entry.hasScene])).toEqual([
@@ -38,11 +40,21 @@ describe("buildChannelEntries", () => {
       snapshots: [recordOf(boardOf("stored"), { card: cardOf("stored", 500) }), recordOf(boardOf("old"), { card: cardOf("old", 1) })],
       watched: new Set(),
       hereKeys: new Set(),
+      animated: false,
       max: 2,
     });
     expect(entries.map((entry) => [entry.card.id, entry.here])).toEqual([
       ["live", false],
       ["stored", false],
     ]);
+  });
+  it("plays a record's narrator script only while animated shorts are on", () => {
+    const board = boardOf("s");
+    const own = { ...scriptFor(board), seed: "own" };
+    const input = { live: [], snapshots: [recordOf(board, { script: own })], watched: new Set<string>(), hereKeys: new Set<string>(), max: 10 };
+    expect(buildChannelEntries({ ...input, animated: true })[0]?.script).toEqual(own);
+    expect(buildChannelEntries({ ...input, animated: false })[0]?.script).toEqual(scriptFor(board));
+    const plain = buildChannelEntries({ ...input, snapshots: [recordOf(board)], animated: true });
+    expect(plain[0]?.script).toEqual(scriptFor(board));
   });
 });

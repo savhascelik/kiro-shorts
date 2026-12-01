@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from "../../src/shared/settings";
 import type { StoryCard } from "../../src/shared/story";
 import type { Short } from "../../src/shared/storyboard";
 import type { ViewState } from "../../src/shared/view-state";
-import { CARD, SCENE, STORYBOARD } from "./story-fixtures";
+import { CARD, SCENE, STORYBOARD, scriptFor } from "./story-fixtures";
 export const STATE: ViewState = {
   recording: "off",
   paths: {
@@ -27,4 +27,4 @@ export const CARDS: StoryCard[] = [
   { ...CARD, id: "300-s3", title: "Setup screen in one page", endedAt: 800, short: "none", narrator: null },
   { ...CARD, id: "500-s5", title: "History drawer", endedAt: 700, short: "ready", narrator: "ai", steps: 0, turns: 1 },
 ];
-export const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null };
+export const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null, script: scriptFor(STORYBOARD) };

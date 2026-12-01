@@ -1,7 +1,10 @@
 // Reads the narrator's reply: the JSON value in Kiro CLI output, then a
 // strict check of the storyboard it holds. Anything unexpected is rejected
 // (fail closed), so only short, speakable, secret-free lines reach the voice.
+// The scenes of an animated reply are checked shot by shot instead: a bad
+// shot is dropped, never the storyboard.
 import { redactSecrets, type Persona } from "@kiro-shorts/core-parser";
+import { validateShots, type Shot } from "@kiro-shorts/scene-script";
 import type { NarrationLanguage } from "../../shared/settings";
 import {
   BEAT_KINDS,
@@ -19,8 +22,9 @@ const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const FENCED_JSON = /```json[^\S\n]*\n([\s\S]*?)```/g;
 /** Characters and words a spoken line must not contain. */
 export const UNSPEAKABLE = /https?:|`|[{}<>\\/]|\[REDACTED\]|=>/;
-/** Keys of the object the narrator replies with. */
+/** Keys of the object the narrator replies with; an animated reply also has SCENES_KEY. */
 export const REPLY_KEYS = ["title", "language", "persona", "mood", "beats", "codeMoment"];
+export const SCENES_KEY = "scenes";
 function parse(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -51,7 +55,12 @@ export interface ReplyContext {
   /** Number of code scenes the story has; codeMoment must index one. */
   hunkCount: number;
 }
-export type ReplyCheck = { ok: true; storyboard: Storyboard } | { ok: false };
+/**
+ * A usable reply: the storyboard and its checked shots, one per beat (null
+ * for an invalid shot), or `shots: null` when the reply has no scenes or
+ * not exactly one per beat.
+ */
+export type ReplyCheck = { ok: true; storyboard: Storyboard; shots: (Shot | null)[] | null } | { ok: false };
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -94,30 +103,40 @@ function codeMomentOf(value: unknown, hasCodeBeat: boolean, hunkCount: number): 
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= hunkCount) return undefined;
   return value;
 }
-/** The storyboard in a parsed narrator reply, or `{ ok: false }` on any deviation. */
-export function validateAiStoryboard(value: unknown, ctx: ReplyContext): ReplyCheck {
-  if (!isObject(value) || !hasKeys(value, REPLY_KEYS)) return { ok: false };
-  if (!isTitle(value.title) || value.language !== ctx.language) return { ok: false };
-  if (!isOneOf<Persona>(PERSONA_IDS, value.persona) || !isOneOf<Mood>(MOODS, value.mood)) return { ok: false };
+/**
+ * The storyboard and scene shots in a parsed narrator reply, or `{ ok: false }`
+ * on any deviation of the storyboard. Shot labels and headlines must also
+ * come out of secret redaction unchanged.
+ */
+export function validateAiReply(value: unknown, ctx: ReplyContext): ReplyCheck {
+  if (!isObject(value)) return { ok: false };
+  const scenes = Object.prototype.hasOwnProperty.call(value, SCENES_KEY);
+  if (!hasKeys(value, scenes ? [...REPLY_KEYS, SCENES_KEY] : REPLY_KEYS)) return { ok: false };
+  const storyboard = storyboardOf(value, ctx);
+  if (storyboard === null) return { ok: false };
+  const beats = storyboard.beats.map((beat) => beat.kind);
+  const shots = scenes ? validateShots(value[SCENES_KEY], { beats, isSafeText: isClean }) : null;
+  return { ok: true, storyboard, shots };
+}
+function storyboardOf(value: Json, ctx: ReplyContext): Storyboard | null {
+  if (!isTitle(value.title) || value.language !== ctx.language) return null;
+  if (!isOneOf<Persona>(PERSONA_IDS, value.persona) || !isOneOf<Mood>(MOODS, value.mood)) return null;
   const beats = beatsOf(value.beats);
-  if (beats === null) return { ok: false };
+  if (beats === null) return null;
   const codeMoment = codeMomentOf(value.codeMoment, beats.some((beat) => beat.kind === "code"), ctx.hunkCount);
-  if (codeMoment === undefined) return { ok: false };
+  if (codeMoment === undefined) return null;
   return {
-    ok: true,
-    storyboard: {
-      v: 1,
-      storyId: ctx.storyId,
-      memberIds: [...ctx.memberIds],
-      source: "ai",
-      model: ctx.model,
-      title: value.title,
-      language: ctx.language,
-      persona: value.persona,
-      mood: value.mood,
-      beats,
-      codeMoment,
-      fallbackReason: null,
-    },
+    v: 1,
+    storyId: ctx.storyId,
+    memberIds: [...ctx.memberIds],
+    source: "ai",
+    model: ctx.model,
+    title: value.title,
+    language: ctx.language,
+    persona: value.persona,
+    mood: value.mood,
+    beats,
+    codeMoment,
+    fallbackReason: null,
   };
 }

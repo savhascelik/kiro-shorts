@@ -1,13 +1,16 @@
-// One short of the channel page: its card, storyboard, whether it has a code
-// scene, the folder name, whether it belongs to this window's folders and
-// whether it was watched. Environment-neutral; the guard never throws.
+// One short of the channel page: its card, storyboard, scene script, whether
+// it has a code scene, the folder name, whether it belongs to this window's
+// folders and whether it was watched. Environment-neutral; the guard never throws.
+import type { SceneScript } from "@kiro-shorts/scene-script";
 import { isStoryCard, type StoryCard } from "./story";
-import { isStoryboard, type Storyboard } from "./storyboard";
+import { isScriptOf, isStoryboard, type Storyboard } from "./storyboard";
 /** Most entries one `channel` message carries. */
 export const MAX_CHANNEL_ENTRIES = 100;
 export interface ChannelEntry {
   card: StoryCard;
   storyboard: Storyboard;
+  /** The script the short plays (same rule as a posted short). */
+  script: SceneScript;
   hasScene: boolean;
   /** Name of the story's folder (its last path segment). */
   folder: string;
@@ -15,7 +18,7 @@ export interface ChannelEntry {
   here: boolean;
   watched: boolean;
 }
-const ENTRY_KEYS = ["card", "storyboard", "hasScene", "folder", "here", "watched"];
+const ENTRY_KEYS = ["card", "storyboard", "script", "hasScene", "folder", "here", "watched"];
 /** True when `value` is exactly a `ChannelEntry` whose storyboard and card are of the same story. */
 export function isChannelEntry(value: unknown): value is ChannelEntry {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -25,5 +28,6 @@ export function isChannelEntry(value: unknown): value is ChannelEntry {
     return false;
   }
   if (!isStoryCard(o.card) || !isStoryboard(o.storyboard) || o.storyboard.storyId !== o.card.id) return false;
+  if (!isScriptOf(o.script, o.storyboard)) return false;
   return typeof o.hasScene === "boolean" && typeof o.folder === "string" && typeof o.here === "boolean" && typeof o.watched === "boolean";
 }

@@ -2,6 +2,8 @@
 // the code scene the short shows. Environment-neutral: no Node or DOM imports,
 // and the core-parser import is type-only, so the webview bundle gains no code.
 import type { Persona, Scene } from "@kiro-shorts/core-parser";
+// scene-script has no dependencies, so its runtime may enter the webview bundle.
+import { isSceneScript, type SceneScript } from "@kiro-shorts/scene-script";
 import { NARRATION_LANGUAGES, type NarrationLanguage } from "./settings";
 import { isStoryFile, type StoryFile } from "./story";
 /** Same ids as core-parser's PERSONAS, listed here to keep its runtime out of the webview. */
@@ -50,11 +52,13 @@ export interface Storyboard {
   /** Set on template shorts only. */
   fallbackReason: FallbackReason | null;
 }
-/** What the webview plays: the storyboard with its code scene and that scene's file. */
+/** What the webview plays: the storyboard with its code scene, that scene's file and the scene script. */
 export interface Short {
   storyboard: Storyboard;
   scene: Scene | null;
   file: StoryFile | null;
+  /** One shot per storyboard beat: the narrator's (animated shorts) or the deterministic script. */
+  script: SceneScript;
 }
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
@@ -116,10 +120,15 @@ export function isCodeScene(value: unknown): value is Scene {
   if (value.title !== undefined && !isString(value.title)) return false;
   return isCodeStep(value.before) && isCodeStep(value.after);
 }
-/** True when `value` is exactly a `Short` whose scene, if any, is a code scene. */
+/** True when `script` is a valid scene script for the beats of `storyboard`. */
+export function isScriptOf(script: unknown, storyboard: Storyboard): script is SceneScript {
+  return isSceneScript(script, storyboard.beats.map((beat) => beat.kind));
+}
+/** True when `value` is exactly a `Short` whose scene, if any, is a code scene and whose script fits its beats. */
 export function isShort(value: unknown): value is Short {
-  if (!isObject(value) || !hasKeys(value, ["storyboard", "scene", "file"])) return false;
+  if (!isObject(value) || !hasKeys(value, ["storyboard", "scene", "file", "script"])) return false;
   if (!isStoryboard(value.storyboard)) return false;
   if (value.scene !== null && !isCodeScene(value.scene)) return false;
-  return value.file === null || isStoryFile(value.file);
+  if (value.file !== null && !isStoryFile(value.file)) return false;
+  return isScriptOf(value.script, value.storyboard);
 }

@@ -14,6 +14,7 @@ import {
 import { usePersonaVoice } from "./audio/use-story-audio";
 import type { LmModel, ViewState } from "../shared/view-state";
 import { Codicon } from "./Codicon";
+import { SetupAnimated } from "./SetupAnimated";
 import { headingStyle, mutedStyle, optionStyle, sectionTitleStyle, selectStyle } from "./styles";
 export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story.";
 export const LANGUAGE_TEXT = "Shorts are written and spoken in this language with a voice installed on this machine.";
@@ -138,6 +139,7 @@ export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
           {LM_CONSENT_TEXT}
         </p>
       ) : null}
+      <SetupAnimated draft={draft} onDraft={onDraft} />
       <label style={optionStyle}>
         <span>Language</span>
         <select

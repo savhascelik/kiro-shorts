@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewState } from "../../src/shared/view-state";
 import { CREDITS_TEXT, LANGUAGE_TEXT, LM_CONSENT_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
+import { ANIMATED_TEXT } from "../../src/webview/SetupAnimated";
 import { PER_FOLDER_EPISODES, RESTRICTED_TEXT } from "../../src/webview/SetupRecording";
 import { SetupScreen } from "../../src/webview/SetupScreen";
 import { STATE } from "./feed-fixtures";
@@ -90,6 +91,23 @@ describe("SetupScreen", () => {
       scope: "workspace",
     });
     expect(saved).toBe(1);
+  });
+  it("offers animated shorts with the credits consent, off by default, hidden for the template narrator", async () => {
+    const checkbox = () => container.querySelector<HTMLInputElement>('input[aria-label="Animated shorts"]');
+    const consent = () => container.querySelector('[data-testid="animated-consent"]')?.textContent;
+    await render(STATE);
+    expect(checkbox()?.checked).toBe(false);
+    expect(consent()).toBe(ANIMATED_TEXT);
+    expect(ANIMATED_TEXT).toBe(
+      "Directed scenes make each AI reply longer, so a short uses more Kiro credits. Still one call per story. When off, shorts use built-in scenes.",
+    );
+    await act(async () => checkbox()?.click());
+    expect(checkbox()?.checked).toBe(true);
+    await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Save"))?.click());
+    expect(posted.at(-1)).toMatchObject({ type: "saveSetup", settings: { animated: true } });
+    await select("Narrator model", "template");
+    expect(checkbox()).toBeNull();
+    expect(consent()).toBeUndefined();
   });
   it("shows the Kiro CLI status and keeps a saved model that the CLI does not list", async () => {
     await render({ ...STATE, narrator: { ...STATE.narrator, cli: "ready", version: "2.27.0", models: ["claude-sonnet-4.5"] } });

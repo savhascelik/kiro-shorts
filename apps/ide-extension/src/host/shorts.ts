@@ -5,16 +5,19 @@
 // completion, stored on disk so it is never paid twice, no automatic retry,
 // never in Restricted Mode, and never for members an earlier paid short
 // covered (a story that lost its oldest members gets a new id). Every board
-// is stored as a v2 record, so the channel of any window can play it; a story
-// this window does not know opens from that record. No vscode import.
+// is stored as a v2 record with the narrator's scene script (animated AI
+// shorts) or none, so the channel of any window can play it; a story this
+// window does not know opens from that record. No vscode import.
 import type { HostMessage } from "../shared/messages";
 import { TEMPLATE_MODEL, type Settings } from "../shared/settings";
 import type { StoredFolder, StoredShort } from "../shared/stored-short";
-import type { FallbackReason, Storyboard } from "../shared/storyboard";
+import type { FallbackReason, Short, Storyboard } from "../shared/storyboard";
 import type { LiveEntry } from "./channel/channel-entries";
 import type { NarrateJob } from "./narrator/narrator-service";
+import { cardScriptFacts, postedScript, type NarrationResult } from "./narrator/scene-scripts";
 import { buildDigest } from "./narrator/story-digest";
 import { templateStoryboard } from "./narrator/template-narrator";
+import { isPaid, PaidMembers } from "./paid-members";
 import { narratorJobOf, storedShortOf, toShort, type NarratorJob } from "./short-view";
 import { buildStoryCard } from "./story/story-card";
 import type { KnownStory, ShortInfo } from "./story/story-engine";
@@ -29,8 +32,6 @@ export const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string | null>> =
   restricted: "Restricted Mode: the template narrator wrote this short.",
   "lm-missing": "The IDE language model is not available, so the template narrator wrote this short.",
 });
-/** Reasons that mean an AI run was attempted (or refused) for these members. */
-const ATTEMPTED: readonly FallbackReason[] = ["cli-missing", "signed-out", "timeout", "failed", "invalid-output", "lm-missing"];
 export interface ShortsDeps {
   story(id: string): KnownStory | undefined;
   store: {
@@ -39,7 +40,7 @@ export interface ShortsDeps {
     put(record: StoredShort): boolean;
     all(): Storyboard[];
   };
-  narrator: { narrate(job: NarrateJob): Promise<Storyboard> };
+  narrator: { narrate(job: NarrateJob): Promise<NarrationResult> };
   settings(): Settings;
   setupDone(): boolean;
   /** When setup was first saved (ms), or null. */
@@ -51,21 +52,23 @@ export interface ShortsDeps {
   post(message: HostMessage): Promise<unknown>;
 }
 type Listener = (id: string) => void;
-/** An AI run was made (or attempted) for the board's members. */
-const isPaid = (board: Storyboard): boolean => board.source === "ai" || ATTEMPTED.includes(board.fallbackReason ?? "no-ai");
 const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((id, i) => id === b[i]);
+/** A board without a narrator script (template and v0.2 shorts): the deterministic script is posted. */
+const withoutScript = (storyboard: Storyboard): NarrationResult => ({ storyboard, script: null });
 export class Shorts {
-  private readonly boards = new Map<string, Storyboard | null>();
+  /** The stored board and narrator script of each story read so far. */
+  private readonly results = new Map<string, NarrationResult | null>();
   private readonly writing = new Set<string>();
-  /** Member episode ids of every paid board, loaded from the store on first use. */
-  private paid: Set<string> | null = null;
+  private readonly paid: PaidMembers;
   private readonly changeListeners = new Set<Listener>();
   private readonly readyListeners = new Set<Listener>();
-  constructor(private readonly deps: ShortsDeps) {}
+  constructor(private readonly deps: ShortsDeps) {
+    this.paid = new PaidMembers(() => deps.store.all());
+  }
   /** The short part of a story's card. */
   info(known: KnownStory): ShortInfo {
-    const board = this.stored(known);
+    const board = this.stored(known)?.storyboard ?? null;
     const writing = this.writing.has(known.story.id);
     if (!writing && (board === null || this.deps.settings().shorts === "off")) {
       return { short: "none", narrator: null, notice: null };
@@ -83,24 +86,23 @@ export class Shorts {
   async open(id: string): Promise<void> {
     const known = this.deps.story(id);
     if (known !== undefined) {
-      await this.postShort(known, this.boardFor(known));
+      await this.postShort(known, this.resultFor(known));
       return;
     }
     const record = this.deps.store.snapshot(id);
-    const short = record === null ? null : { storyboard: record.storyboard, scene: record.scene, file: record.file };
-    await this.deps.post({ type: "short", storyId: id, short, writing: false });
+    await this.deps.post({ type: "short", storyId: id, short: record === null ? null : this.recordShort(record), writing: false });
   }
   /** The worthy stories of `stories` that have a short, made as `open` makes it. */
   liveEntries(stories: readonly KnownStory[]): LiveEntry[] {
     const entries: LiveEntry[] = [];
     for (const known of stories) {
       if (!known.worthy) continue;
-      const board = this.boardFor(known);
-      if (board === null) continue;
+      const result = this.resultFor(known);
+      if (result === null) continue;
       const { stats, changes, complete } = known;
       const card = buildStoryCard(known.story, { stats, files: changes.files, complete, ...this.info(known) });
-      const hasScene = toShort(known, board).scene !== null;
-      entries.push({ card, storyboard: board, hasScene, folder: this.deps.folder(known.story.root) });
+      const short = toShort(known, result.storyboard, result.script, this.deps.settings());
+      entries.push({ card, storyboard: short.storyboard, script: short.script, hasScene: short.scene !== null, folder: this.deps.folder(known.story.root) });
     }
     return entries;
   }
@@ -116,14 +118,14 @@ export class Shorts {
     return known === undefined ? undefined : narratorJobOf(known);
   }
   /**
-   * Stores and posts an AI `board` that arrived outside a narrator run (Kiro
+   * Stores and posts an AI `result` that arrived outside a narrator run (Kiro
    * chat). False, changing nothing, when the story is unknown or its members changed.
    */
-  async adopt(storyId: string, memberIds: readonly string[], board: Storyboard): Promise<boolean> {
+  async adopt(storyId: string, memberIds: readonly string[], result: NarrationResult): Promise<boolean> {
     const known = this.deps.story(storyId);
     if (known === undefined || !sameMembers(known.memberIds, memberIds)) return false;
-    this.persist(known, board);
-    await this.postShort(known, board);
+    this.persist(known, result);
+    await this.postShort(known, result);
     this.emit(this.changeListeners, storyId);
     this.emit(this.readyListeners, storyId);
     return true;
@@ -134,8 +136,8 @@ export class Shorts {
     if (!this.deps.setupDone() || settings.shorts !== "auto" || !known.worthy || !this.deps.trusted()) return;
     const doneAt = this.deps.setupDoneAt();
     if (doneAt === null || known.story.endedAt <= doneAt) return;
-    const board = this.stored(known);
-    if ((board !== null && (isPaid(board) || settings.model === TEMPLATE_MODEL)) || this.coveredByPaid(known)) return;
+    const board = this.stored(known)?.storyboard ?? null;
+    if ((board !== null && (isPaid(board) || settings.model === TEMPLATE_MODEL)) || this.paid.covers(known.memberIds)) return;
     await this.write(known);
   }
   /** Calls `listener` with a story id whose card changed (writing started or ended). */
@@ -157,73 +159,69 @@ export class Shorts {
     try {
       const trusted = this.deps.trusted();
       await this.postShort(known, this.stored(known) ?? this.template(known, trusted ? "no-ai" : "restricted"));
-      const board = trusted ? await this.narrate(known) : this.template(known, "restricted");
-      this.persist(known, board);
+      const result = trusted ? await this.narrate(known) : this.template(known, "restricted");
+      this.persist(known, result);
       this.writing.delete(id);
       ready = true;
-      await this.postShort(known, board);
+      await this.postShort(known, result);
     } finally {
       this.writing.delete(id);
       this.emit(this.changeListeners, id);
       if (ready) this.emit(this.readyListeners, id);
     }
   }
-  private narrate(known: KnownStory): Promise<Storyboard> {
+  private narrate(known: KnownStory): Promise<NarrationResult> {
     const { digest, ctx } = narratorJobOf(known);
     return this.deps.narrator.narrate({ story: known.story, digest, settings: this.deps.settings(), ctx });
   }
-  private template(known: KnownStory, reason: FallbackReason): Storyboard {
+  private template(known: KnownStory, reason: FallbackReason): NarrationResult {
     const digest = buildDigest(known.story, known.changes, known.stats);
     const ctx = { storyId: known.story.id, memberIds: known.memberIds, language: this.deps.settings().language };
-    return templateStoryboard(known.story, digest, ctx, reason);
+    return withoutScript(templateStoryboard(known.story, digest, ctx, reason));
   }
-  /** The stored board, else a stored template in automatic mode; old templates are rebuilt. */
-  private boardFor(known: KnownStory): Storyboard | null {
-    const board = this.stored(known);
-    if (board === null) {
+  /** The stored result, else a stored template in automatic mode; old templates are rebuilt. */
+  private resultFor(known: KnownStory): NarrationResult | null {
+    const result = this.stored(known);
+    if (result === null) {
       if (this.deps.settings().shorts !== "auto") return null;
       const made = this.template(known, this.deps.trusted() ? "no-ai" : "restricted");
       this.persist(known, made);
       return made;
     }
-    if (board.source !== "template") return board;
+    const board = result.storyboard;
+    if (board.source !== "template") return result;
     // Free and deterministic: old template shorts get the current title and lines.
     const fresh = this.template(known, board.fallbackReason ?? "no-ai");
-    if (JSON.stringify(fresh) !== JSON.stringify(board)) this.persist(known, fresh);
+    if (JSON.stringify(fresh) !== JSON.stringify(result)) this.persist(known, fresh);
     return fresh;
   }
-  /** The stored storyboard of `known` when it was made for the same members. */
-  private stored(known: KnownStory): Storyboard | null {
+  /** The stored board and script of `known` when they were made for the same members. */
+  private stored(known: KnownStory): NarrationResult | null {
     const id = known.story.id;
-    if (!this.boards.has(id)) this.boards.set(id, this.deps.store.get(id));
-    const board = this.boards.get(id) ?? null;
-    return board !== null && sameMembers(board.memberIds, known.memberIds) ? board : null;
+    if (!this.results.has(id)) this.results.set(id, this.load(id));
+    const result = this.results.get(id) ?? null;
+    return result !== null && sameMembers(result.storyboard.memberIds, known.memberIds) ? result : null;
   }
-  private paidIds(): Set<string> {
-    if (this.paid === null) {
-      this.paid = new Set();
-      for (const board of this.deps.store.all()) this.markPaid(board);
-    }
-    return this.paid;
+  /** The v2 record of `id`, else a v0.2 storyboard without a script. */
+  private load(id: string): NarrationResult | null {
+    const record = this.deps.store.snapshot(id);
+    if (record !== null) return { storyboard: record.storyboard, script: record.script };
+    const board = this.deps.store.get(id);
+    return board === null ? null : withoutScript(board);
   }
-  private markPaid(board: Storyboard): void {
-    if (!isPaid(board)) return;
-    const paid = this.paidIds();
-    for (const id of board.memberIds) paid.add(id);
+  private persist(known: KnownStory, result: NarrationResult): void {
+    this.results.set(result.storyboard.storyId, result);
+    this.deps.store.put(storedShortOf(known, result, this.deps.folder(known.story.root), this.deps.now()));
+    this.paid.mark(result.storyboard);
   }
-  /** Every member of `known` was in a story whose short was already paid for. */
-  private coveredByPaid(known: KnownStory): boolean {
-    const paid = this.paidIds();
-    return known.memberIds.length > 0 && known.memberIds.every((id) => paid.has(id));
+  /** The short of a record of a story this window does not know. */
+  private recordShort(record: StoredShort): Short {
+    const script = postedScript(record.storyboard, record.script, cardScriptFacts(record.card), this.deps.settings().animated);
+    return { storyboard: record.storyboard, scene: record.scene, file: record.file, script };
   }
-  private persist(known: KnownStory, board: Storyboard): void {
-    this.boards.set(board.storyId, board);
-    this.deps.store.put(storedShortOf(known, board, this.deps.folder(known.story.root), this.deps.now()));
-    this.markPaid(board);
-  }
-  private postShort(known: KnownStory, board: Storyboard | null): Promise<unknown> {
+  private postShort(known: KnownStory, result: NarrationResult | null): Promise<unknown> {
     const id = known.story.id;
-    const short = board === null ? null : toShort(known, board);
+    const short = result === null ? null : toShort(known, result.storyboard, result.script, this.deps.settings());
     return this.deps.post({ type: "short", storyId: id, short, writing: this.writing.has(id) });
   }
   private emit(listeners: Set<Listener>, id: string): void {

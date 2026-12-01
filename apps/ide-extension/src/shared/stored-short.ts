@@ -5,8 +5,9 @@
 // shorts of other folders from these records. Environment-neutral; the
 // guard never throws.
 import type { Scene } from "@kiro-shorts/core-parser";
+import type { SceneScript } from "@kiro-shorts/scene-script";
 import { isStoryCard, isStoryFile, type StoryCard, type StoryFile } from "./story";
-import { isCodeScene, isStoryboard, type Storyboard } from "./storyboard";
+import { isCodeScene, isScriptOf, isStoryboard, type Storyboard } from "./storyboard";
 /** sha256 of the normalized folder path, first 16 hex characters. */
 export const FOLDER_KEY = /^[0-9a-f]{16}$/;
 export interface StoredFolder {
@@ -24,8 +25,8 @@ export interface StoredShort {
   folder: StoredFolder;
   /** When the record was written (ms). */
   savedAt: number;
-  /** The animated scene script; always null until scene scripts exist. */
-  script: null;
+  /** The narrator's scene script of an animated AI short, else null (the deterministic script is rebuilt). */
+  script: SceneScript | null;
 }
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
@@ -48,5 +49,6 @@ export function isStoredShort(value: unknown): value is StoredShort {
   if (value.scene !== null && !isCodeScene(value.scene)) return false;
   if (value.file !== null && !isStoryFile(value.file)) return false;
   if (!isFolder(value.folder)) return false;
-  return typeof value.savedAt === "number" && Number.isFinite(value.savedAt) && value.script === null;
+  if (typeof value.savedAt !== "number" || !Number.isFinite(value.savedAt)) return false;
+  return value.script === null || isScriptOf(value.script, value.storyboard);
 }

@@ -1,5 +1,6 @@
+import { fallbackSceneScript } from "@kiro-shorts/scene-script";
 import { describe, expect, it } from "vitest";
-import { extractJson, validateAiStoryboard, type ReplyContext } from "../src/host/narrator/storyboard-parse";
+import { extractJson, validateAiReply, type ReplyContext } from "../src/host/narrator/storyboard-parse";
 import { isStoryboard } from "../src/shared/storyboard";
 const CTX: ReplyContext = { storyId: "1-s", memberIds: ["1-s", "2-t"], model: "claude-sonnet-4.5", language: "en", hunkCount: 2 };
 const REPLY = {
@@ -15,6 +16,15 @@ const REPLY = {
   ],
   codeMoment: 1,
 };
+const SHOTS = fallbackSceneScript({
+  seed: "reply",
+  narrator: "crypt-keeper",
+  mood: "eerie",
+  beats: ["hook", "work", "code", "result"],
+  workflow: true,
+  testsPassed: 0,
+  testsFailed: 1,
+}).shots;
 const withBeat = (index: number, narration: string): unknown => ({
   ...REPLY,
   beats: REPLY.beats.map((beat, i) => (i === index ? { ...beat, narration } : beat)),
@@ -34,9 +44,9 @@ describe("extractJson", () => {
     expect(extractJson("```json\nnot json\n```")).toBeUndefined();
   });
 });
-describe("validateAiStoryboard", () => {
+describe("validateAiReply", () => {
   it("accepts a valid fenced reply and fills the context fields", () => {
-    const result = validateAiStoryboard(extractJson("```json\n" + JSON.stringify(REPLY) + "\n```"), CTX);
+    const result = validateAiReply(extractJson("```json\n" + JSON.stringify(REPLY) + "\n```"), CTX);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(isStoryboard(result.storyboard)).toBe(true);
@@ -50,16 +60,19 @@ describe("validateAiStoryboard", () => {
       codeMoment: 1,
       fallbackReason: null,
     });
+    expect(result.shots).toBeNull();
   });
   it("accepts a reply without a code beat and a null codeMoment", () => {
     const beats = REPLY.beats.filter((beat) => beat.kind !== "code");
-    expect(validateAiStoryboard({ ...REPLY, beats, codeMoment: null }, CTX).ok).toBe(true);
+    expect(validateAiReply({ ...REPLY, beats, codeMoment: null }, CTX).ok).toBe(true);
   });
   it("rejects every deviation", () => {
     const bad: unknown[] = [
       null,
       "text",
       { ...REPLY, extra: 1 },
+      { ...REPLY, scenes: SHOTS, extra: 1 },
+      { ...REPLY, scenes: SHOTS, title: "" },
       withBeat(1, "x".repeat(161)),
       withBeat(1, "It changed apps/ide-extension/src/recorder.ts today."),
       withBeat(1, "See https://example.com for more."),
@@ -84,6 +97,29 @@ describe("validateAiStoryboard", () => {
       { ...REPLY, codeMoment: -1 },
       { ...REPLY, codeMoment: "0" },
     ];
-    expect(bad.map((value, index) => [index, validateAiStoryboard(value, CTX).ok]).filter(([, ok]) => ok)).toEqual([]);
+    expect(bad.map((value, index) => [index, validateAiReply(value, CTX).ok]).filter(([, ok]) => ok)).toEqual([]);
+  });
+});
+describe("validateAiReply scenes", () => {
+  it("keeps valid scenes, one per beat", () => {
+    const result = validateAiReply({ ...REPLY, scenes: SHOTS }, CTX);
+    expect(result.ok && result.shots).toEqual(SHOTS);
+  });
+  it("turns one bad shot into a null entry and keeps the storyboard", () => {
+    const scenes = [SHOTS[0], { ...SHOTS[1], set: "beach" }, SHOTS[2], SHOTS[3]];
+    const result = validateAiReply({ ...REPLY, scenes }, CTX);
+    expect(result.ok && result.shots).toEqual([SHOTS[0], null, SHOTS[2], SHOTS[3]]);
+  });
+  it("drops a shot whose label redaction would change", () => {
+    const secret = { ...SHOTS[0]!, headline: "AKIAABCDEFGHIJKLMNOP" };
+    const result = validateAiReply({ ...REPLY, scenes: [secret, SHOTS[1], SHOTS[2], SHOTS[3]] }, CTX);
+    expect(result.ok && result.shots?.[0]).toBeNull();
+  });
+  it("gives shots null for the wrong count or a non-array", () => {
+    for (const scenes of [SHOTS.slice(1), {}, null, "scenes"]) {
+      const result = validateAiReply({ ...REPLY, scenes }, CTX);
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.shots).toBeNull();
+    }
   });
 });

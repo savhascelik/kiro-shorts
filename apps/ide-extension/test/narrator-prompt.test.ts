@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildNarratorPrompt } from "../src/host/narrator/narrator-prompt";
-import { extractJson, validateAiStoryboard } from "../src/host/narrator/storyboard-parse";
+import { extractJson, validateAiReply } from "../src/host/narrator/storyboard-parse";
+import { SET_IDS, isSceneScript } from "@kiro-shorts/scene-script";
 import { sessionDigest } from "./fixtures/narrator-story";
 describe("buildNarratorPrompt", () => {
   const digest = sessionDigest();
@@ -28,14 +29,36 @@ describe("buildNarratorPrompt", () => {
     const start = prompt.indexOf("(an example):\n") + "(an example):\n".length;
     const example = extractJson(prompt.slice(start, prompt.indexOf("<story-digest>")));
     const ctx = { storyId: "s", memberIds: ["s"], model: "auto", language: "en" as const, hunkCount: 1 };
-    expect(validateAiStoryboard(example, ctx).ok).toBe(true);
+    const reply = validateAiReply(example, ctx);
+    expect(reply.ok && reply.shots).toBeNull();
   });
   it("keeps the reply text unchanged by default", () => {
-    expect(buildNarratorPrompt(digest, "en", { kind: "reply" })).toBe(prompt);
+    expect(buildNarratorPrompt(digest, "en", { delivery: { kind: "reply" } })).toBe(prompt);
+    expect(buildNarratorPrompt(digest, "en", { scenes: false })).toBe(prompt);
+    expect(prompt).not.toContain("Scenes:");
+    expect(prompt).not.toContain('"scenes"');
+  });
+  it("adds the Scenes section and an example with one valid shot per beat when scenes are asked for", () => {
+    const animated = buildNarratorPrompt(digest, "en", { scenes: true });
+    expect(animated).toContain("\nScenes:\n");
+    expect(animated).toContain("exactly one shot per beat, in beat order");
+    for (const set of SET_IDS) expect(animated).toContain(`"${set}"`);
+    expect(animated.indexOf("Scenes:")).toBeLessThan(animated.indexOf("(an example):"));
+    const start = animated.indexOf("(an example):\n") + "(an example):\n".length;
+    const example = extractJson(animated.slice(start, animated.indexOf("<story-digest>")));
+    const ctx = { storyId: "s", memberIds: ["s"], model: "auto", language: "en" as const, hunkCount: 1 };
+    const reply = validateAiReply(example, ctx);
+    expect(reply.ok).toBe(true);
+    if (!reply.ok) return;
+    expect(reply.shots?.every((shot) => shot !== null)).toBe(true);
+    const kinds = reply.storyboard.beats.map((beat) => beat.kind);
+    expect(isSceneScript({ v: 1, seed: "s", shots: reply.shots }, kinds)).toBe(true);
+    expect(animated.trimEnd().endsWith("Reply with only the JSON object.")).toBe(true);
   });
   it("wraps the chat form in the narration tag and asks for the file instead of the reply", () => {
     const path = ".kiro/episodes/narrations/0123456789abcdef.json";
-    const chat = buildNarratorPrompt(digest, "en", { kind: "file", path });
+    const chat = buildNarratorPrompt(digest, "en", { delivery: { kind: "file", path } });
+    expect(buildNarratorPrompt(digest, "en", { delivery: { kind: "file", path }, scenes: true })).toContain("\nScenes:\n");
     expect(chat.startsWith("<kiro_shorts_narration>\nYou are the reel director of Kiro Shorts")).toBe(true);
     expect(chat.endsWith("\n</kiro_shorts_narration>")).toBe(true);
     const inner = chat.slice("<kiro_shorts_narration>\n".length, chat.lastIndexOf("\n</kiro_shorts_narration>"));

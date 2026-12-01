@@ -7,10 +7,10 @@
 // No vscode import; tokens, time, the timer and the file system are injected.
 import { join } from "node:path";
 import type { NarrationLanguage } from "../../shared/settings";
-import type { Storyboard } from "../../shared/storyboard";
 import { buildNarratorPrompt } from "../narrator/narrator-prompt";
+import { replyScript, type NarrationResult, type ScriptFacts } from "../narrator/scene-scripts";
 import type { StoryDigest } from "../narrator/story-digest";
-import { extractJson, validateAiStoryboard } from "../narrator/storyboard-parse";
+import { extractJson, validateAiReply } from "../narrator/storyboard-parse";
 /** A pending request expires after this long. */
 export const CHAT_REQUEST_TTL_MS = 1_800_000;
 /** Poll interval while a request is pending. */
@@ -42,6 +42,10 @@ export interface ChatRequestInput {
   hunkCount: number;
   language: NarrationLanguage;
   digest: StoryDigest;
+  /** Ask for scenes too (animated shorts). */
+  animated: boolean;
+  /** Story facts that fill in invalid shots. */
+  facts: ScriptFacts;
 }
 export interface ChatRequest {
   token: string;
@@ -49,7 +53,7 @@ export interface ChatRequest {
   relPath: string;
   prompt: string;
 }
-export type ChatOutcome = { ok: true; storyboard: Storyboard } | { ok: false };
+export type ChatOutcome = ({ ok: true } & NarrationResult) | { ok: false };
 export type ChatResultListener = (storyId: string, memberIds: readonly string[], outcome: ChatOutcome) => void;
 interface Pending {
   input: ChatRequestInput;
@@ -67,9 +71,11 @@ export class ChatRequests {
     if (!TOKEN.test(token)) throw new Error("Kiro Shorts: invalid chat request token");
     this.deps.ensureDir(input.root);
     const relPath = `${NARRATIONS_DIR}/${token}.json`;
-    const prompt = buildNarratorPrompt(input.digest, input.language, { kind: "file", path: relPath });
+    const delivery = { kind: "file", path: relPath } as const;
+    const prompt = buildNarratorPrompt(input.digest, input.language, { delivery, scenes: input.animated });
     const path = join(input.root, ...relPath.split("/"));
-    this.pending.set(token, { input: { ...input, memberIds: [...input.memberIds] }, path, expiresAt: this.deps.now() + CHAT_REQUEST_TTL_MS });
+    const copy = { ...input, memberIds: [...input.memberIds], facts: { ...input.facts } };
+    this.pending.set(token, { input: copy, path, expiresAt: this.deps.now() + CHAT_REQUEST_TTL_MS });
     this.timer ??= this.deps.timer(() => this.poll(), CHAT_POLL_MS);
     return { token, relPath, prompt };
   }
@@ -123,9 +129,11 @@ export class ChatRequests {
       // The token is dropped either way, so the file is never read again.
     }
     if (bytes.byteLength > MAX_CHAT_REPLY_BYTES) return { ok: false };
-    const { storyId, memberIds, hunkCount, language } = request.input;
+    const { storyId, memberIds, hunkCount, language, animated, facts } = request.input;
     const text = new TextDecoder().decode(bytes);
-    const reply = validateAiStoryboard(extractJson(text), { storyId, memberIds, hunkCount, language, model: CHAT_MODEL });
-    return reply.ok ? { ok: true, storyboard: reply.storyboard } : { ok: false };
+    const reply = validateAiReply(extractJson(text), { storyId, memberIds, hunkCount, language, model: CHAT_MODEL });
+    if (!reply.ok) return { ok: false };
+    const script = replyScript(reply.storyboard, animated ? reply.shots : null, facts);
+    return { ok: true, storyboard: reply.storyboard, script };
   }
 }

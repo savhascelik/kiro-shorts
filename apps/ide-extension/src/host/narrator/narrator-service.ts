@@ -3,14 +3,16 @@
 // retries, and the template narrator whenever AI is off or fails
 // (decisions 5 and 6). No vscode import; every side effect is injected.
 import { AUTO_MODEL, LM_MODEL_PREFIX, MODEL_ID, TEMPLATE_MODEL, type Settings } from "../../shared/settings";
-import type { FallbackReason, Storyboard } from "../../shared/storyboard";
+import type { FallbackReason } from "../../shared/storyboard";
 import type { Story } from "../story/group-stories";
 import type { CliRunner } from "./cli-run";
 import type { CliStatus } from "./cli-status";
 import { buildNarratorPrompt } from "./narrator-prompt";
+import { replyScript, storyScriptFacts, type NarrationResult } from "./scene-scripts";
 import type { StoryDigest } from "./story-digest";
-import { extractJson, validateAiStoryboard } from "./storyboard-parse";
+import { extractJson, validateAiReply } from "./storyboard-parse";
 import { templateStoryboard } from "./template-narrator";
+export type { NarrationResult } from "./scene-scripts";
 /** A narrator run is killed after this long. */
 export const NARRATOR_TIMEOUT_MS = 120000;
 /** Outcome of one IDE model request (src/host/lm/lm-runner.ts). */
@@ -46,10 +48,14 @@ export function narratorArgs(model: string): string[] {
 }
 export class NarratorService {
   private tail: Promise<unknown> = Promise.resolve();
-  private readonly jobs = new Map<string, Promise<Storyboard>>();
+  private readonly jobs = new Map<string, Promise<NarrationResult>>();
   constructor(private readonly deps: NarratorDeps) {}
-  /** The storyboard for `job`; never rejects. A job already queued or running for the same story and members is shared. */
-  narrate(job: NarrateJob): Promise<Storyboard> {
+  /**
+   * The storyboard for `job`, with the narrator's scene script when animated
+   * shorts are on and the reply had one shot per beat; never rejects. A job
+   * already queued or running for the same story and members is shared.
+   */
+  narrate(job: NarrateJob): Promise<NarrationResult> {
     if (job.settings.model === TEMPLATE_MODEL) return Promise.resolve(this.template(job, "no-ai"));
     const key = `${job.ctx.storyId}\n${job.ctx.memberIds.join("\n")}`;
     const existing = this.jobs.get(key);
@@ -62,24 +68,30 @@ export class NarratorService {
     });
     return run;
   }
-  private template(job: NarrateJob, reason: FallbackReason): Storyboard {
+  private template(job: NarrateJob, reason: FallbackReason): NarrationResult {
     const { storyId, memberIds } = job.ctx;
-    return templateStoryboard(job.story, job.digest, { storyId, memberIds, language: job.settings.language }, reason);
+    const storyboard = templateStoryboard(job.story, job.digest, { storyId, memberIds, language: job.settings.language }, reason);
+    return { storyboard, script: null };
   }
-  /** The AI storyboard in `stdout`, else the template with invalid-output. */
-  private reply(job: NarrateJob, stdout: string): Storyboard {
-    const reply = validateAiStoryboard(extractJson(stdout), {
+  private prompt(job: NarrateJob): string {
+    return buildNarratorPrompt(job.digest, job.settings.language, { scenes: job.settings.animated });
+  }
+  /** The AI storyboard (and scenes, when asked for) in `stdout`, else the template with invalid-output. */
+  private reply(job: NarrateJob, stdout: string): NarrationResult {
+    const reply = validateAiReply(extractJson(stdout), {
       ...job.ctx,
       model: job.settings.model,
       language: job.settings.language,
     });
-    return reply.ok ? reply.storyboard : this.template(job, "invalid-output");
+    if (!reply.ok) return this.template(job, "invalid-output");
+    const shots = job.settings.animated ? reply.shots : null;
+    return { storyboard: reply.storyboard, script: replyScript(reply.storyboard, shots, storyScriptFacts(job.story)) };
   }
-  private async runLm(job: NarrateJob): Promise<Storyboard> {
+  private async runLm(job: NarrateJob): Promise<NarrationResult> {
     const lm = this.deps.lm;
     if (lm === undefined) return this.template(job, "lm-missing");
     try {
-      const prompt = buildNarratorPrompt(job.digest, job.settings.language);
+      const prompt = this.prompt(job);
       const id = job.settings.model.slice(LM_MODEL_PREFIX.length);
       const result = await lm(id, prompt, this.deps.timeoutMs ?? NARRATOR_TIMEOUT_MS);
       if (result.missing) return this.template(job, "lm-missing");
@@ -90,7 +102,7 @@ export class NarratorService {
       return this.template(job, "failed");
     }
   }
-  private async run(job: NarrateJob): Promise<Storyboard> {
+  private async run(job: NarrateJob): Promise<NarrationResult> {
     let dir: string | null = null;
     try {
       const status = await this.deps.detect();
@@ -99,7 +111,7 @@ export class NarratorService {
       const runner = this.deps.makeRunner(status.path);
       dir = this.deps.makeTempDir();
       const result = await runner(narratorArgs(job.settings.model), {
-        stdin: buildNarratorPrompt(job.digest, job.settings.language),
+        stdin: this.prompt(job),
         timeoutMs: this.deps.timeoutMs ?? NARRATOR_TIMEOUT_MS,
         cwd: dir,
       });

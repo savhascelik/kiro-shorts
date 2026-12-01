@@ -136,7 +136,7 @@ export function activate(context: vscode.ExtensionContext): void {
     openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
     narrateInChat: (id) => chat.narrateInChat(id),
   };
-  const chat = new ChatNarration({ shorts, language: () => readSettings().language, requests: createChatRequests() });
+  const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests() });
   const feed = storyFeed(engine, shorts);
   const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
   controller = new ReelsController({ rc, view, feed, setup, settings, status, actions });
