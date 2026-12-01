@@ -6,7 +6,7 @@ inclusion: always
 
 ## Vision
 
-kiro-shorts is a local-first web and CLI studio, licensed under MIT, that turns a repository's development history into interactive 9:16 vertical code stories. It shows how code and Kiro artifacts evolved, commit by commit, as short reels that developers can watch, scrub, and share. kiro-shorts also ships as an IDE extension for Kiro IDE and for VS Code with the Kiro extension, which records your Kiro work as local episodes, groups it into stories, and plays each story as a narrated vertical short in a panel beside the code.
+kiro-shorts is a local-first web and CLI studio, licensed under MIT, that turns a repository's development history into interactive 9:16 vertical code stories. It shows how code and Kiro artifacts evolved, commit by commit, as short reels that developers can watch, scrub, and share. kiro-shorts also ships as an IDE extension for Kiro IDE and for VS Code with the Kiro extension, which records your Kiro work as local episodes, groups it into stories, and plays each story as a narrated, animated vertical short in a panel beside the code and on a channel page that lists every short.
 
 ## Target Users
 
@@ -21,6 +21,7 @@ kiro-shorts is a local-first web and CLI studio, licensed under MIT, that turns 
 - Show a feature's path from a `.kiro/` spec to the code that implements it.
 - Produce shareable reels for demos, social posts, release notes, and talks.
 - Watch a narrated recap of a Kiro workflow run or session that you did not watch, or want to share.
+- Browse every short of this workspace or of all Kiro windows on the channel page, see which ones are new, and play them back to back in a large player.
 - Review your own work in a compact, replayable form.
 
 ## Input Sources
@@ -47,8 +48,10 @@ The Narrator is an optional, opt-in feature. In the web studio it is off unless 
 
 - The Narrator operates only on redacted content. Secrets are masked before any content reaches it.
 - The Narrator is the `reel-director` character. In the IDE extension it runs in the background through Kiro CLI headless mode (`kiro-cli chat --no-interactive`), once per story and never per prompt, with the model the user picked in setup, on a small redacted digest of the story. The narrated web studio showcase uses the native Kiro custom subagent defined by `.kiro/agents/reel-director.md`.
-- Both run inside the user's Kiro session and account, and require zero external LLM API keys.
-- When Kiro CLI is missing, not signed in or fails, or the user chose no AI, a deterministic template narrator writes the short.
+- Without Kiro CLI, the extension offers two more paths. "Narrate in Kiro chat" copies the same narrator prompt to the clipboard; the user pastes it into Kiro chat, the agent writes the reply to a git-ignored file in the workspace, and the extension validates and adopts it. Nothing is sent to the chat by the extension. An IDE language model (`vscode.lm`) the user picked in setup narrates inside the user's IDE session, after the user pressed Save.
+- All of them run inside the user's Kiro session and account (or the user's IDE session for an IDE model), and require zero external LLM API keys.
+- When Kiro CLI is missing, not signed in or fails, when the IDE model is unavailable, or the user chose no AI, a deterministic template narrator writes the short.
+- With the opt-in animated shorts setting, the same single narrator call also directs the scenes as plain data in a fixed scene language; without it, or when a scene is invalid, a deterministic scene script is used. Model-written code is never executed.
 - The Narrator writes its output as a Storyboard JSON file on the local machine. The file describes reel scenes and narration text, and the studio reads it to render a narrated reel.
 
 ## Local-First Data Rule
@@ -57,7 +60,7 @@ The Narrator is an optional, opt-in feature. In the web studio it is off unless 
 - kiro-shorts has no backend service, telemetry, or upload step.
 - The IDE extension makes no network calls of its own. Its hooks, recorder, episode files, and webview all stay on the local machine.
 - When the user records all Kiro windows, the global recorder also appends redacted events to `~/.kiro/kiro-shorts/stream/` on the local machine.
-- The only path by which repository content leaves the local machine is the user's own Kiro session, when the user explicitly invokes the Narrator on redacted content or turns on AI narration in the extension's setup.
+- The only path by which repository content leaves the local machine is the user's own Kiro session, when the user explicitly invokes the Narrator on redacted content or turns on AI narration in the extension's setup. An IDE model the user picked in setup receives the same redacted digest through the IDE's own language model API.
 
 ## Licensing
 

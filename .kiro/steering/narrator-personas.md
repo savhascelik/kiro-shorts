@@ -47,6 +47,8 @@ The IDE extension narrates one short per story (a workflow run or a session of K
 - Each narration is one or two short speakable sentences, at most 160 characters, in the narration language the user chose (English, Turkish or Spanish). The title is at most 60 characters. The narration rules above apply: facts from the story digest only, no code, paths, URLs, symbols or `[REDACTED]`.
 - Mood is one of `triumphant`, `eerie`, `playful`, `calm`; it picks the music bed.
 - The template narrator picks `crypt-keeper` when a test run failed, `ghost` when every changed file is Markdown, else `mad-scientist`.
+- The same prompt and reply contract serve Kiro CLI, "Narrate in Kiro chat" (the reply is written to a file) and IDE models (`lm:<id>`).
+- When animated shorts are on (`kiroShorts.shorts.animated`), the reply may also carry `scenes`: one shot per beat in the scene language (`.kiro/steering/scene-language.md`), with the cast, set, props and effects as plain vocabulary words. Headlines and labels follow the speakable rules above. A bad shot is replaced by its deterministic fallback shot; the storyboard alone decides whether the reply is usable.
 
 Speech uses local `speechSynthesis` voices of the narration language with per-persona prosody. This table must match `PERSONA_PROSODY` in `apps/ide-extension/src/webview/audio/persona-voice.ts`:
 

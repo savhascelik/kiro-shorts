@@ -24,6 +24,8 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 
 `@shikijs/magic-move`, Shiki, and `react` are installed as exact pinned runtime dependencies of `packages/reel-player`, at the same versions the apps use, so the bundles hold one copy of each. `@kiro-shorts/reel-player` is source-only: its `exports` point at `src/index.ts`, and its `build` and `typecheck` scripts run `tsc --noEmit`. `apps/web-studio` declares no `fast-check` dependency.
 
+**`@kiro-shorts/scene-script`** (`packages/scene-script`) holds the scene language of animated shorts: schema, validator, deterministic fallback and prompt vocabulary. It is source-only like reel-player (`exports` point at `src/index.ts`, `build` and `typecheck` run `tsc --noEmit`), has zero runtime dependencies, and its tests run in the Node environment. `apps/ide-extension` and `packages/reel-player` depend on it through `workspace:*`.
+
 ## Pinned versions
 
 | Package | Version | Where |
@@ -38,11 +40,11 @@ kiro-shorts is a TypeScript monorepo managed with pnpm workspaces. This file rec
 | shiki | `4.6.0` | reel-player dependency |
 | vite | `8.4.0` | web-studio and reel-player devDependency |
 | @vitejs/plugin-react | `6.3.0` | web-studio and reel-player devDependency |
-| vitest | `4.1.12` | core-parser, web-studio and reel-player devDependency |
+| vitest | `4.1.12` | core-parser, web-studio, reel-player and scene-script devDependency |
 | jsdom | `29.1.1` | web-studio and reel-player devDependency |
 | @types/react | `19.3.3` | web-studio and reel-player devDependency |
 | @types/react-dom | `19.3.0` | web-studio and reel-player devDependency |
-| fast-check | `4.11.0` | core-parser devDependency |
+| fast-check | `4.11.0` | core-parser and scene-script devDependency |
 | kokoro-js | `1.2.1` | narrator-voice dependency |
 | vitest | `4.1.12` | narrator-voice devDependency |
 
@@ -129,8 +131,10 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 
 The `.vsix` is written to `dist/ide-extension/kiro-shorts-<version>.vsix` at the repository root. It is build output: never commit it, and never publish it from an agent session.
 
-### Narration and audio in the extension (v0.2)
+### Narration and audio in the extension (v0.2, v0.3)
 
 - AI narration runs the user's own Kiro CLI (`kiro-cli chat --no-interactive`) as a child process of the extension host, with the user's login and credits. The extension bundles no LLM, telemetry or AI SDK package and never calls a model API itself; `test/source-guard.test.ts` rejects such package names and network APIs in `src/`.
+- v0.3 exception: the extension may call the IDE's own `vscode.lm` API, and only after the user chose an IDE model (`lm:<id>`) on the setup screen and pressed Save. Listing the models (`selectChatModels`) runs only when the setup screen opens in a trusted window. "Narrate in Kiro chat" calls no API: it copies a prompt to the clipboard for the user to paste.
+- v0.3 added no third-party dependency; `@kiro-shorts/scene-script` is a workspace package, and the animated shorts are drawn in code (SVG) with no image assets.
 - Speech uses the webview's `speechSynthesis` with local OS voices only. Music and sound effects are generated in code with the Web Audio API (oscillators and seeded noise in `src/webview/audio/`); the `.vsix` ships no audio files.
 - v0.2 added no dependency. A neural voice engine (WebAssembly or native ONNX runtime) is out of scope: the webview CSP forbids `wasm-unsafe-eval`, and the models are 80+ MB.

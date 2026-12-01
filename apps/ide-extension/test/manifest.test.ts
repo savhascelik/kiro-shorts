@@ -75,8 +75,8 @@ describe("ide-extension manifest", () => {
     expect(loose).toEqual([]);
   });
 
-  it("is version 0.2.0 and activates on startup", () => {
-    expect(MANIFEST.version).toBe("0.2.0");
+  it("is version 0.3.0 and activates on startup", () => {
+    expect(MANIFEST.version).toBe("0.3.0");
     expect(MANIFEST.activationEvents).toEqual(["onStartupFinished"]);
   });
 

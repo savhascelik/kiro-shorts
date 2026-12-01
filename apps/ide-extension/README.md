@@ -1,35 +1,43 @@
 # Kiro Shorts
 
-Kiro Shorts is a Kiro IDE (and VS Code) extension that turns your Kiro work into narrated vertical shorts beside your code. It records each Kiro prompt as a local episode, groups the episodes into stories (a whole workflow run, or a session of prompts), and a character narrator tells each story as a short: what was asked, what Kiro did, the key code moment and the result.
+Kiro Shorts is a Kiro IDE (and VS Code) extension that turns your Kiro work into narrated, animated vertical shorts beside your code. It records each Kiro prompt as a local episode, groups the episodes into stories (a whole workflow run, or a session of prompts), and a character narrator tells each story as a short: what was asked, what Kiro did, the key code moment and the result. A channel page lists every short so you can catch up on work you did not watch.
 
 ## Getting started
 
 1. Click the Kiro Shorts icon in the Activity Bar. On the first start in a trusted window the Reels view opens by itself with a one-screen setup.
 2. Choose where to record: **All Kiro windows** (recommended), **This workspace only** or **Not now**. The screen lists every file and folder that Save writes.
-3. Choose when to make shorts (automatically when a story completes, only when you press **Make short**, or never), the narrator model, the language and the voice, music and effects toggles.
+3. Choose when to make shorts (automatically when a story completes, only when you press **Make short**, or never), the narrator model, the language, animated shorts, and the voice, music and effects toggles.
 4. Press **Save and start recording**. Nothing is written before you press Save.
-5. Work with Kiro. When a story is complete and changed enough to be worth a short, it appears in the feed.
+5. Work with Kiro. When a story is complete and changed enough to be worth a short, it appears in the feed and on the channel page.
 
-You can drag the Reels view into the secondary side bar to keep it open next to the editor. The gear in the view's title bar reopens the same screen as settings.
+You can drag the Reels view into the secondary side bar to keep it open next to the editor. The gear in the view's title bar, and the Settings button on the right side of a short, reopen the same screen as settings.
 
 ## Stories
 
 A story is one piece of work, not one prompt:
 
-- A **workflow run** is the turn that launched the workflow, every step session of the run and the final notification, grouped into one story.
+- A **workflow run** is the turn that launched the workflow, every step session of the run, step notifications and the final notification, grouped into one story. Its title comes from the prompt you typed, never from an internal workflow brief.
 - A **session story** is a series of your prompts in one chat session. A pause of more than 30 minutes starts a new story.
 
 Internal workflow briefs and notifications are never shown as your prompts. A story shows up only when it changed at least two files or eight lines, and only after it is complete (the workflow reported back, or Kiro has been idle for 10 minutes in a session or 30 minutes in a run).
 
 ## The narrator
 
-Each short is written by one of three characters: The Crypt Keeper, The Mad Scientist or Ghost of Commits Past.
+Each short is written by one of three characters: The Crypt Keeper, The Mad Scientist or Ghost of Commits Past. The narrator receives only a small, secret-redacted digest of the story, never your files.
 
-- With **Kiro CLI** installed and signed in, the narrator runs `kiro-cli chat --no-interactive` in the background, once per story, with the model you picked (or **Auto**, which lets Kiro pick). It receives only a small, secret-redacted digest of the story, never your files. This uses your Kiro credits once per story; a written short is cached and never paid for twice.
-- Without Kiro CLI, when it is not signed in, when a run fails, or when you pick **No AI: template narration**, a built-in template narrator writes the short. A one-line notice tells you why, and **Make short** tries the AI again.
+- **Kiro CLI**: when it is installed and signed in, the narrator runs `kiro-cli chat --no-interactive` in the background, once per story, with the model you picked (or **Auto**, which lets Kiro pick). This uses your Kiro credits once per story; a written short is cached and never paid for twice.
+- **Narrate in Kiro chat**: without Kiro CLI, the rail button copies a narrator prompt to the clipboard. Paste it into Kiro chat; Kiro writes the reply to a git-ignored file in `.kiro/episodes/narrations/`, and the short updates when the file appears (within 30 minutes, in the same window). Kiro Shorts never types into your chat.
+- **IDE models**: when the IDE offers language models, the setup screen lists them next to the Kiro CLI models. Picking one and pressing Save lets Kiro Shorts narrate with that model through the IDE. When none are found, the screen says so and the option is hidden.
+- **No AI: template narration**: a built-in template narrator writes the short. It is also used when Kiro CLI is missing or not signed in, a run fails, or the IDE model is not available; a one-line notice tells you why, and **Make short** tries the AI again.
 - In automatic mode only stories that end after you saved the setup are narrated by AI. Older stories get template shorts and a **Make short** button.
 
 Kiro Shorts never signs you in. If Kiro CLI is not signed in, run `kiro-cli login` in a terminal yourself.
+
+## Animated shorts
+
+Every short plays as animated scenes drawn in code: a set, the narrator character, props such as a file stack, a code window or a test tube, effects and camera moves, with word-by-word captions. The numbers on screen come from the story itself, and code appears only as the real, redacted change.
+
+With **Animated shorts** turned on in setup, the AI narrator also directs these scenes in the same single call per story. The reply gets longer, so a short uses more Kiro credits. When it is off, for template shorts, or when a directed scene is not valid, shorts use built-in scenes.
 
 ## The feed
 
@@ -37,13 +45,22 @@ The view is a full-height feed with one short at a time:
 
 - **Arrow Up / Arrow Down**, **Page Up / Page Down**, **Home**, **End** or the mouse wheel move between stories. **Space** plays and pauses.
 - The top bar shows the title, the main changed file with its line counts, and a chip while the narrator is writing.
-- The buttons on the right side play and pause, mute, switch the narrator character for this short, open the key file at the changed line, and make or rewrite the short.
+- The large round buttons on the right side play and pause, mute, switch the narrator character for this short, open the key file at the changed line, make or rewrite the short, narrate in Kiro chat, open the channel page and open the settings.
 - The history button opens a small list of all stories. Escape closes it.
-- Captions highlight the narration word by word.
+- A short that plays to its end is marked as watched.
+
+## The channel page
+
+**Kiro Shorts: Open Channel** (also the play icon in the view's title bar and the Open channel button beside a short) opens the channel page in the editor area.
+
+- A grid of thumbnails, each with the title and badges: **New** or **Watched**, **AI** or **Template**, the language and the length.
+- **This workspace** shows the shorts of the folders in this window. **All windows** shows every short Kiro Shorts made in any window, with the folder name.
+- Click a short to play it in a large player, or **Play all** to play the grid from the first. Each short starts the next when it ends; **Previous**, **Next** and **Back to grid** are in the bar above the player.
+- **Fullscreen** uses the screen when the IDE allows it. Otherwise the player fills the page and the editor area is maximized; leaving fullscreen restores it.
 
 ## Sound
 
-- **Voice**: the narration is spoken by a voice installed on this machine, chosen by language (English) and by character. If the machine has no local English voice, the short plays without speech and the captions carry the story.
+- **Voice**: the narration is spoken by a voice installed on this machine, chosen by the narration language and by character. If the machine has no local voice of that language, the short plays without speech and the captions carry the story.
 - **Music** and **effects**: a short music bed per mood and transition sounds, generated in code while the short plays. The music gets quieter while the narrator speaks.
 
 Each part has its own setting, and the mute button silences all of them.
@@ -61,6 +78,7 @@ Clicking the item opens the Reels view.
 ## Commands
 
 - **Kiro Shorts: Open Reels** opens the Reels view.
+- **Kiro Shorts: Open Channel** opens the channel page.
 - **Kiro Shorts: Settings** opens the setup screen as settings (also the gear in the view's title bar).
 - **Kiro Shorts: Set Up Episode Recording** asks once where to record (all Kiro windows or this workspace). Each choice lists the paths it writes, and picking it installs the hooks.
 - **Kiro Shorts: Remove Episode Recording** removes the hook file and the recorder that Kiro Shorts installed, after a confirmation. Recorded episodes and shorts are kept.
@@ -70,25 +88,27 @@ Clicking the item opens the Reels view.
 All settings apply to the whole application, not to a workspace, so a cloned repository cannot change the model or spend your credits.
 
 - `kiroShorts.shorts.mode`: `auto`, `manual` or `off`.
-- `kiroShorts.narrator.model`: `auto`, `template` (no AI) or a model id from `kiro-cli chat --list-models`.
-- `kiroShorts.narrator.language`: `en` (the only language in this release).
+- `kiroShorts.narrator.model`: `auto`, `template` (no AI), a model id from `kiro-cli chat --list-models`, or `lm:` followed by an IDE model id.
+- `kiroShorts.narrator.language`: `en` (English), `tr` (Turkish) or `es` (Spanish).
+- `kiroShorts.shorts.animated`: let the AI narrator direct the animated scenes (off by default).
 - `kiroShorts.audio.voice`, `kiroShorts.audio.music`, `kiroShorts.audio.effects`: on or off.
 
 ## Requirements
 
 - Node.js 20 or later on PATH. The Kiro hooks run the recorder with `node`. If `node` is missing or older, a hook fails and Kiro blocks the prompt, so setup checks `node --version` first and installs nothing when the check fails.
-- A trusted workspace. Kiro runs no hooks in Restricted Mode, and Kiro Shorts runs no git and no Kiro CLI there.
-- Optional: Kiro CLI, signed in, for AI narration.
+- A trusted workspace. Kiro runs no hooks in Restricted Mode, and Kiro Shorts runs no git, no Kiro CLI and no IDE model there.
+- Optional, for AI narration: Kiro CLI, signed in; or Kiro chat; or a language model offered by the IDE.
 
 ## Privacy
 
-- Episodes are written to `.kiro/episodes/` in your workspace, which is git-ignored. Shorts are cached in the extension's own storage folder.
+- Episodes are written to `.kiro/episodes/` in your workspace, which is git-ignored. Shorts and the watched list are kept in the extension's own storage folder.
 - When all Kiro windows are recorded, the recorder in `~/.kiro/kiro-shorts/` also appends each redacted event to `~/.kiro/kiro-shorts/stream/` on this machine. Stream files older than 7 days are deleted, and at most 200 are kept.
-- Prompt text, file paths and code pass secret redaction before they are stored, shown or given to the narrator.
-- The only content that leaves your machine is the redacted story digest, sent by your own Kiro CLI to your Kiro account when AI narration is on. The extension itself makes no network requests and sends no telemetry.
+- Prompt text, file paths and code pass secret redaction before they are stored, shown, copied or given to the narrator.
+- The only content that leaves your machine is the redacted story digest, sent by your own Kiro CLI to your Kiro account, pasted by you into Kiro chat, or sent by the IDE to the IDE model you picked. The extension itself makes no network requests and sends no telemetry.
+- A narrator reply, from any path, is checked field by field before it is used. Directed scenes are plain data from a fixed vocabulary; no code from a reply is ever run.
 - Speech uses only voices that run on this machine.
 - When the extension updates, a recorder copy in a workspace is refreshed automatically. A recorder copy in `~/.kiro/kiro-shorts/` is updated only after you choose **Update** in a notification.
 
 ## License
 
-MIT. The extension bundles React, Shiki and the VS Code codicon font, which keep their own licenses (MIT for most, Apache-2.0 for diff-match-patch-es, CC-BY-4.0 for the codicons). THIRD_PARTY_NOTICES.md in the extension folder lists them with their license texts. Music and sound effects are generated in code and ship no audio files.
+MIT. The extension bundles React, Shiki and the VS Code codicon font, which keep their own licenses (MIT for most, Apache-2.0 for diff-match-patch-es, CC-BY-4.0 for the codicons). THIRD_PARTY_NOTICES.md in the extension folder lists them with their license texts. Music, sound effects, characters and scenes are generated in code and ship no audio or image files.

@@ -58,7 +58,7 @@ function fakeContext(globalState = new FakeMemento()): {
     workspaceState: new FakeMemento(),
     globalState,
     extensionUri: Uri.file(join(base, "extension")),
-    extension: { packageJSON: { version: "0.2.0" } },
+    extension: { packageJSON: { version: "0.3.0" } },
     globalStorageUri: Uri.file(join(base, "storage")),
   };
   return { context: context as unknown as ExtensionContext, subscriptions };

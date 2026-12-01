@@ -17,7 +17,7 @@ kiro-shorts/
 ├── .gitignore
 ├── .kiro/
 │   ├── specs/                # Feature specs (requirements, design, tasks)
-│   └── steering/             # Agent guidance: product.md, tech.md, structure.md, reel-rendering.md, ide-extension.md
+│   └── steering/             # Agent guidance: product.md, tech.md, structure.md, reel-rendering.md, ide-extension.md, scene-language.md
 ├── packages/
 │   ├── core-parser/          # @kiro-shorts/core-parser
 │   │   ├── package.json
@@ -28,6 +28,9 @@ kiro-shorts/
 │   │       ├── clamp-frame.test.ts
 │   │       ├── clamp-frame.property.test.ts
 │   │       └── workspace/    # Workspace invariant tests (manifests, tsconfig, steering)
+│   ├── scene-script/         # @kiro-shorts/scene-script (source-only, zero dependencies)
+│   │   ├── src/              # vocabulary, types, safe-text, validate, fallback, prompt-lines, index.ts
+│   │   └── test/             # Vitest tests in the Node environment (fast-check properties included)
 │   └── reel-player/          # @kiro-shorts/reel-player (source-only, React)
 │       ├── package.json      # exports point at src/index.ts
 │       ├── tsconfig.json     # extends ../../tsconfig.base.json, jsx: react-jsx
@@ -36,6 +39,7 @@ kiro-shorts/
 │       │   ├── index.ts      # Public entry: player runtime and reel API
 │       │   ├── player/       # Player runtime: frame clock, Player, Thumbnail, Sequence
 │       │   └── reels/        # Reel compositions (reel-rendering.md applies here)
+│       │       └── animated/ # Scene-script interpreter AnimatedShot: sets/, cast/, props/, effects/ (scene-language.md)
 │       └── test/             # Vitest tests (player/, reels/, guards/)
 └── apps/
     ├── web-studio/           # @kiro-shorts/web-studio (React 19 + Vite)
@@ -63,9 +67,13 @@ kiro-shorts/
         │   ├── recorder/     # Node hook recorder run by Kiro hooks
         │   ├── host/         # vscode layer: Reels view, status bar, watcher, setup flow, settings, shorts, redaction for the UI
         │   │   ├── story/    # Pure story model: grouping, completion, worth, story diff, story cards
-        │   │   └── narrator/ # Kiro CLI detection and runs, digest, prompt, storyboard checks, template narrator, short store
+        │   │   ├── narrator/ # Kiro CLI detection and runs, digest, prompt, storyboard and scene checks, template narrator, short store
+        │   │   ├── channel/  # Channel panel, entries, folder keys, watched store, editor layout
+        │   │   ├── chat/     # Narrate in Kiro chat: clipboard prompt, reply-file requests and polling
+        │   │   └── lm/       # IDE language models (vscode.lm): model check and narrator requests
         │   └── webview/      # React webview app (DOM only): setup screen, feed, rail, drawer
-        │       ├── reel/     # Story composition and beats (reel-rendering.md applies here)
+        │       ├── channel/  # Channel page: filters, thumbnail grid, large player, play queue, fullscreen
+        │       ├── reel/     # Story composition with animated shots and captions (reel-rendering.md applies here)
         │       └── audio/    # Speech with persona prosody, Web Audio music bed and sound effects
         └── test/             # Vitest tests; test/webview/ opts into jsdom; test/fixtures/ holds synthetic episodes
 ```
@@ -74,6 +82,7 @@ Key paths:
 
 - `packages/core-parser`: the shared, UI-independent parsing package.
 - `packages/reel-player`: the shared reel player and reel compositions, used by both apps.
+- `packages/scene-script`: the scene language (schema, validator, fallback, prompt vocabulary). `.kiro/steering/scene-language.md` is loaded automatically for files matching `packages/scene-script/**` and `packages/reel-player/src/reels/animated/**`.
 - `apps/web-studio`: the browser studio app.
 - `apps/ide-extension`: the IDE extension for Kiro IDE and VS Code with the Kiro extension. `.kiro/steering/ide-extension.md` is loaded automatically for files matching `apps/ide-extension/**`.
 - `packages/reel-player/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `packages/reel-player/**` and `apps/ide-extension/src/webview/reel/**`.
@@ -96,7 +105,16 @@ Key paths:
 
 - `src/player/`: the player runtime (frame clock, `<Player>`, `<Thumbnail>`, `<Sequence>`, `interpolate`, frame context hooks). Only this folder may use `requestAnimationFrame` or `performance.now`.
 - `src/reels/`: the reel compositions, Scene views, code preparation, and the Shiki highlighter. They are pure functions of the frame and their input props.
-- Depends on `@kiro-shorts/core-parser` for its types and consumes only redacted content. It imports nothing from `apps/`.
+- `src/reels/animated/`: `AnimatedShot`, the interpreter of one scene-script shot, and its procedural SVG library (`sets/`, `cast/`, `props/`, `effects/`, seeded `rng.ts`, `motion.ts`, `camera.ts`). It follows `reel-rendering.md` and `scene-language.md`.
+- Depends on `@kiro-shorts/core-parser` for its types and on `@kiro-shorts/scene-script`, and consumes only redacted content. It imports nothing from `apps/`.
+
+### packages/scene-script
+
+`@kiro-shorts/scene-script` owns the scene language: the versioned `SceneScript` schema and vocabulary, the strict validator, the deterministic fallback script and the prompt vocabulary lines. It is source-only (`exports` point at `src/index.ts`) and has zero runtime dependencies.
+
+- Pure and deterministic, with no Node, DOM or React imports, so the extension host, the webview message guards (through `apps/ide-extension/src/shared/`) and reel-player can all import it.
+- Validators never throw and fail closed. The caller passes its own text check (the extension passes "secret redaction leaves it unchanged"); the package does not depend on core-parser.
+- Imports nothing from `apps/` or from other packages.
 
 ### packages/narrator-voice
 
@@ -116,11 +134,11 @@ Key paths:
 
 ### apps/ide-extension
 
-`@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, and the Reels webview view in the Activity Bar.
+`@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, the Reels webview view in the Activity Bar and the channel page in the editor area.
 
-- The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, groups episodes into stories (`src/host/story/`), has shorts narrated through the user's Kiro CLI or the template narrator (`src/host/narrator/`), and posts story cards and shorts to the webview.
+- The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, groups episodes into stories (`src/host/story/`), has shorts narrated through the user's Kiro CLI, Kiro chat (`src/host/chat/`), an IDE language model (`src/host/lm/`) or the template narrator (`src/host/narrator/`), serves the channel page (`src/host/channel/`), and posts story cards, shorts and channel entries to the webviews.
 - The hook recorder (`src/recorder/`) is bundled into one Node script that the hooks copy into a workspace. It records episodes locally and prints nothing.
-- The webview (`src/webview/`) renders the setup screen, the story feed and the shorts with the same libraries and versions as web-studio; `src/webview/audio/` plays speech, music and effects.
+- The webview (`src/webview/`) renders the setup screen, the story feed and the shorts with the same libraries and versions as web-studio; `src/webview/channel/` is the channel page (a lazy chunk); `src/webview/audio/` plays speech, music and effects.
 - Consumes only redacted content: prompt text and paths pass core-parser redaction in the recorder and again in the host before any `postMessage`.
 - Must not import from `apps/web-studio`, not even its build output. Reel reuse goes through `packages/reel-player`, which both apps depend on.
 
@@ -128,7 +146,7 @@ Key paths:
 
 Apps depend on packages, and packages depend on no app.
 
-- `apps/web-studio` and `apps/ide-extension` may depend on `@kiro-shorts/core-parser` and `@kiro-shorts/reel-player` through the `workspace:*` protocol.
+- `apps/web-studio` and `apps/ide-extension` may depend on `@kiro-shorts/core-parser` and `@kiro-shorts/reel-player` through the `workspace:*` protocol; `apps/ide-extension` and `packages/reel-player` also depend on `@kiro-shorts/scene-script`.
 - An app never imports from another app. Code that two apps share moves into a package first.
 - `packages/core-parser` must not import from, or declare a dependency on, anything under `apps/`.
 - A package may depend on another package only if that does not create a cycle.
@@ -160,7 +178,8 @@ Test files use the `*.test.ts` or `*.test.tsx` suffix. Property-based tests writ
 
 - `packages/core-parser`: tests go under `test/`, not next to the source. A test file is named after the module it covers, for example `test/clamp-frame.test.ts` and `test/clamp-frame.property.test.ts` for `clampFrame`.
 - `packages/core-parser/test/workspace/`: workspace invariant tests that read repository files (manifests, tsconfig files, steering front-matter and content).
-- `packages/reel-player`: tests go under `test/` (`test/player/`, `test/reels/`, `test/guards/`) and run under Vitest's jsdom environment; the source guard opts into Node with a `// @vitest-environment node` docblock.
+- `packages/reel-player`: tests go under `test/` (`test/player/`, `test/reels/`, `test/reels/animated/`, `test/guards/`) and run under Vitest's jsdom environment; the source guard opts into Node with a `// @vitest-environment node` docblock.
+- `packages/scene-script`: tests go under `test/` and run in the Node environment.
 - `apps/web-studio`: tests sit next to their source as `*.test.tsx`, for example `src/App.test.tsx` beside `src/App.tsx`. They run under Vitest's jsdom environment.
 - `apps/ide-extension`: tests go under `test/` and run in the Node environment, with `vscode` aliased to `test/vscode-stub.ts`. Webview tests live in `test/webview/` and opt into jsdom with a `// @vitest-environment jsdom` docblock.
 - Every test command runs Vitest in single-run mode (`vitest run`), never watch mode.
