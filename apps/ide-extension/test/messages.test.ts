@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CHANNEL_ENTRIES, type ChannelEntry } from "../src/shared/channel";
+import { MAX_CHANNEL_ENTRIES, MAX_STARRED, type ChannelEntry } from "../src/shared/channel";
 import {
   MAX_POSTED_STORIES,
   isHostMessage,
@@ -51,6 +51,10 @@ describe("isWebviewMessage", () => {
       { type: "fullscreen", on: true },
       { type: "fullscreen", on: false },
       { type: "playing" },
+      { type: "star", id: "100-s1", on: true },
+      { type: "star", id: "100-s1", on: false },
+      { type: "deleteShort", id: "100-s1" },
+      { type: "undoDelete", id: "100-s1" },
     ];
     for (const message of valid) expect(isWebviewMessage(message)).toBe(true);
   });
@@ -83,6 +87,11 @@ describe("isWebviewMessage", () => {
       { type: "maximize", on: true },
       { type: "fullscreen" },
       { type: "fullscreen", on: "yes" },
+      { type: "star", id: "100-s1" },
+      { type: "star", id: "", on: true },
+      { type: "deleteShort" },
+      { type: "deleteShort", id: "" },
+      { type: "undoDelete", id: 4 },
     ];
     for (const message of invalid) expect(isWebviewMessage(message)).toBe(false);
   });
@@ -114,6 +123,8 @@ describe("isHostMessage", () => {
       { type: "pause" },
       { type: "newShort", id: "100-s1" },
       { type: "channel", entries: [{ ...ENTRY, local: false }] },
+      { type: "starred", ids: [] },
+      { type: "starred", ids: ["100-s1", "200-s2"] },
     ];
     for (const message of valid) expect(isHostMessage(message)).toBe(true);
   });
@@ -146,6 +157,10 @@ describe("isHostMessage", () => {
       { type: "newShort", id: "" },
       { type: "channel", entries: [{ ...ENTRY, local: "yes" }] },
       { type: "channel", entries: [{ card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false }] },
+      { type: "starred" },
+      { type: "starred", ids: [""] },
+      { type: "starred", ids: [3] },
+      { type: "starred", ids: Array.from({ length: MAX_STARRED + 1 }, (_, i) => `s${i}`) },
     ];
     for (const message of invalid) expect(isHostMessage(message)).toBe(false);
   });

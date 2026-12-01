@@ -3,7 +3,7 @@
 // guard; anything that fails it is dropped. Environment-neutral: no Node or
 // DOM imports. Cards and shorts carry titles, redacted workspace-relative
 // paths, counts and storyboards: never a prompt or an absolute path.
-import { isChannelEntry, MAX_CHANNEL_ENTRIES, type ChannelEntry } from "./channel";
+import { isChannelEntry, MAX_CHANNEL_ENTRIES, MAX_STARRED, type ChannelEntry } from "./channel";
 import type { HookScope } from "./episode";
 import { isSettings, type Settings } from "./settings";
 import { isStoryCard, type StoryCard } from "./story";
@@ -26,7 +26,9 @@ export type HostMessage =
   /** The other surface started a short: pause this one, so only one player plays. */
   | { type: "pause" }
   /** The short of story `id` just became ready (the feed shows its New short cue). */
-  | { type: "newShort"; id: string };
+  | { type: "newShort"; id: string }
+  /** Ids of the starred shorts (every window), at most `MAX_STARRED`. */
+  | { type: "starred"; ids: string[] };
 export type WebviewMessage =
   | { type: "ready" }
   /** The setup screen's Save button, the user's consent; `scope` null records nothing new. */
@@ -46,7 +48,13 @@ export type WebviewMessage =
   /** The channel's fullscreen fallback: enter Zen mode (and maximize the group), or restore the layout. */
   | { type: "fullscreen"; on: boolean }
   /** A short started playing on this surface. */
-  | { type: "playing" };
+  | { type: "playing" }
+  /** Star (`on`) or unstar the short of story `id`. */
+  | { type: "star"; id: string; on: boolean }
+  /** Delete the cached short of story `id` and hide the story; never touches the workspace. */
+  | { type: "deleteShort"; id: string }
+  /** Undo a recent `deleteShort` of story `id`. */
+  | { type: "undoDelete"; id: string };
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -72,7 +80,11 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
     case "makeShort":
     case "watched":
     case "narrateInChat":
+    case "deleteShort":
+    case "undoDelete":
       return isId(value.id);
+    case "star":
+      return isId(value.id) && typeof value.on === "boolean";
     case "openFile":
       return isId(value.storyId) && isString(value.path) && value.path !== "" && isLine(value.line);
     default:
@@ -98,6 +110,8 @@ export function isHostMessage(value: unknown): value is HostMessage {
       return true;
     case "newShort":
       return isId(value.id);
+    case "starred":
+      return Array.isArray(value.ids) && value.ids.length <= MAX_STARRED && value.ids.every(isId);
     case "channel":
       return (
         Array.isArray(value.entries) &&

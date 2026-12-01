@@ -13,7 +13,10 @@ describe("settings store", () => {
     configValues.set("kiroShorts.audio.music", false);
     configValues.set("kiroShorts.audio.voice", "loud");
     configValues.set("kiroShorts.narrator.language", "de");
-    expect(readSettings()).toEqual({ ...DEFAULT_SETTINGS, shorts: "manual", model: "claude-sonnet-4.5", music: false });
+    configValues.set("kiroShorts.channel.location", "beside");
+    expect(readSettings()).toEqual({ ...DEFAULT_SETTINGS, shorts: "manual", model: "claude-sonnet-4.5", music: false, channel: "beside" });
+    configValues.set("kiroShorts.channel.location", "panel");
+    expect(readSettings().channel).toBe("editor");
     configValues.set("kiroShorts.narrator.model", "--trust-all-tools");
     expect(readSettings().model).toBe("auto");
   });

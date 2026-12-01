@@ -11,6 +11,9 @@ export const LANGUAGE_LABELS: Readonly<Record<NarrationLanguage, string>> = Obje
   tr: "Türkçe",
   es: "Español",
 });
+/** editor: the channel page opens as a tab of the active editor group; beside: next to the active editor. */
+export const CHANNEL_LOCATIONS = ["editor", "beside"] as const;
+export type ChannelLocation = (typeof CHANNEL_LOCATIONS)[number];
 /** Model value that lets Kiro CLI pick the model (no `--model` flag). */
 export const AUTO_MODEL = "auto";
 /** Model value that never calls Kiro CLI: the template narrator writes every short. */
@@ -29,6 +32,8 @@ export interface Settings {
   effects: boolean;
   /** The narrator also directs the scenes of an AI short (a longer reply, still one call per story). */
   animated: boolean;
+  /** Where the channel page opens. */
+  channel: ChannelLocation;
 }
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   shorts: "auto",
@@ -38,8 +43,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   music: true,
   effects: true,
   animated: false,
+  channel: "editor",
 });
-const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects", "animated"];
+const SETTING_KEYS = ["shorts", "model", "language", "voice", "music", "effects", "animated", "channel"];
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,7 +66,8 @@ export function isSettings(value: unknown): value is Settings {
     typeof value.voice === "boolean" &&
     typeof value.music === "boolean" &&
     typeof value.effects === "boolean" &&
-    typeof value.animated === "boolean"
+    typeof value.animated === "boolean" &&
+    isOneOf(CHANNEL_LOCATIONS, value.channel)
   );
 }
 /** Settings from raw stored values; each invalid or missing field takes its default. */
@@ -74,5 +81,6 @@ export function normalizeSettings(raw: Record<string, unknown>): Settings {
     music: flag(raw.music, DEFAULT_SETTINGS.music),
     effects: flag(raw.effects, DEFAULT_SETTINGS.effects),
     animated: flag(raw.animated, DEFAULT_SETTINGS.animated),
+    channel: isOneOf(CHANNEL_LOCATIONS, raw.channel) ? raw.channel : DEFAULT_SETTINGS.channel,
   };
 }

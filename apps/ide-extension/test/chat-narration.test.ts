@@ -32,6 +32,7 @@ let records: Map<string, StoredShort>;
 let posts: HostMessage[];
 let chat: ChatNarration;
 let requests: ChatRequests;
+const hidden = new Set<string>();
 function shortsOf(stories: () => KnownStory[]): Shorts {
   return new Shorts({
     story: (id) => stories().find((entry) => entry.story.id === id),
@@ -46,6 +47,7 @@ function shortsOf(stories: () => KnownStory[]): Shorts {
     setupDone: () => true,
     setupDoneAt: () => 0,
     trusted: () => workspace.isTrusted,
+    hidden: () => hidden,
     folder: () => FOLDER,
     now: () => 5000,
     post: async (message) => posts.push(message),

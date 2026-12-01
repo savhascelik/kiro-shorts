@@ -1,5 +1,5 @@
 // The channel's large player: one queued short at a time, sized to the page,
-// with Back to grid, Previous, Next and Fullscreen. Keys: ArrowLeft and
+// with Back to grid, Previous, Next, Delete short and Fullscreen. Keys: ArrowLeft and
 // ArrowRight move in the queue, as does the wheel (one move per 400 ms), Space plays or pauses, F toggles fullscreen,
 // Escape leaves fullscreen, else returns to the grid. A short that plays to
 // its end is marked watched and the next one starts; after the last one the
@@ -24,6 +24,10 @@ export interface ChannelPlayerProps {
   onQueue: (queue: PlayQueue<ChannelEntry>) => void;
   /** Back to the grid. */
   onClose: () => void;
+  /** Ids of the starred shorts. */
+  starred: ReadonlySet<string>;
+  /** Deletes the cached short of story `id` (the page moves on to the next one). */
+  onDelete: (id: string) => void;
 }
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
 function BarButton({ icon, label, disabled = false, onClick }: { icon: string; label: string; disabled?: boolean; onClick: () => void }) {
@@ -41,7 +45,7 @@ function BarButton({ icon, label, disabled = false, onClick }: { icon: string; l
     </button>
   );
 }
-export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, onClose }: ChannelPlayerProps) {
+export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, onClose, starred, onDelete }: ChannelPlayerProps) {
   const stage = useRef<HTMLDivElement>(null);
   const player = useRef<PlayerRef>(null);
   const [muted, setMuted] = useState(false);
@@ -114,6 +118,7 @@ export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, on
         </span>
         <BarButton icon="chevron-left" label="Previous" disabled={queue.index === 0} onClick={() => go(previousQueue(queue))} />
         <BarButton icon="chevron-right" label="Next" onClick={() => go(nextQueue(queue))} />
+        <BarButton icon="trash" label="Delete short" onClick={() => onDelete(id)} />
         <BarButton
           icon={fullscreen.active ? "screen-normal" : "screen-full"}
           label={fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
@@ -127,6 +132,7 @@ export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, on
         settings={settings}
         restricted={restricted}
         local={entry.local}
+        starred={starred.has(id)}
         player={player}
         muted={muted}
         onMute={() => setMuted((value) => !value)}

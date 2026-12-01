@@ -1,5 +1,5 @@
 // Connects the channel page to the shorts. Answers `ready` with the view
-// state and the channel entries; posts the entries again when the stories,
+// state, the starred ids and the channel entries; posts the entries again when the stories,
 // a short, the settings or the watched state change, and when the page is
 // shown (another window may have stored shorts meanwhile). The page's
 // fullscreen asks for Zen mode (`editor-layout.ts`), and closing the page
@@ -7,13 +7,14 @@
 import type * as vscode from "vscode";
 import type { ChannelEntry } from "../../shared/channel";
 import type { HostMessage, WebviewMessage } from "../../shared/messages";
+import type { ChannelLocation } from "../../shared/settings";
 import type { ViewState } from "../../shared/view-state";
 import type { SettingsPort, StoryFeed } from "../reels-controller";
 import { handleViewMessage, type ViewActions } from "../view-messages";
 /** The parts of the channel panel the controller uses. */
 export interface ChannelPort {
   readonly isReady: boolean;
-  open(): void;
+  open(location: ChannelLocation): void;
   post(message: HostMessage): Promise<boolean>;
   onMessage(listener: (message: WebviewMessage) => void): vscode.Disposable;
   onVisibilityChange(listener: (visible: boolean) => void): vscode.Disposable;
@@ -29,6 +30,8 @@ export interface ChannelControllerDeps {
   settings: SettingsPort;
   actions: ViewActions;
   layout: { setFullscreen(on: boolean): Promise<boolean> };
+  /** Ids of the starred shorts, posted on `ready`. */
+  starred(): string[];
 }
 interface Subscription {
   dispose(): unknown;
@@ -48,9 +51,9 @@ export class ChannelController implements vscode.Disposable {
       settings.onChange(() => void this.postState().then(() => this.postEntries())),
     );
   }
-  /** Opens the channel page, or reveals it. */
+  /** Opens the channel page where the channel location setting says, or reveals it where it is. */
   open(): void {
-    this.deps.panel.open();
+    this.deps.panel.open(this.deps.settings.read().channel);
   }
   /** Posts the current entries when the page is ready. */
   async postEntries(): Promise<void> {
@@ -70,6 +73,7 @@ export class ChannelController implements vscode.Disposable {
     switch (message.type) {
       case "ready":
         await this.postState();
+        await this.deps.panel.post({ type: "starred", ids: this.deps.starred() });
         await this.postEntries();
         return;
       case "fullscreen": {

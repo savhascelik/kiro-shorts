@@ -1,5 +1,6 @@
 // The channel page's list: this window's stories with a short first, then
-// the stored records of every window that this window does not know. Pure.
+// the stored records of every window that this window does not know, without
+// hidden (deleted) stories. Pure.
 // A record plays its narrator script only while animated shorts are on, as
 // a posted short does, and is titled by its storyboard (v0.3 records kept the
 // prompt title in their card).
@@ -23,6 +24,8 @@ export interface ChannelInput {
   snapshots: readonly StoredShort[];
   /** Ids of watched stories. */
   watched: ReadonlySet<string>;
+  /** Ids of hidden (deleted) stories, left out. */
+  hidden: ReadonlySet<string>;
   /** Folder keys of this window's workspace folders. */
   hereKeys: ReadonlySet<string>;
   /** The animated shorts setting. */
@@ -30,12 +33,12 @@ export interface ChannelInput {
   max: number;
 }
 /** Live entries, then snapshots not already live; newest `endedAt` first, at most `max`. */
-export function buildChannelEntries({ live, snapshots, watched, hereKeys, animated, max }: ChannelInput): ChannelEntry[] {
+export function buildChannelEntries({ live, snapshots, watched, hidden, hereKeys, animated, max }: ChannelInput): ChannelEntry[] {
   const seen = new Set<string>();
   const entries: ChannelEntry[] = [];
   const add = (entry: LiveEntry, local: boolean): void => {
     const { card, storyboard, script, hasScene, folder } = entry;
-    if (seen.has(card.id)) return;
+    if (seen.has(card.id) || hidden.has(card.id)) return;
     seen.add(card.id);
     const here = hereKeys.has(folder.key);
     entries.push({ card, storyboard, script, hasScene, folder: folder.name, here, watched: watched.has(card.id), local });

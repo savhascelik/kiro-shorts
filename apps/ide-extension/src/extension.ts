@@ -13,6 +13,8 @@ import { ChannelPanel } from "./host/channel/channel-panel";
 import { ChatNarration, createChatRequests } from "./host/chat/chat-narration";
 import { checkLanguageModels } from "./host/lm/lm-check";
 import { runLm } from "./host/lm/lm-runner";
+import { MAX_HIDDEN, MAX_STARRED, MarkStore } from "./host/channel/mark-store";
+import { ShortDeletion } from "./host/channel/short-deletion";
 import { WatchedStore } from "./host/channel/watched-store";
 import { storedFolder, wireChannel } from "./host/wire-channel";
 import { readEpisodeDiff, readTreeNumstat } from "./host/episode-diff";
@@ -34,7 +36,7 @@ import { StatusBarController } from "./host/status-bar";
 import { folderActiveAt } from "./host/story/open-activity";
 import { StoryEngine } from "./host/story/story-engine";
 import { pruneStream } from "./host/stream-retention";
-import type { ViewActions } from "./host/view-messages";
+import { createViewActions, starredIds } from "./host/wire-actions";
 export const COMMAND_IDS = [
   "kiroShorts.openPanel",
   "kiroShorts.setupRecording",
@@ -113,6 +115,10 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   const panel = new ChannelPanel(context.extensionUri);
   const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath);
+  const channelDir = vscode.Uri.joinPath(context.globalStorageUri, "channel").fsPath;
+  const watched = new WatchedStore(channelDir);
+  const starred = new MarkStore(channelDir, "starred.json", MAX_STARRED);
+  const hidden = new MarkStore(channelDir, "hidden.json", MAX_HIDDEN);
   const shorts = new Shorts({
     story: (id) => engine.story(id),
     store,
@@ -125,25 +131,25 @@ export function activate(context: vscode.ExtensionContext): void {
     now: Date.now,
     // Both surfaces keep the latest short of every story they asked for.
     post: (message) => Promise.all([view.post(message), panel.post(message)]),
+    hidden: () => hidden.ids(),
   });
-  const watched = new WatchedStore(vscode.Uri.joinPath(context.globalStorageUri, "channel").fsPath);
-  const actions: ViewActions = {
-    markWatched: (id) => {
-      watched.mark(id, Date.now());
-      void channel.postEntries();
-    },
-    openChannel: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openChannel")),
-    openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
-    narrateInChat: (id) => chat.narrateInChat(id),
-    // One player at a time: a short that starts on one surface pauses the other.
-    playing: (surface) => void (surface === "feed" ? panel : view).post({ type: "pause" }),
-  };
+  const deletion = new ShortDeletion({ store, hidden, forget: (id) => shorts.forget(id), now: Date.now });
+  const actions = createViewActions({
+    view,
+    panel,
+    watched,
+    starred,
+    deletion,
+    channel: () => channel,
+    chat: () => chat,
+    now: Date.now,
+  });
   const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests() });
   const feed = storyFeed(engine, shorts);
   const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
-  controller = new ReelsController({ rc, view, feed, setup, settings, status, actions });
+  controller = new ReelsController({ rc, view, feed, setup, settings, status, actions, starred: () => starredIds(starred) });
   const ctrl = controller;
-  const channel = wireChannel({ panel, engine, shorts, store, watched, feed, settings, actions, state: () => ctrl.state() });
+  const channel = wireChannel({ panel, engine, shorts, store, watched, starred, hidden, feed, settings, actions, state: () => ctrl.state() });
   context.subscriptions.push(
     watcher,
     engine,

@@ -135,7 +135,7 @@ describe("Feed", () => {
     await render(shorts, [{ ...first, endedAt: first.endedAt + 60_000 }, ...CARDS.slice(1)]);
     expect(posted).toEqual([{ type: "openStory", id: first.id }]);
   });
-  it("has six 44 px rail buttons on a tall stage, Open channel and Settings in the top bar, and marks a short watched when it ends", async () => {
+  it("has seven 44 px rail buttons on a tall stage, Open channel and Settings in the top bar, and marks a short watched when it ends", async () => {
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(800);
     vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(450);
     const driver = installFrameDriver();
@@ -144,7 +144,7 @@ describe("Feed", () => {
     expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["44px", "44px"]);
     expect(labelled("Play").querySelector(".codicon")?.getAttribute("style")).toContain("font-size: 22px");
     const rail = container.querySelector('[role="toolbar"][aria-label="Short actions"]');
-    expect(rail?.querySelectorAll("button")).toHaveLength(6);
+    expect(rail?.querySelectorAll("button")).toHaveLength(7);
     expect(rail?.querySelector('[aria-label="Settings"]')).toBeNull();
     const header = container.querySelector("header");
     expect(header?.querySelector('button[aria-label="Open channel"] .codicon-play-circle')).not.toBeNull();
@@ -202,6 +202,18 @@ describe("Feed", () => {
     expect(labelled("Narrate in Kiro chat").disabled).toBe(true);
     await render(new Map([[id, { short: SHORT, writing: false }]]), CARDS, () => undefined, true);
     expect(labelled("Narrate in Kiro chat").disabled).toBe(true);
+  });
+  it("stars and unstars the short from the rail", async () => {
+    const id = CARDS[0]?.id ?? "";
+    await renderWith({ shorts: new Map([[id, { short: SHORT, writing: false }]]) });
+    expect(labelled("Star short").getAttribute("aria-pressed")).toBe("false");
+    expect(labelled("Star short").querySelector(".codicon-star-empty")).not.toBeNull();
+    await act(async () => labelled("Star short").click());
+    expect(posted.at(-1)).toEqual({ type: "star", id, on: true });
+    await renderWith({ shorts: new Map([[id, { short: SHORT, writing: false }]]), starred: new Set([id]) });
+    expect(labelled("Unstar short").querySelector(".codicon-star-full")).not.toBeNull();
+    await act(async () => labelled("Unstar short").click());
+    expect(posted.at(-1)).toEqual({ type: "star", id, on: false });
   });
   it("offers Rewrite short for an AI short", async () => {
     await render(new Map(), [CARDS[2] as StoryCard]);

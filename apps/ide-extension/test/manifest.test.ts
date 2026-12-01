@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COMMAND_IDS } from "../src/extension";
 import { SETTING_KEYS } from "../src/host/settings-store";
-import { DEFAULT_SETTINGS, SHORTS_MODES, normalizeSettings, type Settings } from "../src/shared/settings";
+import { CHANNEL_LOCATIONS, DEFAULT_SETTINGS, SHORTS_MODES, normalizeSettings, type Settings } from "../src/shared/settings";
 
 interface Manifest {
   version?: string;
@@ -118,7 +118,7 @@ describe("ide-extension manifest", () => {
     expect(channel).toEqual({ command: "kiroShorts.openChannel", title: "Kiro Shorts: Open Channel", icon: "$(play-circle)" });
   });
 
-  it("contributes the six settings with application scope and defaults that normalizeSettings keeps", () => {
+  it("contributes every setting with application scope and defaults that normalizeSettings keeps", () => {
     const configuration = MANIFEST.contributes?.configuration;
     expect(configuration?.title).toBe("Kiro Shorts");
     const properties = configuration?.properties ?? {};
@@ -134,6 +134,7 @@ describe("ide-extension manifest", () => {
     expect(defaults).toEqual({ ...DEFAULT_SETTINGS });
     expect(properties["kiroShorts.shorts.mode"]?.enum).toEqual([...SHORTS_MODES]);
     expect(properties["kiroShorts.narrator.language"]?.enum).toEqual(["en", "tr", "es"]);
+    expect(properties["kiroShorts.channel.location"]?.enum).toEqual([...CHANNEL_LOCATIONS]);
     expect(properties["kiroShorts.narrator.model"]?.markdownDescription).toContain("kiro-cli chat --list-models");
   });
 });

@@ -9,9 +9,12 @@ import { COMMAND_IDS, FOCUS_VIEW_COMMAND, ONBOARDING_REVEALED_KEY, activate } fr
 import { globalTarget } from "../src/hooks/install-target";
 import { REELS_VIEW_ID } from "../src/host/reels-view";
 import { SETUP_DONE_KEY } from "../src/host/setup-flow";
+import { OTHER_FOLDER, recordOf } from "./fixtures/stored-short";
+import { STORYBOARD } from "./webview/story-fixtures";
 import {
   Uri,
   commandHandlers,
+  configValues,
   executedCommands,
   registeredCommands,
   resetStub,
@@ -119,7 +122,7 @@ describe("activate", () => {
     const fake = resolveFakeView(REELS_VIEW_ID);
     fake.send({ type: "ready" });
     await settle();
-    expect(fake.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "stories", "showSettings"]);
+    expect(fake.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "starred", "stories", "showSettings"]);
     await commandHandlers.get("kiroShorts.openSettings")?.();
     expect(fake.posts.at(-1)).toEqual({ type: "showSettings" });
   });
@@ -144,13 +147,58 @@ describe("activate", () => {
     expect(panel?.webview.html).toContain('data-surface="channel"');
     panel?.send({ type: "ready" });
     await settle();
-    expect(panel?.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "channel"]);
+    expect(panel?.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "starred", "channel"]);
     panel?.send({ type: "openSettings" });
     await settle();
     expect(executedCommands.map((call) => call.id)).toContain("kiroShorts.openSettings");
     panel?.dispose();
     await commandHandlers.get("kiroShorts.openChannel")?.();
     expect(webviewPanels).toHaveLength(2);
+  });
+
+  it("stars a short for both surfaces and deletes and restores only its cache file", async () => {
+    const stories = join(base, "storage", "stories");
+    mkdirSync(stories, { recursive: true });
+    const record = recordOf(STORYBOARD, { folder: OTHER_FOLDER });
+    writeFileSync(join(stories, `${STORYBOARD.storyId}.json`), JSON.stringify(record));
+    writeFileSync(join(folder, "a.ts"), "export const a = 1;\n");
+    activate(fakeContext().context);
+    await settle();
+    const view = resolveFakeView(REELS_VIEW_ID);
+    view.send({ type: "ready" });
+    await commandHandlers.get("kiroShorts.openChannel")?.();
+    const panel = webviewPanels[0];
+    panel?.send({ type: "ready" });
+    await settle();
+    const ids = (posts: unknown[]) => posts.filter((m) => (m as { type: string }).type === "channel").map((m) => (m as { entries: { card: { id: string } }[] }).entries.map((e) => e.card.id));
+    expect(ids(panel?.posts ?? []).at(-1)).toEqual([STORYBOARD.storyId]);
+    view.send({ type: "star", id: STORYBOARD.storyId, on: true });
+    await settle();
+    const starred = { type: "starred", ids: [STORYBOARD.storyId] };
+    expect([view.posts.at(-1), panel?.posts.filter((m) => (m as { type: string }).type === "starred").at(-1)]).toEqual([starred, starred]);
+    expect(Object.keys(JSON.parse(readFileSync(join(base, "storage", "channel", "starred.json"), "utf8")).ids)).toEqual([STORYBOARD.storyId]);
+    const workspaceBefore = readFileSync(join(folder, "a.ts"), "utf8");
+    panel?.send({ type: "deleteShort", id: STORYBOARD.storyId });
+    await settle();
+    expect(readdirSync(stories)).toEqual([]);
+    expect(readFileSync(join(folder, "a.ts"), "utf8")).toBe(workspaceBefore);
+    expect(listAll(folder)).toEqual(["a.ts"]);
+    expect(Object.keys(JSON.parse(readFileSync(join(base, "storage", "channel", "hidden.json"), "utf8")).ids)).toEqual([STORYBOARD.storyId]);
+    expect(ids(panel?.posts ?? []).at(-1)).toEqual([]);
+    panel?.send({ type: "openStory", id: STORYBOARD.storyId });
+    await settle();
+    expect(panel?.posts.at(-1)).toEqual({ type: "short", storyId: STORYBOARD.storyId, short: null, writing: false });
+    panel?.send({ type: "undoDelete", id: STORYBOARD.storyId });
+    await settle();
+    expect(JSON.parse(readFileSync(join(stories, `${STORYBOARD.storyId}.json`), "utf8"))).toEqual(record);
+    expect(ids(panel?.posts ?? []).at(-1)).toEqual([STORYBOARD.storyId]);
+  });
+
+  it("opens the channel beside the active editor when the setting says so", async () => {
+    configValues.set("kiroShorts.channel.location", "beside");
+    activate(fakeContext().context);
+    await commandHandlers.get("kiroShorts.openChannel")?.();
+    expect(webviewPanels[0]?.column).toBe(ViewColumn.Beside);
   });
 
   it("prunes the cross-window stream once on activation", () => {

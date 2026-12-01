@@ -27,10 +27,13 @@ export interface FeedProps {
   fresh?: readonly string[];
   /** The user saw (or dismissed) these fresh stories. */
   onFreshSeen?: (ids: readonly string[]) => void;
+  /** Ids of the starred shorts. */
+  starred?: ReadonlySet<string>;
 }
 const NO_FRESH: readonly string[] = [];
+const NO_STARS: ReadonlySet<string> = new Set();
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
-export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = NO_FRESH, onFreshSeen }: FeedProps) {
+export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = NO_FRESH, onFreshSeen, starred = NO_STARS }: FeedProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -118,6 +121,7 @@ export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = 
           entry={shorts.get(card.id)}
           settings={settings}
           restricted={restricted}
+          starred={starred.has(card.id)}
           player={player}
           muted={muted}
           onMute={() => setMuted((value) => !value)}

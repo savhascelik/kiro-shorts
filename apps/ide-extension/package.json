@@ -158,6 +158,20 @@
           "default": true,
           "description": "Play the generated sound effects between beats.",
           "scope": "application"
+        },
+        "kiroShorts.channel.location": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "Open the channel as an editor tab in the active group",
+            "Open the channel beside the active editor"
+          ],
+          "default": "editor",
+          "description": "Where the Kiro Shorts channel page opens. An open channel page is revealed where it is.",
+          "scope": "application"
         }
       }
     }

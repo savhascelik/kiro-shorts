@@ -35,7 +35,9 @@ export const gridStyle: CSSProperties = {
   gridTemplateColumns: `repeat(auto-fill, minmax(${THUMBNAIL_WIDTH}px, 1fr))`,
   gap: 16,
 };
-export const cardStyle: CSSProperties = {
+/** A card: the play button (thumbnail and title) over the row of badges and actions. */
+export const cardStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 6 };
+export const cardPlayStyle: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: 6,
@@ -64,6 +66,22 @@ export const cardTitleStyle: CSSProperties = {
   whiteSpace: "nowrap",
 };
 export const badgeRowStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 4, width: THUMBNAIL_WIDTH };
+export const cardActionsStyle: CSSProperties = { display: "flex", gap: 2, width: THUMBNAIL_WIDTH };
+/** The Undo notice after a delete, fixed at the bottom of the page. */
+export const undoNoticeStyle: CSSProperties = {
+  position: "fixed",
+  left: 16,
+  bottom: 16,
+  zIndex: 20,
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  padding: "6px 10px",
+  borderRadius: 4,
+  color: "var(--vscode-notifications-foreground, var(--vscode-foreground))",
+  background: "var(--vscode-notifications-background, var(--vscode-editorWidget-background))",
+  border: "1px solid var(--vscode-notifications-border, var(--vscode-widget-border, var(--vscode-panel-border)))",
+};
 export const badgeStyle: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",

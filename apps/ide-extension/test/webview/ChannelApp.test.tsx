@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChannelEntry } from "../../src/shared/channel";
 import { ChannelApp } from "../../src/webview/channel/ChannelApp";
 import { formatDuration } from "../../src/webview/channel/ChannelCard";
+import { UNDO_NOTICE_MS } from "../../src/webview/channel/UndoNotice";
 import { buildStoryTimeline } from "../../src/webview/reel/story-timeline";
 import { installDomStubs, installFrameDriver } from "./dom-stubs";
 import { READY_STATE, SHORT } from "./feed-fixtures";
@@ -167,6 +168,68 @@ describe("ChannelApp", () => {
     expect(playerTitle()).toBe(CARD.title);
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(titles()).toHaveLength(2);
+  });
+  it("stars a short from its card and lists only starred shorts of every window under Starred", async () => {
+    await openChannel();
+    expect(container.querySelectorAll('[data-testid="channel-card"] button button')).toHaveLength(0);
+    await click(labelled(`Star ${CARD.title}`));
+    expect(posted.at(-1)).toEqual({ type: "star", id: CARD.id, on: true });
+    await hostSends({ type: "starred", ids: [CARD.id, "900-s9"] });
+    expect(labelled(`Unstar ${CARD.title}`).getAttribute("aria-pressed")).toBe("true");
+    expect(labelled(`Unstar ${CARD.title}`).querySelector(".codicon-star-full")).not.toBeNull();
+    await click(byText("Starred"));
+    expect(byText("Starred").getAttribute("aria-pressed")).toBe("true");
+    expect(titles()).toEqual([CARD.title, "A short from another window"]);
+    expect(badges()[1]).toContain("other-repo");
+    await click(labelled(`Unstar ${CARD.title}`));
+    expect(posted.at(-1)).toEqual({ type: "star", id: CARD.id, on: false });
+    await hostSends({ type: "starred", ids: [] });
+    expect(container.textContent).toContain("No starred shorts yet.");
+  });
+  it("stars the playing short from the player's rail", async () => {
+    await openChannel();
+    await click(byText("Play all"));
+    await hostSends({ type: "short", storyId: CARD.id, short: SHORT, writing: false });
+    await click(labelled("Star short"));
+    expect(posted.at(-1)).toEqual({ type: "star", id: CARD.id, on: true });
+    await hostSends({ type: "starred", ids: [CARD.id] });
+    expect(labelled("Unstar short").getAttribute("aria-pressed")).toBe("true");
+  });
+  it("deletes a short from its card with an Undo notice that Undo or six seconds close", async () => {
+    vi.useFakeTimers();
+    try {
+      await openChannel();
+      await click(labelled(`Delete ${CARD.title}`));
+      expect(posted.at(-1)).toEqual({ type: "deleteShort", id: CARD.id });
+      expect(titles()).toEqual(["Setup screen in one page"]);
+      const notice = () => container.querySelector('[data-testid="undo-notice"]');
+      expect(notice()?.textContent).toContain("Short deleted.");
+      await click(byText("Undo"));
+      expect(posted.at(-1)).toEqual({ type: "undoDelete", id: CARD.id });
+      expect(notice()).toBeNull();
+      await hostSends({ type: "channel", entries: ENTRIES });
+      await click(labelled("Delete Setup screen in one page"));
+      await act(async () => vi.advanceTimersByTime(UNDO_NOTICE_MS - 1));
+      expect(notice()).not.toBeNull();
+      await act(async () => vi.advanceTimersByTime(1));
+      expect(notice()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("deletes the playing short from the player bar and plays the next, or returns to the grid", async () => {
+    await openChannel();
+    await click(byText("Play all"));
+    expect(playerTitle()).toBe(CARD.title);
+    await click(labelled("Delete short"));
+    expect(posted.at(-1)).toEqual({ type: "openStory", id: "300-s3" });
+    expect(posted).toContainEqual({ type: "deleteShort", id: CARD.id });
+    expect(playerTitle()).toBe("Setup screen in one page");
+    expect(container.querySelector('[data-testid="undo-notice"]')).not.toBeNull();
+    await click(labelled("Delete short"));
+    expect(playerTitle()).toBeUndefined();
+    expect(titles()).toEqual([]);
+    expect(container.textContent).toContain("No shorts of this workspace yet.");
   });
   it("falls back to the maximized theater layout when fullscreen is not enabled", async () => {
     await openChannel();

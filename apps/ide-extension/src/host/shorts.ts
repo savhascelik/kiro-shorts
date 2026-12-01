@@ -7,12 +7,14 @@
 // covered (a story that lost its oldest members gets a new id). Every board
 // is stored as a v2 record with the narrator's scene script (animated AI
 // shorts) or none, so the channel of any window can play it; a story this
-// window does not know opens from that record. No vscode import.
+// window does not know opens from that record. A hidden (deleted) story has
+// no short: it is never narrated, listed or opened. No vscode import.
 import type { HostMessage } from "../shared/messages";
 import { TEMPLATE_MODEL, type Settings } from "../shared/settings";
 import type { StoredFolder, StoredShort } from "../shared/stored-short";
 import type { FallbackReason, Short, Storyboard } from "../shared/storyboard";
 import type { LiveEntry } from "./channel/channel-entries";
+import { FALLBACK_NOTICES } from "./fallback-notices";
 import type { NarrateJob } from "./narrator/narrator-service";
 import { cardScriptFacts, postedScript, type NarrationResult } from "./narrator/scene-scripts";
 import { buildDigest } from "./narrator/story-digest";
@@ -21,17 +23,7 @@ import { isPaid, PaidMembers } from "./paid-members";
 import { narratorJobOf, storedShortOf, toShort, type NarratorJob } from "./short-view";
 import { buildStoryCard } from "./story/story-card";
 import type { KnownStory, ShortInfo } from "./story/story-engine";
-/** One-line notices of a template short that stands in for an AI short. */
-export const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string | null>> = Object.freeze({
-  "no-ai": null,
-  "cli-missing": "Kiro CLI was not found, so the template narrator wrote this short.",
-  "signed-out": "Kiro CLI is not signed in, so the template narrator wrote this short.",
-  timeout: "The narrator took too long, so the template narrator wrote this short.",
-  failed: "The narrator run failed, so the template narrator wrote this short.",
-  "invalid-output": "The narrator reply was not usable, so the template narrator wrote this short.",
-  restricted: "Restricted Mode: the template narrator wrote this short.",
-  "lm-missing": "The IDE language model is not available, so the template narrator wrote this short.",
-});
+export { FALLBACK_NOTICES };
 export interface ShortsDeps {
   story(id: string): KnownStory | undefined;
   store: {
@@ -50,6 +42,8 @@ export interface ShortsDeps {
   folder(root: string): StoredFolder;
   now(): number;
   post(message: HostMessage): Promise<unknown>;
+  /** Ids of the hidden (deleted) stories, read again on every call. */
+  hidden(): ReadonlySet<string>;
 }
 type Listener = (id: string) => void;
 const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
@@ -88,18 +82,19 @@ export class Shorts {
   async open(id: string): Promise<void> {
     const known = this.deps.story(id);
     if (known !== undefined) {
-      await this.postShort(known, this.resultFor(known));
+      await this.postShort(known, this.resultFor(known, this.deps.hidden()));
       return;
     }
-    const record = this.deps.store.snapshot(id);
+    const record = this.deps.hidden().has(id) ? null : this.deps.store.snapshot(id);
     await this.deps.post({ type: "short", storyId: id, short: record === null ? null : this.recordShort(record), writing: false });
   }
   /** The worthy stories of `stories` that have a short, made as `open` makes it. */
   liveEntries(stories: readonly KnownStory[]): LiveEntry[] {
     const entries: LiveEntry[] = [];
+    const hidden = this.deps.hidden();
     for (const known of stories) {
       if (!known.worthy) continue;
-      const result = this.resultFor(known);
+      const result = this.resultFor(known, hidden);
       if (result === null) continue;
       const { stats, changes, complete } = known;
       const card = buildStoryCard(known.story, { stats, files: changes.files, complete, ...this.info(known) });
@@ -111,8 +106,17 @@ export class Shorts {
   /** Writes a short of `id` now; the feed plays the current or a template short meanwhile. */
   async make(id: string): Promise<void> {
     const known = this.deps.story(id);
-    if (known === undefined) return;
+    if (known === undefined || this.deps.hidden().has(id)) return;
     await this.write(known);
+  }
+  /** The ids of the hidden (deleted) stories. */
+  hiddenIds(): ReadonlySet<string> {
+    return this.deps.hidden();
+  }
+  /** Drops the cached short of `id` (after a delete or an undo) and reports its card changed. */
+  forget(id: string): void {
+    this.results.delete(id);
+    this.emit(this.changeListeners, id);
   }
   /** Folder, title, digest and reply context of a story this window knows, for a Kiro chat request. */
   chatJob(id: string): NarratorJob | undefined {
@@ -136,6 +140,7 @@ export class Shorts {
   async storyCompleted(known: KnownStory): Promise<void> {
     const settings = this.deps.settings();
     if (!this.deps.setupDone() || settings.shorts !== "auto" || !known.worthy || !this.deps.trusted()) return;
+    if (this.deps.hidden().has(known.story.id)) return;
     const doneAt = this.deps.setupDoneAt();
     if (doneAt === null || known.story.endedAt <= doneAt) return;
     const board = this.stored(known)?.storyboard ?? null;
@@ -181,8 +186,9 @@ export class Shorts {
     const ctx = { storyId: known.story.id, memberIds: known.memberIds, language: this.deps.settings().language };
     return withoutScript(templateStoryboard(known.story, digest, ctx, reason));
   }
-  /** The stored result, else a stored template in automatic mode; old templates are rebuilt. */
-  private resultFor(known: KnownStory): NarrationResult | null {
+  /** The stored result, else a stored template in automatic mode; old templates are rebuilt; null when hidden. */
+  private resultFor(known: KnownStory, hidden: ReadonlySet<string>): NarrationResult | null {
+    if (hidden.has(known.story.id)) return null;
     const result = this.stored(known);
     if (result === null) {
       if (this.deps.settings().shorts !== "auto") return null;

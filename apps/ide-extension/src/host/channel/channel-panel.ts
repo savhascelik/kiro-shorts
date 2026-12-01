@@ -1,9 +1,10 @@
 // The channel page: one webview panel in the editor area. `open` reveals the
-// panel when it exists, else creates it. Same port shape as the Reels view:
+// panel where it is when it exists, else creates it at the channel location. Same port shape as the Reels view:
 // posts only after `ready`, and incoming messages that fail
 // `isWebviewMessage` are dropped.
 import * as vscode from "vscode";
 import { isWebviewMessage, type HostMessage, type WebviewMessage } from "../../shared/messages";
+import type { ChannelLocation } from "../../shared/settings";
 import { renderWebview, webviewRootOf } from "../reels-view";
 export const CHANNEL_PANEL_TYPE = "kiroShorts.channel";
 export const CHANNEL_PANEL_TITLE = "Kiro Shorts Channel";
@@ -17,14 +18,18 @@ export class ChannelPanel implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private ready = false;
   constructor(private readonly extensionUri: vscode.Uri) {}
-  /** Reveals the channel panel, creating it in the active editor group the first time. */
-  open(): void {
+  /**
+   * Reveals the channel panel where it is, else creates it: as a tab of the
+   * active editor group (`editor`) or beside the active editor (`beside`).
+   */
+  open(location: ChannelLocation = "editor"): void {
     if (this.panel !== undefined) {
       this.panel.reveal();
       return;
     }
     const webviewRoot = webviewRootOf(this.extensionUri);
-    const panel = vscode.window.createWebviewPanel(CHANNEL_PANEL_TYPE, CHANNEL_PANEL_TITLE, vscode.ViewColumn.Active, {
+    const column = location === "beside" ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active;
+    const panel = vscode.window.createWebviewPanel(CHANNEL_PANEL_TYPE, CHANNEL_PANEL_TITLE, column, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: [webviewRoot],

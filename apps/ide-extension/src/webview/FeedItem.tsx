@@ -45,6 +45,8 @@ export interface FeedItemProps {
   restricted: boolean;
   /** The story is one of this window's (false for a channel short of another window); default true. */
   local?: boolean;
+  /** The short is starred; default false. The rail's star posts `star`. */
+  starred?: boolean;
   player: RefObject<PlayerRef | null>;
   muted: boolean;
   onMute: () => void;
@@ -115,6 +117,7 @@ function TopBar({ card, writing, settings, onHistory, onChannel, onSettings }: T
 export function FeedItem(props: FeedItemProps) {
   const { card, entry, settings, player, muted, onMute, onHistory } = props;
   const local = props.local ?? true;
+  const starred = props.starred ?? false;
   const stage = useRef<HTMLDivElement>(null);
   const size = usePlayerSize(stage);
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -177,6 +180,8 @@ export function FeedItem(props: FeedItemProps) {
           onMute={onMute}
           personaLabel={storyboard === null ? null : PERSONA_STYLES[storyboard.persona].label}
           onPersona={() => storyboard !== null && setPersona(nextPersona(storyboard.persona))}
+          starred={starred}
+          onStar={() => postToHost({ type: "star", id: card.id, on: !starred })}
           fileLabel={file === null ? null : shortPath(file.path)}
           onOpenFile={() => file !== null && postToHost({ type: "openFile", storyId: card.id, path: file.path, line: file.line })}
           makeLabel={makeLabel}

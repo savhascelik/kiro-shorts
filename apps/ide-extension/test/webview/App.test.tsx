@@ -104,6 +104,14 @@ describe("App", () => {
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Dismiss new shorts"]')?.click());
     expect(cue()).toBeNull();
   });
+  it("keeps the host's starred ids and shows the active short as starred", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: CARDS });
+    await hostSends({ type: "short", storyId: CARDS[0]?.id, short: SHORT, writing: false });
+    expect(container.querySelector('button[aria-label="Star short"]')).not.toBeNull();
+    await hostSends({ type: "starred", ids: [CARDS[0]?.id] });
+    expect(container.querySelector('button[aria-label="Unstar short"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
   it("explains an empty feed and opens the settings from it", async () => {
     await hostSends({ type: "state", state: { ...READY_STATE, recording: "off" } });
     await hostSends({ type: "stories", stories: [] });

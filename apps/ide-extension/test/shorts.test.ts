@@ -38,6 +38,8 @@ interface Options {
   stored?: Storyboard[];
   /** v2 records already on disk. */
   records?: StoredShort[];
+  /** Hidden (deleted) story ids. */
+  hidden?: Set<string>;
 }
 function setup(stories: KnownStory[], options: Options = {}) {
   const boards = new Map<string, Storyboard>((options.stored ?? []).map((board) => [board.storyId, board]));
@@ -72,6 +74,7 @@ function setup(stories: KnownStory[], options: Options = {}) {
     folder: () => FOLDER,
     now: () => SAVED_AT,
     post: async (message) => posts.push(message),
+    hidden: () => options.hidden ?? new Set(),
   });
   return { shorts, boards, records, posts, runs, detect };
 }
@@ -354,5 +357,31 @@ describe("Shorts.storyCompleted", () => {
       expect(runs).toEqual([]);
       expect(detect).not.toHaveBeenCalled();
     }
+  });
+});
+describe("hidden (deleted) stories", () => {
+  it("are never narrated, listed, made or opened, and forget reports a change", async () => {
+    const hidden = new Set([STORY.story.id]);
+    const { shorts, runs, detect, posts, boards } = setup([STORY], { hidden });
+    await shorts.storyCompleted(STORY);
+    await shorts.make(STORY.story.id);
+    expect(runs).toEqual([]);
+    expect(detect).not.toHaveBeenCalled();
+    expect(shorts.liveEntries([STORY])).toEqual([]);
+    await shorts.open(STORY.story.id);
+    expect(shortPosts(posts)).toEqual([{ type: "short", storyId: STORY.story.id, short: null, writing: false }]);
+    expect(boards.has(STORY.story.id)).toBe(false);
+    const changed: string[] = [];
+    shorts.onChange((id) => changed.push(id));
+    hidden.clear();
+    shorts.forget(STORY.story.id);
+    expect(changed).toEqual([STORY.story.id]);
+    expect(shorts.liveEntries([STORY])).toHaveLength(1);
+  });
+  it("answer null for a hidden record of another window", async () => {
+    const other = recordOf({ ...STORYBOARD, storyId: "other-1" });
+    const { shorts, posts } = setup([], { records: [other], hidden: new Set(["other-1"]) });
+    await shorts.open("other-1");
+    expect(shortPosts(posts)[0]?.short).toBeNull();
   });
 });

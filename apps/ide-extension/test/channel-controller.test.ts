@@ -8,10 +8,10 @@ import { EXIT_ZEN_COMMAND, EditorLayout, MAXIMIZE_COMMAND, ZEN_COMMAND } from ".
 import type { StoryFeed } from "../src/host/reels-controller";
 import type { ChannelEntry } from "../src/shared/channel";
 import type { HostMessage, WebviewMessage } from "../src/shared/messages";
-import { DEFAULT_SETTINGS } from "../src/shared/settings";
+import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
 import { CARD, STORYBOARD, scriptFor } from "./webview/story-fixtures";
 import { READY_STATE } from "./webview/feed-fixtures";
-import { EventEmitter, Uri, builtinCommands, executedCommands, resetStub, webviewPanels } from "./vscode-stub";
+import { EventEmitter, Uri, ViewColumn, builtinCommands, executedCommands, resetStub, webviewPanels } from "./vscode-stub";
 const ENTRY: ChannelEntry = {
   card: CARD,
   storyboard: STORYBOARD,
@@ -28,6 +28,7 @@ let calls: string[];
 let entries: ChannelEntry[];
 let fullscreenCalls: boolean[];
 let ready: boolean;
+let settings: Settings;
 const messages = new EventEmitter<WebviewMessage>();
 const visibility = new EventEmitter<boolean>();
 const disposals = new EventEmitter<void>();
@@ -49,7 +50,7 @@ function controller(): ChannelController {
       get isReady() {
         return ready;
       },
-      open: () => void calls.push("panel.open"),
+      open: (location) => void calls.push(`panel.open:${location}`),
       post: async (message) => (ready ? (posts.push(message), true) : false),
       onMessage: messages.event,
       onVisibilityChange: visibility.event,
@@ -58,14 +59,18 @@ function controller(): ChannelController {
     state: () => READY_STATE,
     entries: () => entries,
     feed,
-    settings: { read: () => DEFAULT_SETTINGS, onChange: settingsChanges.event },
+    settings: { read: () => settings, onChange: settingsChanges.event },
     actions: {
       markWatched: (id) => void calls.push(`watched:${id}`),
       openChannel: async () => void calls.push("openChannel"),
       openSettings: async () => void calls.push("openSettings"),
       narrateInChat: async (id) => void calls.push(`chat:${id}`),
       playing: (surface) => void calls.push(`playing:${surface}`),
+      star: async (id, on) => void calls.push(`star:${id}:${on}`),
+      deleteShort: async (id) => void calls.push(`delete:${id}`),
+      undoDelete: async (id) => void calls.push(`undo:${id}`),
     },
+    starred: () => ["100-s1"],
     layout: {
       setFullscreen: async (on) => {
         fullscreenCalls.push(on);
@@ -86,6 +91,7 @@ beforeEach(() => {
   entries = [ENTRY];
   fullscreenCalls = [];
   ready = false;
+  settings = { ...DEFAULT_SETTINGS };
 });
 describe("ChannelController", () => {
   it("answers ready with the state and the entries, and reposts entries on every change while ready", async () => {
@@ -93,7 +99,11 @@ describe("ChannelController", () => {
     feedChanges.fire();
     expect(posts).toEqual([]);
     await send({ type: "ready" });
-    expect(posts).toEqual([{ type: "state", state: READY_STATE }, { type: "channel", entries: [ENTRY] }]);
+    expect(posts).toEqual([
+      { type: "state", state: READY_STATE },
+      { type: "starred", ids: ["100-s1"] },
+      { type: "channel", entries: [ENTRY] },
+    ]);
     posts.length = 0;
     entries = [];
     feedChanges.fire();
@@ -115,8 +125,24 @@ describe("ChannelController", () => {
     await send({ type: "watched", id: "100-s1" });
     await send({ type: "openSettings" });
     await send({ type: "narrateInChat", id: "100-s1" });
+    await send({ type: "star", id: "100-s1", on: false });
+    await send({ type: "deleteShort", id: "100-s1" });
+    await send({ type: "undoDelete", id: "100-s1" });
     channel.open();
-    expect(calls).toEqual(["open:100-s1", "make:100-s1", "watched:100-s1", "openSettings", "chat:100-s1", "panel.open"]);
+    settings = { ...settings, channel: "beside" };
+    channel.open();
+    expect(calls).toEqual([
+      "open:100-s1",
+      "make:100-s1",
+      "watched:100-s1",
+      "openSettings",
+      "chat:100-s1",
+      "star:100-s1:false",
+      "delete:100-s1",
+      "undo:100-s1",
+      "panel.open:editor",
+      "panel.open:beside",
+    ]);
     channel.dispose();
   });
   it("goes fullscreen for the page, answers with the layout, and restores when the panel closes", async () => {
@@ -194,10 +220,11 @@ describe("ChannelPanel", () => {
     panel.onMessage((message) => received.push(message));
     panel.onDispose(() => closed.push("closed"));
     panel.open();
-    panel.open();
+    panel.open("beside");
     expect(webviewPanels).toHaveLength(1);
     const fake = webviewPanels[0];
     expect(fake?.reveals).toBe(1);
+    expect(fake?.column).toBe(ViewColumn.Active);
     expect(fake?.webview.html).toContain('<div id="root" data-surface="channel"></div>');
     expect(await panel.post({ type: "channel", entries: [] })).toBe(false);
     fake?.send({ type: "probe" });
@@ -208,8 +235,9 @@ describe("ChannelPanel", () => {
     expect(fake?.posts).toEqual([{ type: "channel", entries: [] }]);
     fake?.dispose();
     expect([panel.isReady, panel.isVisible, closed]).toEqual([false, false, ["closed"]]);
-    panel.open();
+    panel.open("beside");
     expect(webviewPanels).toHaveLength(2);
+    expect(webviewPanels[1]?.column).toBe(ViewColumn.Beside);
     panel.dispose();
   });
 });

@@ -1,11 +1,12 @@
 // The one-screen setup: recording scope, shorts mode, narrator model,
-// language and sound on one page. Its Save button is the single consent:
+// language, sound and the channel location on one page. Its Save button is the single consent:
 // nothing is posted before it except the Kiro CLI check. Cancel appears when
 // the screen was reopened from the gear.
 import { useEffect, useState } from "react";
 import type { HookScope } from "../shared/episode";
 import type { Settings } from "../shared/settings";
 import type { RecordingScope, ViewState } from "../shared/view-state";
+import { SetupChannel } from "./SetupChannel";
 import { SetupNarrator } from "./SetupNarrator";
 import { SetupRecording } from "./SetupRecording";
 import { buttonRowStyle, errorStyle, linkButtonStyle, primaryButtonStyle, rootStyle } from "./styles";
@@ -39,6 +40,7 @@ export function SetupScreen({ state, onSaved, onCancel }: SetupScreenProps) {
     <main style={{ ...rootStyle, overflowY: "auto", maxHeight: "100vh", boxSizing: "border-box" }} aria-label="Kiro Shorts setup">
       <SetupRecording state={state} scope={restricted ? null : scope} onScope={setScope} />
       <SetupNarrator state={state} draft={draft} onDraft={setDraft} />
+      <SetupChannel draft={draft} onDraft={setDraft} />
       {state.setupError === null ? null : (
         <p role="alert" style={errorStyle}>
           {state.setupError}

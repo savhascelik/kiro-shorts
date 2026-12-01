@@ -7,6 +7,8 @@ import { isStoryCard, type StoryCard } from "./story";
 import { isScriptOf, isStoryboard, type Storyboard } from "./storyboard";
 /** Most entries one `channel` message carries. */
 export const MAX_CHANNEL_ENTRIES = 100;
+/** Most starred story ids kept, and the most one `starred` message carries. */
+export const MAX_STARRED = 300;
 export interface ChannelEntry {
   card: StoryCard;
   storyboard: Storyboard;

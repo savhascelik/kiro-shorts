@@ -1,5 +1,5 @@
 // Connects the Reels view, the story feed, the setup flow, the settings and
-// the status bar. Answers `ready` with the state and the story cards, saves
+// the status bar. Answers `ready` with the state, the starred ids and the story cards (hidden stories left out), saves
 // the one-screen setup (its Save button is the consent), runs the narrator
 // check, opens and makes shorts, opens a story's files, tells the view about
 // each new short (its New short cue), and counts the shorts that became ready
@@ -63,12 +63,17 @@ export interface ControllerDeps {
   settings: SettingsPort;
   status: StatusSink;
   actions: ViewActions;
+  /** Ids of the starred shorts, posted on `ready`. */
+  starred(): string[];
 }
 /** The feed of `engine` with the shorts of `shorts`. */
 export function storyFeed(engine: StoryEngine, shorts: Shorts): StoryFeed {
   return {
     loaded: () => engine.loaded,
-    cards: () => engine.cards((known) => shorts.info(known)),
+    cards: () => {
+      const hidden = shorts.hiddenIds();
+      return engine.cards((known) => shorts.info(known)).filter((card) => !hidden.has(card.id));
+    },
     root: (id) => engine.story(id)?.story.root,
     open: (id) => shorts.open(id),
     make: (id) => shorts.make(id),
@@ -156,6 +161,7 @@ export class ReelsController implements vscode.Disposable {
     switch (message.type) {
       case "ready":
         await this.refresh();
+        await this.deps.view.post({ type: "starred", ids: this.deps.starred() });
         await this.postStories();
         if (this.settingsPending) {
           this.settingsPending = false;

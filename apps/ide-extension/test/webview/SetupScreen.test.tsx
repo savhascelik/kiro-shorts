@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewState } from "../../src/shared/view-state";
 import { CREDITS_TEXT, LANGUAGE_TEXT, LM_CONSENT_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
 import { ANIMATED_TEXT } from "../../src/webview/SetupAnimated";
+import { CHANNEL_TEXT } from "../../src/webview/SetupChannel";
 import { PER_FOLDER_EPISODES, RESTRICTED_TEXT } from "../../src/webview/SetupRecording";
 import { SetupScreen } from "../../src/webview/SetupScreen";
 import { STATE } from "./feed-fixtures";
@@ -91,6 +92,16 @@ describe("SetupScreen", () => {
       scope: "workspace",
     });
     expect(saved).toBe(1);
+  });
+  it("picks where the channel page opens, as an editor tab by default", async () => {
+    await render(STATE);
+    const location = () => container.querySelector<HTMLSelectElement>('select[aria-label="Channel page opens"]');
+    expect(location()?.value).toBe("editor");
+    expect([...(location()?.options ?? [])].map((option) => option.textContent)).toEqual(["As an editor tab", "Beside the active editor"]);
+    expect(container.textContent).toContain(CHANNEL_TEXT);
+    await select("Channel page opens", "beside");
+    await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Save"))?.click());
+    expect(posted.at(-1)).toMatchObject({ type: "saveSetup", settings: { ...STATE.settings, channel: "beside" } });
   });
   it("offers animated shorts with the credits consent, off by default, hidden for the template narrator", async () => {
     const checkbox = () => container.querySelector<HTMLInputElement>('input[aria-label="Animated shorts"]');

@@ -22,6 +22,11 @@ export function nextQueue<T>(queue: PlayQueue<T>): PlayQueue<T> {
 export function previousQueue<T>(queue: PlayQueue<T>): PlayQueue<T> {
   return { items: queue.items, index: Math.max(queue.index - 1, 0) };
 }
+/** The queue without the current item, now at the item after it; done when that was the last. */
+export function dropCurrent<T>(queue: PlayQueue<T>): PlayQueue<T> {
+  const items = queue.items.filter((_, index) => index !== queue.index);
+  return { items, index: Math.min(queue.index, items.length) };
+}
 /** True when nothing is left to play. */
 export function isDone<T>(queue: PlayQueue<T>): boolean {
   return queue.index >= queue.items.length;

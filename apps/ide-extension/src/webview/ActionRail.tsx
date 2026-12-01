@@ -1,7 +1,7 @@
-// The vertical button rail on the short: play, mute, persona, go to the code
+// The vertical button rail on the short: play, mute, persona, star, go to the code
 // moment's file and line, make or rewrite the short, and narrate it in Kiro
 // chat. The last three act on a story of this window only, so a short of
-// another window shows just play, mute and persona. On a short stage the
+// another window shows just play, mute, persona and star. On a short stage the
 // buttons are compact. Codicons only; each button names its action in
 // `aria-label` and `title`.
 import type { RefObject } from "react";
@@ -30,6 +30,9 @@ export interface ActionRailProps {
   onMute: () => void;
   personaLabel: string | null;
   onPersona: () => void;
+  /** The short is starred (the channel's Starred filter lists it). */
+  starred: boolean;
+  onStar: () => void;
   /** Label of the code moment's file; null disables Go to file. */
   fileLabel: string | null;
   onOpenFile: () => void;
@@ -91,6 +94,14 @@ export function ActionRail(props: ActionRailProps) {
         compact={compact}
         disabled={!props.hasShort}
         onClick={props.onPersona}
+      />
+      <RailButton
+        icon={props.starred ? "star-full" : "star-empty"}
+        label={props.starred ? "Unstar short" : "Star short"}
+        compact={compact}
+        disabled={!props.hasShort}
+        pressed={props.starred}
+        onClick={props.onStar}
       />
       {props.local ? (
         <>

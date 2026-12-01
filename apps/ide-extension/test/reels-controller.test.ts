@@ -47,7 +47,9 @@ let badges: number[];
 let runs: (readonly string[])[];
 let detects: number;
 let actionCalls: string[];
+let hidden: Set<string>;
 let settings: Settings;
+let shorts: Shorts;
 let engine: StoryEngine;
 let controller: ReelsController;
 const entries: StoryEntry[] = [];
@@ -81,6 +83,7 @@ beforeEach(async () => {
   runs = [];
   detects = 0;
   actionCalls = [];
+  hidden = new Set();
   settings = { ...DEFAULT_SETTINGS };
   view.isVisible = false;
   view.isReady = false;
@@ -129,7 +132,7 @@ beforeEach(async () => {
     changed: () => void controller.refresh(),
   });
   const stored = new Map<string, StoredShort>();
-  const shorts = new Shorts({
+  shorts = new Shorts({
     story: (id) => engine.story(id),
     store: {
       get: (id) => stored.get(id)?.storyboard ?? null,
@@ -144,6 +147,7 @@ beforeEach(async () => {
     setupDone: () => setup.done(),
     setupDoneAt: () => setup.doneAt(),
     trusted: () => workspace.isTrusted,
+    hidden: () => hidden,
     post,
   });
   controller = new ReelsController({
@@ -170,7 +174,11 @@ beforeEach(async () => {
       openSettings: async () => void actionCalls.push("settings"),
       narrateInChat: async (id) => void actionCalls.push(`chat:${id}`),
       playing: (surface) => void actionCalls.push(`playing:${surface}`),
+      star: async (id, on) => void actionCalls.push(`star:${id}:${on}`),
+      deleteShort: async (id) => void actionCalls.push(`delete:${id}`),
+      undoDelete: async (id) => void actionCalls.push(`undo:${id}`),
     },
+    starred: () => ["starred-1"],
   });
   await engine.refresh();
 });
@@ -179,9 +187,10 @@ afterEach(() => {
   rmSync(base, { recursive: true, force: true });
 });
 describe("ReelsController", () => {
-  it("answers ready with the state and the story cards", async () => {
+  it("answers ready with the state, the starred ids and the story cards", async () => {
     await send({ type: "ready" });
-    expect(posts.map((m) => m.type)).toEqual(["state", "stories"]);
+    expect(posts.map((m) => m.type)).toEqual(["state", "starred", "stories"]);
+    expect(byType("starred")).toEqual([{ type: "starred", ids: ["starred-1"] }]);
     expect(lastState()).toMatchObject({
       recording: "off",
       restricted: false,
@@ -275,6 +284,25 @@ describe("ReelsController", () => {
     expect(statuses.every(([, unseen]) => unseen === 0)).toBe(true);
     expect(badges).toEqual([]);
   });
+  it("passes star, delete and undo to the shared actions", async () => {
+    await send({ type: "ready" });
+    await send({ type: "star", id: "100-s1", on: true });
+    await send({ type: "deleteShort", id: "100-s1" });
+    await send({ type: "undoDelete", id: "100-s1" });
+    expect(actionCalls).toEqual(["star:100-s1:true", "delete:100-s1", "undo:100-s1"]);
+  });
+  it("leaves hidden stories out of the cards and reposts them when the shorts forget a story", async () => {
+    await send({ type: "ready" });
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    hidden.add(id);
+    shorts.forget(id);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(byType("stories").at(-1)?.stories).toEqual([]);
+    hidden.delete(id);
+    shorts.forget(id);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(byType("stories").at(-1)?.stories.map((card) => card.id)).toEqual([id]);
+  });
   it("reports playing on the feed surface", async () => {
     await send({ type: "ready" });
     await send({ type: "playing" });
@@ -292,7 +320,7 @@ describe("ReelsController", () => {
     await controller.showSettings();
     expect(posts).toEqual([]);
     await send({ type: "ready" });
-    expect(posts.map((m) => m.type)).toEqual(["state", "stories", "showSettings"]);
+    expect(posts.map((m) => m.type)).toEqual(["state", "starred", "stories", "showSettings"]);
     await controller.showSettings();
     expect(posts.at(-1)).toEqual({ type: "showSettings" });
   });
