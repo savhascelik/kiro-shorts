@@ -15,6 +15,7 @@ This list comes from the webview bundle's source maps (the main bundle and the l
 | @shikijs/types | 4.6.0 | MIT | Copyright (c) 2021 Pine Wu; Copyright (c) 2023 Anthony Fu <https://github.com/antfu> |
 | @shikijs/vscode-textmate | 10.1.0 | MIT | Copyright (c) Microsoft Corporation |
 | @vscode/codicons | 0.0.45 | CC-BY-4.0 | Copyright (c) Microsoft Corporation |
+| ansi-sequence-parser | 1.1.3 | MIT | Copyright (c) blake-mealey |
 | ccount | 2.0.1 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | character-entities-html4 | 2.1.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
 | character-entities-legacy | 3.0.0 | MIT | Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com> |
@@ -498,6 +499,34 @@ Creative Commons may be contacted at creativecommons.org.
 ---
 
 Git Logo by [Jason Long](https://bsky.app/profile/jasonlong.me) is licensed under the [Creative Commons Attribution 3.0 Unported License](https://creativecommons.org/licenses/by/3.0/).
+```
+
+### ansi-sequence-parser 1.1.3
+
+`@shikijs/core` 4.6.0 inlines this package into its own `dist/index.mjs`, so it is not a separate entry in `node_modules`. The published package declares `"license": "MIT"` and author `blake-mealey` (https://github.com/blake-mealey/ansi-sequence-parser) and ships no license file, so the standard MIT text follows.
+
+```text
+MIT License
+
+Copyright (c) blake-mealey
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### ccount 2.0.1, character-entities-html4 2.1.0, character-entities-legacy 3.0.0
