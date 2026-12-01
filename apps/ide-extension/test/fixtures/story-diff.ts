@@ -19,7 +19,7 @@ export const STORY_DIFF = [
   "+export const y = 2;",
   "",
 ].join("\n");
-/** A narrator reply that passes validateAiStoryboard (no code beat). */
+/** A narrator reply that passes validateAiReply (no code beat). */
 export const AI_REPLY = JSON.stringify({
   title: "The feed learns to tell stories",
   language: "en",
