@@ -1,0 +1,113 @@
+// The full-height vertical feed: one story at a time. ArrowUp/ArrowDown,
+// PageUp/PageDown, Home, End and the wheel (one move per 400 ms) change the
+// story; Space plays or pauses. Keys are ignored while the history drawer
+// is open. Asks the host for each story's short as it comes into view.
+import { useCallback, useEffect, useRef, useState, type WheelEvent } from "react";
+import type { PlayerRef } from "@kiro-shorts/reel-player";
+import type { Settings } from "../shared/settings";
+import type { StoryCard } from "../shared/story";
+import { FeedItem, type ShortEntry } from "./FeedItem";
+import { HistoryDrawer } from "./HistoryDrawer";
+import { feedStyle } from "./styles";
+import { postToHost } from "./vscode-api";
+/** One wheel gesture moves at most one story in this time. */
+export const WHEEL_LOCK_MS = 400;
+export interface FeedProps {
+  cards: readonly StoryCard[];
+  shorts: ReadonlyMap<string, ShortEntry>;
+  settings: Settings;
+}
+const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
+export function Feed({ cards, shorts, settings }: FeedProps) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const player = useRef<PlayerRef>(null);
+  const wheelAt = useRef(-Infinity);
+  const requested = useRef(new Set<string>());
+  const found = cards.findIndex((card) => card.id === activeId);
+  const index = found < 0 ? 0 : found;
+  const card = cards[index];
+  const go = useCallback(
+    (next: number) => {
+      const clamped = Math.min(Math.max(next, 0), cards.length - 1);
+      setActiveId(cards[clamped]?.id ?? null);
+    },
+    [cards],
+  );
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  useEffect(() => {
+    if (card === undefined || shorts.has(card.id)) return;
+    // A story that grew ends later, so it is asked for again.
+    const key = `${card.id}@${card.endedAt}`;
+    if (requested.current.has(key)) return;
+    requested.current.add(key);
+    postToHost({ type: "openStory", id: card.id });
+  }, [card, shorts]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (drawer) return;
+      const target = event.target instanceof HTMLElement ? event.target.tagName : "";
+      if (FORM_FIELD.test(target)) return;
+      switch (event.key) {
+        case "ArrowDown":
+        case "PageDown":
+          go(index + 1);
+          break;
+        case "ArrowUp":
+        case "PageUp":
+          go(index - 1);
+          break;
+        case "Home":
+          go(0);
+          break;
+        case "End":
+          go(cards.length - 1);
+          break;
+        case " ":
+          if (target === "BUTTON") return;
+          player.current?.toggle();
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer, go, index, cards.length]);
+  const onWheel = (event: WheelEvent<HTMLDivElement>): void => {
+    if (drawer || event.deltaY === 0) return;
+    const now = Date.now();
+    if (now - wheelAt.current < WHEEL_LOCK_MS) return;
+    wheelAt.current = now;
+    go(index + (event.deltaY > 0 ? 1 : -1));
+  };
+  return (
+    <div style={feedStyle} onWheel={onWheel} role="region" aria-label="Kiro Shorts feed" data-index={index}>
+      {card === undefined ? null : (
+        <FeedItem
+          key={card.id}
+          card={card}
+          entry={shorts.get(card.id)}
+          settings={settings}
+          player={player}
+          muted={muted}
+          onMute={() => setMuted((value) => !value)}
+          onHistory={() => setDrawer((open) => !open)}
+        />
+      )}
+      {drawer ? (
+        <HistoryDrawer
+          cards={cards}
+          activeId={card?.id ?? null}
+          onPick={(picked) => {
+            go(picked);
+            setDrawer(false);
+          }}
+          onClose={closeDrawer}
+        />
+      ) : null}
+    </div>
+  );
+}

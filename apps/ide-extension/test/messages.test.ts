@@ -1,37 +1,17 @@
-import type { Scene } from "@kiro-shorts/core-parser";
 import { describe, expect, it } from "vitest";
-import type { Episode } from "../src/shared/episode";
-import type { EpisodeReel } from "../src/shared/episode-reel";
-import type { UiStreamEvent } from "../src/shared/stream";
 import {
-  MAX_POSTED_EPISODES,
-  MAX_POSTED_STREAM_EVENTS,
+  MAX_POSTED_STORIES,
   isHostMessage,
   isWebviewMessage,
   type HostMessage,
   type WebviewMessage,
 } from "../src/shared/messages";
-import { isViewState, type ViewState } from "../src/shared/view-state";
-const EPISODE: Episode = {
-  v: 1,
-  id: "100-s1",
-  sessionId: "s1",
-  scope: "workspace",
-  synthetic: false,
-  startedAt: 50,
-  stoppedAt: 100,
-  writtenAt: 120,
-  prompt: "add a test",
-  tools: [{ name: "fsWrite", count: 2 }],
-  files: ["src/a.ts"],
-  treeStart: null,
-  treeEnd: null,
-  changes: [{ status: "M", path: "src/a.ts" }],
-  eventCount: 3,
-};
+import { DEFAULT_SETTINGS } from "../src/shared/settings";
+import type { Short } from "../src/shared/storyboard";
+import { MAX_NARRATOR_MODELS, isNarratorStatus, isViewState, type ViewState } from "../src/shared/view-state";
+import { CARD, SCENE, STORYBOARD } from "./webview/story-fixtures";
 const STATE: ViewState = {
   recording: "off",
-  onboarding: "full",
   paths: {
     globalHook: "/home/u/.kiro/hooks/kiro-shorts-episodes.json",
     globalRecorder: "/home/u/.kiro/kiro-shorts/recorder.mjs",
@@ -41,126 +21,110 @@ const STATE: ViewState = {
     workspaceEpisodes: null,
   },
   canRecordWorkspace: false,
+  restricted: false,
+  setupDone: false,
+  settings: { ...DEFAULT_SETTINGS },
+  narrator: { cli: "unchecked", version: null, models: [] },
   setupError: null,
 };
-const SCENE: Scene = {
-  kind: "code",
-  durationInFrames: 120,
-  path: "src/a.ts",
-  language: "typescript",
-  before: { code: ["a"], startLine: 1 },
-  after: { code: ["b"], startLine: 1 },
-};
-const REEL: EpisodeReel = {
-  scenes: [SCENE],
-  files: [
-    { status: "M", path: "src/a.ts", line: 4, added: 1, removed: 1 },
-    { status: "D", path: "src/b.ts", line: null, added: 0, removed: 3 },
-  ],
-};
-const STREAM_EVENT: UiStreamEvent = { at: 5, trigger: "Stop", sessionId: "s1", folder: "proj" };
-const WEBVIEW: WebviewMessage[] = [
-  { type: "ready" },
-  { type: "setup", scope: "global" },
-  { type: "setup", scope: "workspace" },
-  { type: "dismissOnboarding" },
-  { type: "showAllWindows" },
-  { type: "openEpisode", id: "100-s1" },
-  { type: "openFile", episodeId: "100-s1", path: "src/a.ts", line: 3 },
-  { type: "openFile", episodeId: "100-s1", path: "src/a.ts", line: null },
-  { type: "openRun", sessionId: "s1", at: 100 },
-];
-const HOST: HostMessage[] = [
-  { type: "state", state: STATE },
-  { type: "state", state: { ...STATE, recording: "both", onboarding: "hidden", setupError: "failed" } },
-  { type: "episodes", episodes: [] },
-  { type: "episodes", episodes: [EPISODE] },
-  { type: "episodeReel", id: "100-s1", reel: REEL },
-  { type: "episodeReel", id: "100-s1", reel: { scenes: [], files: [] } },
-  { type: "episodeReel", id: "100-s1", reel: null },
-  { type: "stream", events: [], enabled: false },
-  { type: "stream", events: [STREAM_EVENT, { ...STREAM_EVENT, prompt: null, toolName: "x", filePath: "a" }], enabled: true },
-  { type: "runEpisode", sessionId: "s1", at: 5, episode: EPISODE },
-  { type: "runEpisode", sessionId: "s1", at: 5, episode: null },
-];
+const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null };
 describe("isWebviewMessage", () => {
-  it("accepts every variant", () => {
-    for (const message of WEBVIEW) expect(isWebviewMessage(message)).toBe(true);
+  it("accepts every v0.2 view message", () => {
+    const valid: WebviewMessage[] = [
+      { type: "ready" },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS }, scope: "global" },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, shorts: "manual", model: "claude-sonnet-4.5" }, scope: "workspace" },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, model: "template" }, scope: null },
+      { type: "checkNarrator" },
+      { type: "openStory", id: "100-s1" },
+      { type: "makeShort", id: "100-s1" },
+      { type: "openFile", storyId: "100-s1", path: "src/a.ts", line: 4 },
+      { type: "openFile", storyId: "100-s1", path: "src/a.ts", line: null },
+    ];
+    for (const message of valid) expect(isWebviewMessage(message)).toBe(true);
   });
-  it("rejects unknown types, old spike messages and wrong shapes", () => {
-    for (const bad of [
+  it("rejects wrong shapes, removed v0.1 messages and bad settings", () => {
+    const invalid: unknown[] = [
       null,
       "ready",
       [],
-      {},
-      { type: "hello" },
-      { type: "setup" },
-      { type: "setup", scope: "everywhere" },
-      { type: "episodeAck", id: "x", webviewReceivedAt: 1 },
-      { type: "probeResults" },
-      { type: "state", state: STATE },
-      { type: "openEpisode" },
-      { type: "openEpisode", id: 1 },
-      { type: "openFile", episodeId: "e", path: "a" },
-      { type: "openFile", episodeId: "e", path: "a", line: 0 },
-      { type: "openFile", episodeId: "e", path: "a", line: 1.5 },
-      { type: "openFile", episodeId: "e", path: 3, line: 1 },
-      { type: "openRun", sessionId: "s1" },
-      { type: "openRun", sessionId: "s1", at: Number.NaN },
-    ]) {
-      expect(isWebviewMessage(bad)).toBe(false);
-    }
+      { type: "setup", scope: "global" },
+      { type: "dismissOnboarding" },
+      { type: "showAllWindows" },
+      { type: "openEpisode", id: "x" },
+      { type: "openRun", sessionId: "s", at: 1 },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS }, scope: "both" },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS } },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, model: "--trust-all-tools" }, scope: null },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, language: "tr" }, scope: null },
+      { type: "saveSetup", settings: { ...DEFAULT_SETTINGS, extra: 1 }, scope: null },
+      { type: "openStory" },
+      { type: "openStory", id: "" },
+      { type: "makeShort", id: 3 },
+      { type: "openFile", storyId: "s", path: "", line: 1 },
+      { type: "openFile", storyId: "s", path: "a.ts", line: 0 },
+      { type: "openFile", storyId: "s", path: "a.ts", line: 1.5 },
+      { type: "openFile", episodeId: "s", path: "a.ts", line: 1 },
+    ];
+    for (const message of invalid) expect(isWebviewMessage(message)).toBe(false);
   });
 });
 describe("isHostMessage", () => {
-  it("accepts every variant", () => {
-    for (const message of HOST) expect(isHostMessage(message)).toBe(true);
+  it("accepts every v0.2 host message", () => {
+    const valid: HostMessage[] = [
+      { type: "state", state: STATE },
+      {
+        type: "state",
+        state: {
+          ...STATE,
+          recording: "both",
+          restricted: true,
+          setupDone: true,
+          narrator: { cli: "ready", version: "kiro-cli 2.27.0", models: ["auto", "claude-sonnet-4.5"] },
+          setupError: "failed",
+        },
+      },
+      { type: "stories", stories: [] },
+      { type: "stories", stories: [CARD, { ...CARD, id: "200-s2", short: "none", narrator: null }] },
+      { type: "short", storyId: "100-s1", short: SHORT, writing: false },
+      { type: "short", storyId: "100-s1", short: { storyboard: STORYBOARD, scene: null, file: null }, writing: true },
+      { type: "short", storyId: "100-s1", short: null, writing: false },
+      { type: "showSettings" },
+    ];
+    for (const message of valid) expect(isHostMessage(message)).toBe(true);
   });
-  it("rejects unknown types, old messages and wrong shapes", () => {
-    for (const bad of [
+  it("rejects wrong shapes, removed v0.1 messages and over-long lists", () => {
+    const invalid: unknown[] = [
       undefined,
-      { type: "ready" },
-      { type: "episode", episode: EPISODE, hostReceivedAt: 1, via: "fs-watch" },
-      { type: "runProbes" },
-      { type: "spikeResults", answers: [] },
-      { type: "state" },
-      { type: "state", state: { ...STATE, recording: "maybe" } },
-      { type: "state", state: { ...STATE, onboarding: "big" } },
-      { type: "state", state: { ...STATE, paths: { ...STATE.paths, workspaceHook: 1 } } },
-      { type: "state", state: { ...STATE, paths: { ...STATE.paths, workspaceEpisodes: undefined } } },
-      { type: "state", state: { ...STATE, canRecordWorkspace: "yes" } },
-      { type: "episodes" },
-      { type: "episodes", episodes: [{ ...EPISODE, prompt: 3 }] },
-      { type: "episodes", episodes: Array.from({ length: MAX_POSTED_EPISODES + 1 }, () => EPISODE) },
-      { type: "episodeReel", id: "e" },
-      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, kind: "problem" }], files: [] } },
-      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, durationInFrames: 0 }], files: [] } },
-      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, after: { code: [1], startLine: 1 } }], files: [] } },
-      { type: "episodeReel", id: "e", reel: { scenes: [{ ...SCENE, before: { code: [], startLine: 0.5 } }], files: [] } },
-      { type: "episodeReel", id: "e", reel: { scenes: [], files: [{ ...REEL.files[0], line: 0 }] } },
-      { type: "episodeReel", id: "e", reel: { scenes: [], files: [{ ...REEL.files[0], added: -1 }] } },
-      { type: "stream", events: [] },
-      { type: "stream", events: [{ ...STREAM_EVENT, folder: 1 }], enabled: true },
-      { type: "stream", events: Array.from({ length: MAX_POSTED_STREAM_EVENTS + 1 }, () => STREAM_EVENT), enabled: true },
-      { type: "runEpisode", sessionId: "s1", at: 5 },
-      { type: "runEpisode", sessionId: "s1", at: 5, episode: { ...EPISODE, tools: "x" } },
-    ]) {
-      expect(isHostMessage(bad)).toBe(false);
-    }
+      { type: "episodes", episodes: [] },
+      { type: "stream", events: [], enabled: false },
+      { type: "episodeReel", id: "x", reel: null },
+      { type: "state", state: { ...STATE, setupDone: "yes" } },
+      { type: "state", state: { ...STATE, settings: { ...DEFAULT_SETTINGS, shorts: "always" } } },
+      { type: "state", state: { ...STATE, narrator: { cli: "online", version: null, models: [] } } },
+      { type: "stories", stories: Array.from({ length: MAX_POSTED_STORIES + 1 }, () => CARD) },
+      { type: "stories", stories: [{ ...CARD, prompt: "raw prompt" }] },
+      { type: "short", storyId: "100-s1", short: SHORT },
+      { type: "short", storyId: "", short: null, writing: false },
+      { type: "short", storyId: "100-s1", short: { ...SHORT, scene: { kind: "title" } }, writing: false },
+      { type: "short", storyId: "100-s1", short: { ...SHORT, storyboard: { ...STORYBOARD, beats: [] } }, writing: false },
+    ];
+    for (const message of invalid) expect(isHostMessage(message)).toBe(false);
   });
 });
-describe("isViewState", () => {
-  it("accepts every recording scope and onboarding mode", () => {
+describe("view state guards", () => {
+  it("accepts every recording scope and narrator status", () => {
     for (const recording of ["off", "workspace", "global", "both"] as const) {
-      for (const onboarding of ["full", "compact", "hidden"] as const) {
-        expect(isViewState({ ...STATE, recording, onboarding })).toBe(true);
-      }
+      expect(isViewState({ ...STATE, recording })).toBe(true);
+    }
+    for (const cli of ["unchecked", "checking", "missing", "signed-out", "ready"] as const) {
+      expect(isNarratorStatus({ cli, version: null, models: [] })).toBe(true);
     }
   });
-  it("rejects a missing setupError or paths", () => {
-    const { setupError: _setupError, ...noError } = STATE;
-    const { paths: _paths, ...noPaths } = STATE;
-    expect(isViewState(noError)).toBe(false);
-    expect(isViewState(noPaths)).toBe(false);
+  it("rejects invalid or too many model ids", () => {
+    expect(isNarratorStatus({ cli: "ready", version: null, models: ["-x"] })).toBe(false);
+    const many = Array.from({ length: MAX_NARRATOR_MODELS + 1 }, (_, i) => `m${i}`);
+    expect(isNarratorStatus({ cli: "ready", version: null, models: many })).toBe(false);
+    expect(isViewState({ ...STATE, restricted: undefined })).toBe(false);
   });
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { redactEpisodeForUi } from "../src/host/redact-episode";
 import type { Episode } from "../src/shared/episode";
-import type { HostMessage } from "../src/shared/messages";
 const TOKEN = `ghp_${"a1B2c3D4e5".repeat(4)}`;
 const PEM_START = "-----BEGIN RSA PRIVATE KEY-----";
 function episode(overrides: Partial<Episode> = {}): Episode {
@@ -27,10 +26,9 @@ function episode(overrides: Partial<Episode> = {}): Episode {
     ...overrides,
   };
 }
-/** The message the watcher would post, serialized as postMessage would carry it. */
+/** The redacted episode the watcher keeps for the stories, serialized. */
 function wire(input: Episode): string {
-  const message: HostMessage = { type: "episodes", episodes: [redactEpisodeForUi(input)] };
-  return JSON.stringify(message);
+  return JSON.stringify(redactEpisodeForUi(input));
 }
 describe("redactEpisodeForUi", () => {
   it("masks a secret in the prompt", () => {

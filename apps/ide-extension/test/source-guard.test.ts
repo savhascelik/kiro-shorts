@@ -102,7 +102,7 @@ describe("ide-extension sources", () => {
 
   it("keeps reel compositions free of time, randomness, timers and locale APIs", () => {
     const reel = FILES.filter(({ key }) => key.startsWith("webview/reel/"));
-    expect(reel.map((file) => file.key)).toContain("webview/reel/EpisodeComposition.tsx");
+    expect(reel.map((file) => file.key)).toContain("webview/reel/StoryComposition.tsx");
     // Same pattern as packages/reel-player/test/guards/source-guard.test.ts.
     const impure =
       /\bDate\b|\bperformance\s*\.\s*now\b|\bMath\s*\.\s*random\b|\bcrypto\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bIntl\b|\btoLocale\w*/;

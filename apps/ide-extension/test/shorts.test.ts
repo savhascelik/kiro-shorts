@@ -1,0 +1,160 @@
+// Shorts with an in-memory store and a real NarratorService over a fake CLI
+// runner: no real kiro-cli runs.
+import { describe, expect, it, vi } from "vitest";
+import type { CliRunner } from "../src/host/narrator/cli-run";
+import type { CliStatus } from "../src/host/narrator/cli-status";
+import { NarratorService } from "../src/host/narrator/narrator-service";
+import { FALLBACK_NOTICES, Shorts } from "../src/host/shorts";
+import type { Story } from "../src/host/story/group-stories";
+import type { KnownStory } from "../src/host/story/story-engine";
+import type { HostMessage } from "../src/shared/messages";
+import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
+import type { Storyboard } from "../src/shared/storyboard";
+import { AI_REPLY } from "./fixtures/story-diff";
+import { CHANGES, STATS, sessionStory } from "./fixtures/narrator-story";
+const SETUP_AT = 50_000;
+function known(story: Story, worthy = true): KnownStory {
+  return { story, memberIds: story.members.map(({ episode }) => episode.id), stats: STATS, changes: CHANGES, worthy, complete: true };
+}
+interface Options {
+  settings?: Partial<Settings>;
+  setupDone?: boolean;
+  trusted?: boolean;
+  cli?: CliStatus["cli"];
+  stdout?: string;
+}
+function setup(stories: KnownStory[], options: Options = {}) {
+  const boards = new Map<string, Storyboard>();
+  const posts: HostMessage[] = [];
+  const runs: (readonly string[])[] = [];
+  const runner: CliRunner = async (args) => {
+    runs.push(args);
+    return { code: 0, stdout: options.stdout ?? AI_REPLY, stderr: "", timedOut: false, failed: false };
+  };
+  const detect = vi.fn(async (): Promise<CliStatus> => ({ cli: options.cli ?? "ready", version: "2.27.0", path: "/bin/kiro-cli" }));
+  const narrator = new NarratorService({ detect, makeRunner: () => runner, makeTempDir: () => "/tmp/x", removeDir: () => undefined });
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...options.settings };
+  const shorts = new Shorts({
+    story: (id) => stories.find((entry) => entry.story.id === id),
+    store: {
+      get: (id) => boards.get(id) ?? null,
+      put: (board) => (boards.set(board.storyId, board), true),
+    },
+    narrator,
+    settings: () => settings,
+    setupDone: () => options.setupDone ?? true,
+    setupDoneAt: () => ((options.setupDone ?? true) ? SETUP_AT : null),
+    trusted: () => options.trusted ?? true,
+    post: async (message) => posts.push(message),
+  });
+  return { shorts, boards, posts, runs, detect };
+}
+const shortPosts = (posts: HostMessage[]) => posts.filter((m): m is Extract<HostMessage, { type: "short" }> => m.type === "short");
+const STORY = known(sessionStory("Make the narrator voice a little warmer.")); // ends at 61000, after SETUP_AT
+describe("Shorts.open", () => {
+  it("makes and stores a template short in automatic mode without any narrator run", async () => {
+    const { shorts, boards, posts, detect } = setup([STORY]);
+    await shorts.open(STORY.story.id);
+    const [post] = shortPosts(posts);
+    expect(post?.short?.storyboard.source).toBe("template");
+    expect(post?.short?.storyboard.fallbackReason).toBe("no-ai");
+    expect(post?.writing).toBe(false);
+    expect(boards.get(STORY.story.id)?.memberIds).toEqual(STORY.memberIds);
+    expect(detect).not.toHaveBeenCalled();
+  });
+  it("answers null in manual mode and serves the stored short only for the same members", async () => {
+    const stories = [STORY];
+    const { shorts, posts } = setup(stories, { settings: { shorts: "manual" } });
+    await shorts.open(STORY.story.id);
+    expect(shortPosts(posts)[0]?.short).toBeNull();
+    await shorts.make(STORY.story.id);
+    await shorts.open(STORY.story.id);
+    expect(shortPosts(posts).at(-1)?.short?.storyboard.source).toBe("ai");
+    const grown = { ...STORY, memberIds: [...STORY.memberIds, "later-member"] };
+    stories[0] = grown;
+    await shorts.open(STORY.story.id);
+    expect(shortPosts(posts).at(-1)?.short).toBeNull();
+    expect(shorts.info(grown).short).toBe("none");
+  });
+  it("gives the code moment's scene a display path and its file", async () => {
+    const { shorts, posts } = setup([STORY]);
+    await shorts.open(STORY.story.id);
+    const short = shortPosts(posts)[0]?.short;
+    expect(short?.storyboard.codeMoment).toBe(0);
+    expect(short?.scene?.path).toBe(CHANGES.files[0]?.path);
+    expect(short?.file).toEqual(CHANGES.files[0]);
+  });
+});
+describe("Shorts.make", () => {
+  it("posts writing with a template, then the AI short, and stores it", async () => {
+    const { shorts, boards, posts, runs } = setup([STORY]);
+    const changed: string[] = [];
+    const ready: string[] = [];
+    shorts.onChange((id) => changed.push(id));
+    shorts.onReady((id) => ready.push(id));
+    const pending = shorts.make(STORY.story.id);
+    expect(shorts.info(STORY).short).toBe("writing");
+    await pending;
+    const [writing, done] = shortPosts(posts);
+    expect([writing?.writing, writing?.short?.storyboard.source]).toEqual([true, "template"]);
+    expect([done?.writing, done?.short?.storyboard.source, done?.short?.storyboard.title]).toEqual([
+      false,
+      "ai",
+      "The feed learns to tell stories",
+    ]);
+    expect(runs).toEqual([["chat", "--no-interactive"]]);
+    expect(boards.get(STORY.story.id)?.source).toBe("ai");
+    expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "ai", notice: null });
+    expect(changed).toEqual([STORY.story.id, STORY.story.id]);
+    expect(ready).toEqual([STORY.story.id]);
+  });
+  it("keeps the template with a notice when the narrator reply is unusable", async () => {
+    const { shorts } = setup([STORY], { stdout: "not json" });
+    await shorts.make(STORY.story.id);
+    expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "template", notice: FALLBACK_NOTICES["invalid-output"] });
+  });
+  it("never runs the CLI in Restricted Mode", async () => {
+    const { shorts, boards, runs, detect } = setup([STORY], { trusted: false });
+    await shorts.make(STORY.story.id);
+    expect(boards.get(STORY.story.id)?.fallbackReason).toBe("restricted");
+    expect(runs).toEqual([]);
+    expect(detect).not.toHaveBeenCalled();
+  });
+});
+describe("Shorts.storyCompleted", () => {
+  it("narrates a worthy story that ended after setup once, and never twice", async () => {
+    const { shorts, runs } = setup([STORY]);
+    await shorts.storyCompleted(STORY);
+    await shorts.storyCompleted(STORY);
+    expect(runs).toHaveLength(1);
+  });
+  it("does not retry automatically after a failed run", async () => {
+    const { shorts, detect } = setup([STORY], { cli: "signed-out" });
+    await shorts.storyCompleted(STORY);
+    await shorts.storyCompleted(STORY);
+    expect(detect).toHaveBeenCalledTimes(1);
+  });
+  it("narrates over a template that open() stored while the story ran", async () => {
+    const { shorts, runs } = setup([STORY]);
+    await shorts.open(STORY.story.id);
+    await shorts.storyCompleted(STORY);
+    expect(runs).toHaveLength(1);
+  });
+  it("runs nothing before setup, for backlog stories, unworthy stories, manual mode or Restricted Mode", async () => {
+    const backlog = known({ ...STORY.story, id: "old", endedAt: SETUP_AT - 1 });
+    const cases = [
+      setup([STORY], { setupDone: false }),
+      setup([STORY], { settings: { shorts: "manual" } }),
+      setup([STORY], { settings: { shorts: "off" } }),
+      setup([STORY], { trusted: false }),
+    ];
+    for (const { shorts } of cases) await shorts.storyCompleted(STORY);
+    const plain = setup([backlog, known(STORY.story, false)]);
+    await plain.shorts.storyCompleted(backlog);
+    await plain.shorts.storyCompleted(known(STORY.story, false));
+    for (const { runs, detect } of [...cases, plain]) {
+      expect(runs).toEqual([]);
+      expect(detect).not.toHaveBeenCalled();
+    }
+  });
+});

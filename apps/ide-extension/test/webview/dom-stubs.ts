@@ -2,7 +2,7 @@
 // motion on, so reels never autoplay in tests), an animation frame that never
 // ticks, and a fake speech engine that records what it was asked to say.
 import { vi } from "vitest";
-import type { VoiceLike } from "../../src/webview/voice";
+import type { VoiceLike } from "../../src/webview/audio/speech";
 class NoopResizeObserver {
   observe(): void {}
   unobserve(): void {}

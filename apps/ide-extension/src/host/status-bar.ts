@@ -1,6 +1,6 @@
-// The right-aligned status bar item: recording state, the count of new
-// episodes that arrived while the view was hidden, and a click that focuses
-// the Reels view.
+// The right-aligned status bar item: recording state, the count of shorts
+// that became ready while the view was hidden, and a click that focuses the
+// Reels view.
 import * as vscode from "vscode";
 import type { RecordingScope } from "../shared/view-state";
 export const STATUS_BAR_COMMAND = "kiroShorts.openPanel";

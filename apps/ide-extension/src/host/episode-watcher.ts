@@ -7,20 +7,21 @@ import { existsSync, realpathSync, watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { parseEpisode, type Episode } from "../shared/episode";
-import { MAX_POSTED_EPISODES } from "../shared/messages";
 import { loadRecentEpisodes } from "./episode-library";
 import { redactEpisodeForUi } from "./redact-episode";
 export const EPISODE_GLOB = ".kiro/episodes/*.episode.json";
 const EPISODE_SUFFIX = ".episode.json";
-/** Episodes kept in memory. */
-export const MAX_STORED_EPISODES = MAX_POSTED_EPISODES;
+/** Episodes kept in memory, enough to group a long workflow run into one story. */
+export const MAX_STORED_EPISODES = 400;
 /** Episodes read from disk per folder when watching starts. */
-export const RECENT_PER_FOLDER = 20;
+export const RECENT_PER_FOLDER = 400;
 type EpisodeListener = (episode: Episode) => void;
-interface Stored {
+/** A stored episode with the workspace folder it was read from. */
+export interface StoredEpisode {
   episode: Episode;
   root: string;
 }
+type Stored = StoredEpisode;
 interface FolderWatch {
   subscriptions: vscode.Disposable[];
   fsWatcher: FSWatcher | undefined;
@@ -46,6 +47,10 @@ export class EpisodeWatcher implements vscode.Disposable {
   /** The stored episodes, newest first. */
   episodes(): Episode[] {
     return this.stored.map((entry) => entry.episode);
+  }
+  /** The stored episodes with their folders, newest first. */
+  entries(): StoredEpisode[] {
+    return this.stored.map((entry) => ({ episode: entry.episode, root: entry.root }));
   }
   /** The workspace folder an episode was read from. */
   rootOf(id: string): string | undefined {

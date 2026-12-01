@@ -1,0 +1,104 @@
+// Narrator part of the setup screen: when shorts are made, which Kiro CLI
+// model writes them (or the template narrator), the language and the sound.
+// Edits only change the draft; nothing is posted from here.
+import { AUTO_MODEL, TEMPLATE_MODEL, type Settings, type ShortsMode } from "../shared/settings";
+import type { ViewState } from "../shared/view-state";
+import { Codicon } from "./Codicon";
+import { headingStyle, mutedStyle, optionStyle, sectionTitleStyle, selectStyle } from "./styles";
+export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story.";
+export const LANGUAGE_TEXT = "English is the only language with a local voice in this release.";
+const MODES: { value: ShortsMode; label: string }[] = [
+  { value: "auto", label: "Automatic: make a short when a story completes" },
+  { value: "manual", label: "Manual: only when I press Make short" },
+  { value: "off", label: "Off: do not make shorts" },
+];
+/** The Kiro CLI line of the setup screen. */
+export function cliLine(state: ViewState): string {
+  if (state.restricted) return "Kiro CLI is not checked in Restricted Mode; shorts use template narration.";
+  const { cli, version } = state.narrator;
+  switch (cli) {
+    case "unchecked":
+    case "checking":
+      return "Checking Kiro CLI…";
+    case "ready":
+      return version === null ? "Kiro CLI is signed in." : `Kiro CLI ${version} is signed in.`;
+    case "signed-out":
+      return "Kiro CLI is not signed in. Run kiro-cli login in a terminal; shorts use template narration until then.";
+    case "missing":
+      return "Kiro CLI was not found; shorts use template narration.";
+  }
+}
+/** Model choices: Auto, the CLI's models, the saved one when it is not listed, then No AI. */
+export function modelOptions(models: readonly string[], saved: string): { value: string; label: string }[] {
+  const listed = models.filter((model) => model !== AUTO_MODEL && model !== TEMPLATE_MODEL);
+  if (saved !== AUTO_MODEL && saved !== TEMPLATE_MODEL && !listed.includes(saved)) listed.push(saved);
+  return [
+    { value: AUTO_MODEL, label: "Auto (Kiro picks)" },
+    ...listed.map((model) => ({ value: model, label: model })),
+    { value: TEMPLATE_MODEL, label: "No AI: template narration" },
+  ];
+}
+export interface SetupNarratorProps {
+  state: ViewState;
+  draft: Settings;
+  onDraft: (draft: Settings) => void;
+}
+const SOUND: { key: "voice" | "music" | "effects"; label: string }[] = [
+  { key: "voice", label: "Narration voice" },
+  { key: "music", label: "Music" },
+  { key: "effects", label: "Sound effects" },
+];
+export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
+  const set = (patch: Partial<Settings>): void => onDraft({ ...draft, ...patch });
+  return (
+    <fieldset style={{ border: "none", margin: "12px 0 0", padding: 0 }}>
+      <legend style={headingStyle}>
+        <Codicon name="sparkle" />
+        Shorts and narrator
+      </legend>
+      {MODES.map((mode) => (
+        <label key={mode.value} style={optionStyle}>
+          <input type="radio" name="shorts-mode" checked={draft.shorts === mode.value} onChange={() => set({ shorts: mode.value })} />
+          <span>{mode.label}</span>
+        </label>
+      ))}
+      <div style={sectionTitleStyle}>Narrator</div>
+      <label style={optionStyle}>
+        <span>Model</span>
+        <select aria-label="Narrator model" style={selectStyle} value={draft.model} onChange={(event) => set({ model: event.currentTarget.value })}>
+          {modelOptions(state.narrator.models, draft.model).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="cli-line">
+        {cliLine(state)}
+      </p>
+      <p style={{ ...mutedStyle, margin: "2px 0" }}>{CREDITS_TEXT}</p>
+      <label style={optionStyle}>
+        <span>Language</span>
+        <select aria-label="Narration language" style={selectStyle} value={draft.language} onChange={() => set({ language: "en" })}>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <p style={{ ...mutedStyle, margin: "2px 0" }}>{LANGUAGE_TEXT}</p>
+      <div style={sectionTitleStyle}>Sound</div>
+      {SOUND.map((entry) => (
+        <label key={entry.key} style={optionStyle}>
+          <input
+            type="checkbox"
+            checked={draft[entry.key]}
+            onChange={(event) => {
+              const next = { ...draft };
+              next[entry.key] = event.currentTarget.checked;
+              onDraft(next);
+            }}
+          />
+          <span>{entry.label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}

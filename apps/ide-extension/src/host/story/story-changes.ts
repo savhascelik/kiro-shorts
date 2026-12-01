@@ -10,7 +10,7 @@ import {
   type Scene,
 } from "@kiro-shorts/core-parser";
 import type { StoryFile, StoryFileStatus } from "../../shared/story";
-import { byUiPath, changeCounts, firstChangedLine, uiPath } from "../episode-reel";
+import { byUiPath, changeCounts, firstChangedLine, uiPath } from "./diff-files";
 import { displayPath } from "./story-text";
 /** Most code scenes of a story. */
 export const MAX_STORY_CODE_SCENES = 3;

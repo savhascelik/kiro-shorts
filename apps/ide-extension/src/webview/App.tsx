@@ -1,107 +1,68 @@
-// Root of the Reels view. Posts `ready` once mounted. The list view shows the
-// onboarding card, the "This workspace" / "All windows" filter and either
-// this window's episodes or the cross-window runs; opening an episode or a
-// finished run shows its reel in the detail view.
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Episode } from "../shared/episode";
-import type { EpisodeReel } from "../shared/episode-reel";
+// Root of the Reels view. Posts `ready` once mounted. Shows the one-screen
+// setup until it was saved once or while the gear reopened it, else the
+// story feed (or why it is empty). Keeps the latest story cards and the
+// host's answer for each story's short.
+import { useEffect, useRef, useState } from "react";
 import type { HostMessage } from "../shared/messages";
-import type { UiStreamEvent } from "../shared/stream";
+import type { StoryCard } from "../shared/story";
 import type { ViewState } from "../shared/view-state";
-import { EpisodeDetail } from "./EpisodeDetail";
-import { EpisodeList } from "./EpisodeList";
-import { FilterBar, type ListFilter } from "./FilterBar";
-import { OnboardingCard } from "./OnboardingCard";
-import { RunList } from "./RunList";
-import { groupRuns, type Run } from "./runs";
-import { rootStyle } from "./styles";
+import { EmptyFeed, type EmptyReason } from "./EmptyFeed";
+import { Feed } from "./Feed";
+import type { ShortEntry } from "./FeedItem";
+import { SetupScreen } from "./SetupScreen";
 import { onHostMessage, postToHost } from "./vscode-api";
-interface Selected {
-  episode: Episode;
-  folder: string | null;
+function emptyReason(state: ViewState, stories: readonly StoryCard[]): EmptyReason | null {
+  if (state.settings.shorts === "off") return "shorts-off";
+  if (stories.length > 0) return null;
+  return state.recording === "off" ? "recording-off" : "nothing-yet";
 }
-interface PendingRun {
-  sessionId: string;
-  at: number;
-  folder: string;
-}
-export const RUN_NOT_FOUND = "No episode file was found for that run. Its window may record only to the stream.";
 export function App() {
   const [state, setState] = useState<ViewState | null>(null);
-  const [episodes, setEpisodes] = useState<Episode[]>([]);
-  const [stream, setStream] = useState<{ events: UiStreamEvent[]; enabled: boolean }>({ events: [], enabled: false });
-  const [filter, setFilter] = useState<ListFilter>("workspace");
-  const [selected, setSelected] = useState<Selected | null>(null);
-  const [reels, setReels] = useState<ReadonlyMap<string, EpisodeReel | null>>(new Map());
-  const [runNotice, setRunNotice] = useState<string | null>(null);
-  const pendingRun = useRef<PendingRun | null>(null);
-  const open = (episode: Episode, folder: string | null): void => {
-    setSelected({ episode, folder });
-    if (!reels.has(episode.id)) postToHost({ type: "openEpisode", id: episode.id });
-  };
-  const openRef = useRef(open);
-  openRef.current = open;
+  const [stories, setStories] = useState<StoryCard[]>([]);
+  const [shorts, setShorts] = useState<ReadonlyMap<string, ShortEntry>>(new Map());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Save was pressed: the next state closes the screen unless it reports a setup error. */
+  const saving = useRef(false);
   useEffect(() => {
     const handle = (message: HostMessage): void => {
       switch (message.type) {
         case "state":
           setState(message.state);
+          if (saving.current) {
+            saving.current = false;
+            if (message.state.setupError === null) setSettingsOpen(false);
+          }
           return;
-        case "episodes":
-          setEpisodes(message.episodes);
+        case "stories":
+          setStories(message.stories);
           return;
-        case "stream":
-          setStream({ events: message.events, enabled: message.enabled });
+        case "short":
+          setShorts((previous) =>
+            new Map(previous).set(message.storyId, { short: message.short, writing: message.writing }),
+          );
           return;
-        case "episodeReel":
-          setReels((previous) => new Map(previous).set(message.id, message.reel));
+        case "showSettings":
+          setSettingsOpen(true);
           return;
-        case "runEpisode": {
-          const pending = pendingRun.current;
-          if (pending === null || pending.sessionId !== message.sessionId || pending.at !== message.at) return;
-          pendingRun.current = null;
-          if (message.episode === null) setRunNotice(RUN_NOT_FOUND);
-          else openRef.current(message.episode, pending.folder);
-          return;
-        }
       }
     };
     const unsubscribe = onHostMessage(handle);
     postToHost({ type: "ready" });
     return unsubscribe;
   }, []);
-  const runs = useMemo(() => groupRuns(stream.events), [stream.events]);
-  const changeFilter = (next: ListFilter): void => {
-    setFilter(next);
-    if (next === "all") postToHost({ type: "showAllWindows" });
-  };
-  const openRun = (run: Run): void => {
-    if (run.stoppedAt === null) return;
-    setRunNotice(null);
-    pendingRun.current = { sessionId: run.sessionId, at: run.stoppedAt, folder: run.folder };
-    postToHost({ type: "openRun", sessionId: run.sessionId, at: run.stoppedAt });
-  };
-  if (selected !== null) {
+  if (state === null) return null;
+  if (!state.setupDone || settingsOpen) {
     return (
-      <main style={rootStyle}>
-        <EpisodeDetail
-          episode={selected.episode}
-          reel={reels.get(selected.episode.id)}
-          folder={selected.folder}
-          onBack={() => setSelected(null)}
-        />
-      </main>
+      <SetupScreen
+        state={state}
+        onSaved={() => {
+          saving.current = true;
+        }}
+        onCancel={state.setupDone ? () => setSettingsOpen(false) : null}
+      />
     );
   }
-  return (
-    <main style={rootStyle}>
-      {state === null ? null : <OnboardingCard state={state} />}
-      <FilterBar filter={filter} onChange={changeFilter} />
-      {filter === "workspace" ? (
-        <EpisodeList episodes={episodes} onSelect={(episode) => open(episode, null)} />
-      ) : (
-        <RunList runs={runs} enabled={stream.enabled} state={state} notice={runNotice} onOpen={openRun} />
-      )}
-    </main>
-  );
+  const reason = emptyReason(state, stories);
+  if (reason !== null) return <EmptyFeed reason={reason} onOpenSettings={() => setSettingsOpen(true)} />;
+  return <Feed cards={stories} shorts={shorts} settings={state.settings} />;
 }

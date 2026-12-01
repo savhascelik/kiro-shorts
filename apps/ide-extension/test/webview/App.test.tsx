@@ -2,76 +2,16 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Episode } from "../../src/shared/episode";
-import type { EpisodeReel } from "../../src/shared/episode-reel";
-import type { UiStreamEvent } from "../../src/shared/stream";
-import type { ViewState } from "../../src/shared/view-state";
-import { App, RUN_NOT_FOUND } from "../../src/webview/App";
-import { PER_FOLDER_EPISODES } from "../../src/webview/OnboardingCard";
+import { App } from "../../src/webview/App";
 import { installDomStubs } from "./dom-stubs";
-vi.mock("../../src/webview/reel/use-episode-code", () => ({ useEpisodeCode: () => null }));
+import { CARDS, READY_STATE, SHORT, STATE } from "./feed-fixtures";
+vi.mock("../../src/webview/reel/use-story-code", () => ({ useStoryCode: () => null }));
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const posted: unknown[] = [];
 vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: (message: unknown) => posted.push(message) }));
-const EPISODE: Episode = {
-  v: 1,
-  id: "100-s1",
-  sessionId: "s1",
-  scope: "workspace",
-  synthetic: false,
-  startedAt: 50,
-  stoppedAt: 100,
-  writtenAt: 120,
-  prompt: "Add a dark mode toggle",
-  tools: [{ name: "fsWrite", count: 2 }],
-  files: [],
-  treeStart: null,
-  treeEnd: null,
-  changes: [
-    { status: "M", path: "src/theme.ts" },
-    { status: "A", path: "src/toggle.ts" },
-  ],
-  eventCount: 4,
-};
-const REEL: EpisodeReel = {
-  scenes: [
-    {
-      kind: "code",
-      durationInFrames: 90,
-      path: "src/theme.ts",
-      language: "typescript",
-      before: { code: ["a"], startLine: 3 },
-      after: { code: ["a", "b"], startLine: 3 },
-    },
-  ],
-  files: [
-    { status: "M", path: "src/theme.ts", line: 4, added: 3, removed: 1 },
-    { status: "A", path: "src/toggle.ts", line: 1, added: 10, removed: 0 },
-  ],
-};
-const STREAM: UiStreamEvent[] = [
-  { at: 10, trigger: "UserPromptSubmit", sessionId: "w1", folder: "kiro-shorts", prompt: "Still working" },
-  { at: 20, trigger: "UserPromptSubmit", sessionId: "w2", folder: "other-repo", prompt: "Write the README" },
-  { at: 25, trigger: "PostToolUse", sessionId: "w2", folder: "other-repo", toolName: "fsWrite", filePath: "README.md" },
-  { at: 30, trigger: "Stop", sessionId: "w2", folder: "other-repo" },
-];
-const STATE: ViewState = {
-  recording: "off",
-  onboarding: "full",
-  paths: {
-    globalHook: "/home/u/.kiro/hooks/kiro-shorts-episodes.json",
-    globalRecorder: "/home/u/.kiro/kiro-shorts/recorder.mjs",
-    streamDir: "/home/u/.kiro/kiro-shorts/stream",
-    workspaceHook: "/work/.kiro/hooks/kiro-shorts-episodes.json",
-    workspaceRecorder: "/work/.kiro/scripts/kiro-shorts-recorder.mjs",
-    workspaceEpisodes: "/work/.kiro/episodes",
-  },
-  canRecordWorkspace: true,
-  setupError: null,
-};
 let container: HTMLDivElement;
 let root: Root;
 async function hostSends(data: unknown): Promise<void> {
@@ -100,102 +40,65 @@ afterEach(async () => {
   container.remove();
 });
 describe("App", () => {
-  it("posts ready on mount", () => {
+  it("posts ready on mount and renders nothing before the state", () => {
     expect(posted).toEqual([{ type: "ready" }]);
+    expect(container.textContent).toBe("");
   });
-  it("shows the full onboarding card with every path", async () => {
+  it("shows the setup screen first and posts nothing but the CLI check until Save", async () => {
     await hostSends({ type: "state", state: STATE });
-    for (const path of Object.values(STATE.paths)) expect(container.textContent).toContain(path);
-    expect(container.textContent).toContain("stays on this machine");
-    expect(container.textContent).toContain(PER_FOLDER_EPISODES);
-  });
-  it("posts setup and dismissOnboarding from the card buttons", async () => {
-    await hostSends({ type: "state", state: STATE });
-    await click("Record All Kiro Windows");
-    await click("This Workspace Only");
-    await click("Not now");
-    expect(posted.slice(1)).toEqual([
-      { type: "setup", scope: "global" },
-      { type: "setup", scope: "workspace" },
-      { type: "dismissOnboarding" },
-    ]);
-  });
-  it("disables the workspace button without a folder and shows the setup error", async () => {
-    await hostSends({ type: "state", state: { ...STATE, canRecordWorkspace: false, setupError: "Kiro Shorts: nope" } });
-    expect(button("This Workspace Only").disabled).toBe(true);
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Kiro Shorts: nope");
-  });
-  it("shows the compact row, whose Set Up opens the full card without posting", async () => {
-    await hostSends({ type: "state", state: { ...STATE, onboarding: "compact" } });
-    expect(container.textContent).toContain("Recording is off");
-    await click("Set Up");
-    expect(posted).toEqual([{ type: "ready" }]);
+    await hostSends({ type: "stories", stories: CARDS });
+    expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
     expect(container.textContent).toContain(STATE.paths.globalHook);
+    expect(posted).toEqual([{ type: "ready" }, { type: "checkNarrator" }]);
+    await click("Save and start recording");
+    expect(posted.at(-1)).toEqual({ type: "saveSetup", settings: STATE.settings, scope: "global" });
   });
-  it("hides the onboarding while recording", async () => {
-    await hostSends({ type: "state", state: { ...STATE, recording: "global", onboarding: "hidden" } });
-    expect(container.querySelector('[aria-label="Set up episode recording"]')).toBeNull();
-    expect([...container.querySelectorAll("button")].map((element) => element.textContent)).toEqual([
-      "This workspace",
-      "All windows",
-    ]);
+  it("keeps the setup screen open when the save reports an error", async () => {
+    await hostSends({ type: "state", state: STATE });
+    await click("Save and start recording");
+    await hostSends({ type: "state", state: { ...STATE, setupError: "Kiro Shorts: nope" } });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Kiro Shorts: nope");
+    await hostSends({ type: "state", state: READY_STATE });
+    expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).toBeNull();
   });
-  it("renders the episode list with the prompt, file count and tool counts", async () => {
-    await hostSends({ type: "episodes", episodes: [EPISODE] });
-    expect(container.textContent).toContain("Add a dark mode toggle");
-    expect(container.textContent).toContain("2 files · fsWrite ×2");
-    expect(container.querySelector(".codicon-files")).not.toBeNull();
+  it("shows the feed once setup is done and asks for the first story's short", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: CARDS });
+    expect(container.querySelector('[data-testid="story-title"]')?.textContent).toBe(CARDS[0]?.title);
+    expect(posted.at(-1)).toEqual({ type: "openStory", id: CARDS[0]?.id });
+    await hostSends({ type: "short", storyId: CARDS[0]?.id, short: SHORT, writing: false });
+    expect(container.querySelector('[data-testid="reel-canvas"]')).not.toBeNull();
+    const text = container.textContent ?? "";
+    expect(text).not.toContain(":\\");
+    expect(text).not.toContain("<workflow_prompt>");
+  });
+  it("reopens the setup screen from the gear's showSettings, with Cancel back to the feed", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: CARDS });
+    await hostSends({ type: "showSettings" });
+    expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
+    expect(button("Save").textContent).toBe("Save");
+    await click("Cancel");
+    expect(container.querySelector('[data-testid="story-title"]')).not.toBeNull();
+  });
+  it("explains an empty feed and opens the settings from it", async () => {
+    await hostSends({ type: "state", state: { ...READY_STATE, recording: "off" } });
+    expect(container.textContent).toContain("Recording is off");
+    await click("Open settings");
+    expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
+  });
+  it("says when shorts are off or nothing is worth a short yet", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    expect(container.textContent).toContain("Nothing worth a short yet");
+    await hostSends({ type: "stories", stories: CARDS });
+    await hostSends({ type: "state", state: { ...READY_STATE, settings: { ...READY_STATE.settings, shorts: "off" } } });
+    expect(container.textContent).toContain("Shorts are off");
   });
   it("ignores messages that fail the host-message guard", async () => {
-    await hostSends({ type: "episodes", episodes: [{ id: "x" }] });
-    await hostSends({ type: "episode", episode: EPISODE, hostReceivedAt: 1, via: "fs-watch" });
-    expect(container.textContent).toContain("No episodes yet");
-  });
-  it("opens an episode: posts openEpisode, then shows the reel and its changed files", async () => {
-    await hostSends({ type: "episodes", episodes: [EPISODE] });
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Episodes"] button')?.click());
-    expect(posted.slice(1)).toEqual([{ type: "openEpisode", id: "100-s1" }]);
-    expect(container.textContent).toContain("Reading the changes");
-    await hostSends({ type: "episodeReel", id: "100-s1", reel: REEL });
-    expect(container.querySelector('[data-testid="reel-canvas"]')).not.toBeNull();
-    expect(container.textContent).toContain("+3 -1");
-    await act(async () => container.querySelector<HTMLButtonElement>('button[title^="Open src/theme.ts"]')?.click());
-    expect(posted.slice(2)).toEqual([{ type: "openFile", episodeId: "100-s1", path: "src/theme.ts", line: 4 }]);
-    await click("Back");
-    expect(container.textContent).toContain("Add a dark mode toggle");
-    expect(container.querySelector('[data-testid="reel-canvas"]')).toBeNull();
-  });
-  it("switches to All windows and lists the runs from the stream", async () => {
-    await hostSends({ type: "stream", events: STREAM, enabled: true });
-    await click("All windows");
-    expect(posted.slice(1)).toEqual([{ type: "showAllWindows" }]);
-    expect(button("All windows").getAttribute("aria-pressed")).toBe("true");
-    expect(container.textContent).toContain("other-repo");
-    expect(container.textContent).toContain("Write the README");
-    expect(container.textContent).toContain("running");
-    expect(container.textContent).not.toContain("No episodes yet");
-  });
-  it("opens a finished run through openRun and runEpisode", async () => {
-    await hostSends({ type: "stream", events: STREAM, enabled: true });
-    await click("All windows");
-    const run = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="All windows"] button')];
-    expect(run).toHaveLength(1);
-    await act(async () => run[0]?.click());
-    expect(posted.slice(1)).toEqual([{ type: "showAllWindows" }, { type: "openRun", sessionId: "w2", at: 30 }]);
-    await hostSends({ type: "runEpisode", sessionId: "w2", at: 30, episode: null });
-    expect(container.textContent).toContain(RUN_NOT_FOUND);
-    await act(async () => run[0]?.click());
-    await hostSends({ type: "runEpisode", sessionId: "w2", at: 30, episode: { ...EPISODE, id: "30-w2" } });
-    expect(posted.at(-1)).toEqual({ type: "openEpisode", id: "30-w2" });
-    expect(container.querySelector('[aria-label="Episode reel"]')).not.toBeNull();
-  });
-  it("offers the global consent under All windows while the stream is off", async () => {
-    await hostSends({ type: "state", state: { ...STATE, onboarding: "hidden" } });
-    await hostSends({ type: "stream", events: [], enabled: false });
-    await click("All windows");
-    expect(container.textContent).toContain(STATE.paths.streamDir);
-    expect(container.textContent).toContain(PER_FOLDER_EPISODES);
-    await click("Record All Kiro Windows");
-    expect(posted.at(-1)).toEqual({ type: "setup", scope: "global" });
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: [{ id: "x" }] });
+    await hostSends({ type: "episodes", episodes: [] });
+    await hostSends({ type: "state", state: { ...READY_STATE, onboarding: "full", setupDone: "yes" } });
+    expect(container.textContent).toContain("Nothing worth a short yet");
   });
 });

@@ -50,28 +50,6 @@ export function parseStreamEvent(line: string): StreamEvent | null {
   if (o.episodeId !== undefined) event.episodeId = o.episodeId as string;
   return event;
 }
-/**
- * A stream event as the webview sees it: re-redacted by the host, with the
- * workspace path cut to its folder name. Tool payloads are never present.
- */
-export interface UiStreamEvent {
-  at: number;
-  trigger: string;
-  sessionId: string;
-  /** Last path segment of the redacted workspace root. */
-  folder: string;
-  prompt?: string | null;
-  toolName?: string;
-  filePath?: string;
-}
-/** True when `value` has the shape of a `UiStreamEvent`. */
-export function isUiStreamEvent(value: unknown): value is UiStreamEvent {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const o = value as Json;
-  if (!isTime(o.at) || !isString(o.trigger) || !isString(o.sessionId) || !isString(o.folder)) return false;
-  if (!isOptional(o.prompt, (v) => v === null || isString(v))) return false;
-  return isOptional(o.toolName, isString) && isOptional(o.filePath, isString);
-}
 /** The stream line for an already redacted episode event. Pure. */
 export function toStreamEvent(event: EpisodeEvent, cwd: string, episodeId?: string): StreamEvent {
   const out: StreamEvent = { v: 1, at: event.at, trigger: event.trigger, sessionId: event.sessionId, cwd };

@@ -1,11 +1,11 @@
 {
   "name": "@kiro-shorts/ide-extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "displayName": "Kiro Shorts",
-  "description": "Records each Kiro prompt as a local episode and plays it as a vertical code reel beside your code.",
+  "description": "Turns your Kiro work into narrated vertical shorts beside your code.",
   "publisher": "savhascelik",
   "engines": {
     "vscode": "^1.100.0"
@@ -58,10 +58,20 @@
       {
         "command": "kiroShorts.removeRecording",
         "title": "Kiro Shorts: Remove Episode Recording"
+      },
+      {
+        "command": "kiroShorts.openSettings",
+        "title": "Kiro Shorts: Settings",
+        "icon": "$(gear)"
       }
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "kiroShorts.openSettings",
+          "when": "view == kiroShorts.reels",
+          "group": "navigation@1"
+        },
         {
           "command": "kiroShorts.setupRecording",
           "when": "view == kiroShorts.reels",
@@ -73,6 +83,63 @@
           "group": "recording@2"
         }
       ]
+    },
+    "configuration": {
+      "title": "Kiro Shorts",
+      "properties": {
+        "kiroShorts.shorts.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "manual",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Make a short when a story completes",
+            "Only when I press Make short",
+            "Do not make shorts"
+          ],
+          "default": "auto",
+          "description": "When Kiro Shorts makes a narrated short of a story.",
+          "scope": "application"
+        },
+        "kiroShorts.narrator.model": {
+          "type": "string",
+          "default": "auto",
+          "markdownDescription": "Kiro CLI model that narrates shorts. `auto` lets Kiro pick the model, `template` uses the built-in template narrator without AI, any other value is a model id from `kiro-cli chat --list-models`.",
+          "scope": "application"
+        },
+        "kiroShorts.narrator.language": {
+          "type": "string",
+          "enum": [
+            "en"
+          ],
+          "enumDescriptions": [
+            "English"
+          ],
+          "default": "en",
+          "description": "Language of the narration.",
+          "scope": "application"
+        },
+        "kiroShorts.audio.voice": {
+          "type": "boolean",
+          "default": true,
+          "description": "Speak the narration with a local voice.",
+          "scope": "application"
+        },
+        "kiroShorts.audio.music": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play the generated music bed under a short.",
+          "scope": "application"
+        },
+        "kiroShorts.audio.effects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play the generated sound effects between beats.",
+          "scope": "application"
+        }
+      }
     }
   },
   "scripts": {

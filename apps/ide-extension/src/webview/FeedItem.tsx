@@ -1,0 +1,147 @@
+// One story of the feed: a top bar (history, title, the top file chip, the
+// writing chip and a notice), the short in a player sized to the stage, the
+// scrubber and the action rail. Without a short it shows a poster with
+// "Make short". Only titles, counts and workspace-relative paths appear.
+import { useMemo, useRef, useState, type RefObject } from "react";
+import type { Persona } from "@kiro-shorts/core-parser";
+import { PERSONA_STYLES, type PlayerRef } from "@kiro-shorts/reel-player";
+import { AUTO_MODEL, TEMPLATE_MODEL, type Settings } from "../shared/settings";
+import type { StoryCard } from "../shared/story";
+import { PERSONA_IDS, type Short } from "../shared/storyboard";
+import { ActionRail } from "./ActionRail";
+import { Codicon } from "./Codicon";
+import { ProgressBar } from "./ProgressBar";
+import { buildStoryTimeline } from "./reel/story-timeline";
+import { ShortPlayer } from "./ShortPlayer";
+import {
+  chipStyle,
+  feedItemStyle,
+  iconButtonStyle,
+  monoStyle,
+  mutedStyle,
+  noticeStyle,
+  posterStyle,
+  primaryButtonStyle,
+  stageStyle,
+  titleStyle,
+  topBarStyle,
+} from "./styles";
+import { usePlayerSize } from "./use-player-size";
+import { postToHost } from "./vscode-api";
+/** The host's latest answer for a story's short. */
+export interface ShortEntry {
+  short: Short | null;
+  writing: boolean;
+}
+export interface FeedItemProps {
+  card: StoryCard;
+  /** Undefined until the host answered `openStory`. */
+  entry: ShortEntry | undefined;
+  settings: Settings;
+  player: RefObject<PlayerRef | null>;
+  muted: boolean;
+  onMute: () => void;
+  onHistory: () => void;
+}
+/** The last two segments of a workspace-relative path. */
+export function shortPath(path: string): string {
+  return path.split("/").slice(-2).join("/");
+}
+function modelName(model: string): string {
+  if (model === AUTO_MODEL) return "Kiro";
+  return model === TEMPLATE_MODEL ? "the template narrator" : model;
+}
+function nextPersona(current: Persona): Persona {
+  const index = PERSONA_IDS.indexOf(current);
+  return PERSONA_IDS[(index + 1) % PERSONA_IDS.length] ?? current;
+}
+function TopBar({ card, writing, settings, onHistory }: { card: StoryCard; writing: boolean; settings: Settings; onHistory: () => void }) {
+  const top = card.files[0];
+  const more = (card.totals?.files ?? card.files.length) - 1;
+  return (
+    <header style={topBarStyle}>
+      <button type="button" style={iconButtonStyle} aria-label="History" title="History" onClick={onHistory}>
+        <Codicon name="history" />
+      </button>
+      <span style={titleStyle} title={card.title} data-testid="story-title">
+        {card.title}
+      </span>
+      {top === undefined ? null : (
+        <span style={{ ...chipStyle, ...monoStyle }} title={top.path} data-testid="file-chip">
+          {shortPath(top.path)} +{top.added} -{top.removed}
+        </span>
+      )}
+      {more > 0 ? <span style={chipStyle}>+{more} files</span> : null}
+      {writing ? (
+        <span style={chipStyle} role="status">
+          <Codicon name="sync" />
+          Writing the short with {modelName(settings.model)}
+        </span>
+      ) : null}
+    </header>
+  );
+}
+export function FeedItem({ card, entry, settings, player, muted, onMute, onHistory }: FeedItemProps) {
+  const stage = useRef<HTMLDivElement>(null);
+  const size = usePlayerSize(stage);
+  const [persona, setPersona] = useState<Persona | null>(null);
+  const short = entry?.short ?? null;
+  const storyboard = useMemo(
+    () => (short === null ? null : persona === null ? short.storyboard : { ...short.storyboard, persona }),
+    [short, persona],
+  );
+  const timeline = useMemo(
+    () => (storyboard === null || short === null ? null : buildStoryTimeline(storyboard, short.scene !== null)),
+    [storyboard, short],
+  );
+  const writing = card.short === "writing" || entry?.writing === true;
+  const file = short?.file ?? null;
+  const make = (): void => postToHost({ type: "makeShort", id: card.id });
+  const makeLabel = card.narrator === "ai" ? "Rewrite short" : "Make short";
+  return (
+    <article style={feedItemStyle} aria-label={card.title}>
+      <TopBar card={card} writing={writing} settings={settings} onHistory={onHistory} />
+      {card.notice === null ? null : <div style={noticeStyle}>{card.notice}</div>}
+      <div ref={stage} style={stageStyle}>
+        {short !== null && storyboard !== null && timeline !== null ? (
+          <ShortPlayer
+            player={player}
+            card={card}
+            short={short}
+            storyboard={storyboard}
+            timeline={timeline}
+            settings={settings}
+            muted={muted}
+            size={size}
+          />
+        ) : (
+          <div style={posterStyle} data-testid="poster">
+            <strong>{card.title}</strong>
+            {entry === undefined ? (
+              <span style={mutedStyle}>Loading the short…</span>
+            ) : (
+              <button type="button" style={primaryButtonStyle} disabled={writing} onClick={make}>
+                {writing ? "Writing the short…" : "Make short"}
+              </button>
+            )}
+          </div>
+        )}
+        <ActionRail
+          player={player}
+          playerKey={timeline}
+          hasShort={timeline !== null}
+          muted={muted}
+          onMute={onMute}
+          personaLabel={storyboard === null ? null : PERSONA_STYLES[storyboard.persona].label}
+          onPersona={() => storyboard !== null && setPersona(nextPersona(storyboard.persona))}
+          fileLabel={file === null ? null : shortPath(file.path)}
+          onOpenFile={() => file !== null && postToHost({ type: "openFile", storyId: card.id, path: file.path, line: file.line })}
+          makeLabel={makeLabel}
+          writing={writing}
+          onMake={make}
+        />
+      </div>
+      {timeline === null ? null : <ProgressBar player={player} durationInFrames={timeline.durationInFrames} />}
+    </article>
+  );
+}

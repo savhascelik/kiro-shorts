@@ -1,6 +1,6 @@
 // Panel chrome styles. Only `var(--vscode-*)` theme variables: no colour
 // literals, gradients, transitions or animations. The one accent is
-// `--vscode-textLink-foreground`. Motion belongs to the reel alone.
+// `--vscode-textLink-foreground`. Colour, glow and motion belong to the reel.
 import type { CSSProperties } from "react";
 export const rootStyle: CSSProperties = {
   fontFamily: "var(--vscode-font-family)",
@@ -26,19 +26,6 @@ export const sectionTitleStyle: CSSProperties = {
   fontSize: 11,
   fontWeight: 600,
   margin: "12px 0 4px",
-};
-export const cardStyle: CSSProperties = {
-  border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
-  borderRadius: 4,
-  padding: 12,
-  margin: "4px 0 12px",
-};
-export const compactRowStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  padding: "6px 0",
-  borderBottom: "1px solid var(--vscode-panel-border)",
 };
 export const pathListStyle: CSSProperties = {
   ...mutedStyle,
@@ -73,33 +60,17 @@ export const linkButtonStyle: CSSProperties = {
   color: "var(--vscode-textLink-foreground)",
 };
 export const disabledStyle: CSSProperties = { opacity: 0.5, cursor: "default" };
-export const buttonRowStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 };
+export const buttonRowStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 };
 export const errorStyle: CSSProperties = { color: "var(--vscode-errorForeground)", margin: "8px 0 0" };
-export const listStyle: CSSProperties = { listStyle: "none", margin: 0, padding: 0 };
-export const itemStyle: CSSProperties = {
-  padding: "6px 8px",
-  margin: "0 -8px",
-  borderRadius: 2,
-  cursor: "default",
-};
-export const itemHoverStyle: CSSProperties = {
-  background: "var(--vscode-list-hoverBackground)",
-  color: "var(--vscode-list-hoverForeground, inherit)",
-};
-export const promptStyle: CSSProperties = {
-  display: "-webkit-box",
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: "vertical",
-  overflow: "hidden",
-  margin: "2px 0",
-  wordBreak: "break-word",
-};
-export const metaStyle: CSSProperties = {
-  ...mutedStyle,
-  display: "flex",
-  alignItems: "center",
-  gap: 4,
-  flexWrap: "wrap",
+export const optionStyle: CSSProperties = { display: "flex", alignItems: "baseline", gap: 6, margin: "4px 0" };
+export const selectStyle: CSSProperties = {
+  fontFamily: "inherit",
+  fontSize: "inherit",
+  color: "var(--vscode-dropdown-foreground)",
+  background: "var(--vscode-dropdown-background)",
+  border: "1px solid var(--vscode-dropdown-border, transparent)",
+  padding: "2px 4px",
+  maxWidth: "100%",
 };
 export const iconButtonStyle: CSSProperties = {
   ...buttonBase,
@@ -112,29 +83,7 @@ export const iconButtonStyle: CSSProperties = {
   padding: "2px 4px",
   color: "var(--vscode-icon-foreground, var(--vscode-foreground))",
 };
-export const controlsRowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 6, margin: "6px 0" };
 export const rangeStyle: CSSProperties = { flex: 1, minWidth: 0, accentColor: "var(--vscode-focusBorder)" };
-export const timeStyle: CSSProperties = { ...mutedStyle, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
-/** A list row that is a button: full width, left aligned, list colours. */
-export const rowButtonStyle: CSSProperties = {
-  ...itemStyle,
-  display: "block",
-  width: "calc(100% + 16px)",
-  textAlign: "left",
-  fontFamily: "inherit",
-  fontSize: "inherit",
-  color: "inherit",
-  background: "none",
-  border: "1px solid transparent",
-  cursor: "pointer",
-};
-export const fileRowStyle: CSSProperties = {
-  ...rowButtonStyle,
-  display: "flex",
-  alignItems: "baseline",
-  gap: 8,
-  padding: "3px 8px",
-};
 export const monoStyle: CSSProperties = { fontFamily: "var(--vscode-editor-font-family)" };
 export const ellipsisStyle: CSSProperties = {
   flex: 1,
@@ -143,26 +92,101 @@ export const ellipsisStyle: CSSProperties = {
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 };
-export const segmentedStyle: CSSProperties = {
-  display: "flex",
-  margin: "8px 0 4px",
-  border: "1px solid var(--vscode-button-border, var(--vscode-panel-border))",
-  borderRadius: 2,
+/** The full-height feed: one story at a time. */
+export const feedStyle: CSSProperties = {
+  fontFamily: "var(--vscode-font-family)",
+  fontSize: "var(--vscode-font-size)",
+  color: "var(--vscode-foreground)",
+  position: "relative",
+  height: "100vh",
   overflow: "hidden",
+  display: "flex",
+  flexDirection: "column",
 };
-export function segmentStyle(active: boolean): CSSProperties {
+export const feedItemStyle: CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
+export const topBarStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: 6,
+  padding: "4px 8px",
+  borderBottom: "1px solid var(--vscode-panel-border)",
+};
+export const titleStyle: CSSProperties = { ...ellipsisStyle, fontWeight: 600 };
+export const chipStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+  padding: "0 6px",
+  borderRadius: 9,
+  border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
+  color: "var(--vscode-descriptionForeground)",
+  fontSize: 11,
+  whiteSpace: "nowrap",
+};
+export const noticeStyle: CSSProperties = { ...mutedStyle, fontSize: 11, padding: "2px 8px" };
+export const stageStyle: CSSProperties = {
+  position: "relative",
+  flex: 1,
+  minHeight: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+export const posterStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: 8,
+  padding: 16,
+  textAlign: "center",
+};
+export const railStyle: CSSProperties = {
+  position: "absolute",
+  right: 6,
+  bottom: 12,
+  display: "flex",
+  flexDirection: "column",
+  gap: 8,
+};
+export const railButtonStyle: CSSProperties = {
+  ...iconButtonStyle,
+  width: 32,
+  height: 32,
+  borderRadius: 16,
+  background: "var(--vscode-editorWidget-background)",
+  border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
+};
+export const progressStyle: CSSProperties = { display: "flex", padding: "4px 8px" };
+export const drawerStyle: CSSProperties = {
+  position: "absolute",
+  top: 32,
+  left: 8,
+  right: 8,
+  maxHeight: "60%",
+  overflowY: "auto",
+  zIndex: 2,
+  padding: 4,
+  background: "var(--vscode-editorWidget-background)",
+  color: "var(--vscode-editorWidget-foreground, var(--vscode-foreground))",
+  border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
+  boxShadow: "0 2px 8px var(--vscode-widget-shadow)",
+};
+export const listStyle: CSSProperties = { listStyle: "none", margin: 0, padding: 0 };
+/** A list row that is a button: full width, left aligned, list colours. */
+export function rowButtonStyle(active: boolean): CSSProperties {
   return {
-    ...buttonBase,
-    flex: 1,
-    border: "none",
-    borderRadius: 0,
-    background: active ? "var(--vscode-button-background)" : "var(--vscode-button-secondaryBackground)",
-    color: active ? "var(--vscode-button-foreground)" : "var(--vscode-button-secondaryForeground)",
+    display: "flex",
+    alignItems: "baseline",
+    gap: 8,
+    width: "100%",
+    padding: "4px 6px",
+    textAlign: "left",
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    color: active ? "var(--vscode-list-activeSelectionForeground, inherit)" : "inherit",
+    background: active ? "var(--vscode-list-activeSelectionBackground)" : "none",
+    border: "1px solid transparent",
+    cursor: "pointer",
   };
 }
-export const detailHeadingStyle: CSSProperties = {
-  ...promptStyle,
-  fontSize: 13,
-  fontWeight: 600,
-  margin: "6px 0",
-};

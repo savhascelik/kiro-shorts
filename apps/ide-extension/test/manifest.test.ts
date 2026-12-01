@@ -3,6 +3,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COMMAND_IDS } from "../src/extension";
+import { SETTING_KEYS } from "../src/host/settings-store";
+import { DEFAULT_SETTINGS, SHORTS_MODES, normalizeSettings, type Settings } from "../src/shared/settings";
 
 interface Manifest {
   version?: string;
@@ -12,6 +14,13 @@ interface Manifest {
     viewsContainers?: { activitybar?: { id: string; title: string; icon: string }[] };
     views?: Record<string, { type?: string; id: string; name: string }[]>;
     menus?: Record<string, { command: string; when?: string; group?: string }[]>;
+    configuration?: {
+      title?: string;
+      properties?: Record<
+        string,
+        { scope?: string; default?: unknown; enum?: string[]; markdownDescription?: string } | undefined
+      >;
+    };
   };
   license?: string;
   publisher?: string;
@@ -66,8 +75,8 @@ describe("ide-extension manifest", () => {
     expect(loose).toEqual([]);
   });
 
-  it("is version 0.1.0 and activates on startup", () => {
-    expect(MANIFEST.version).toBe("0.1.0");
+  it("is version 0.2.0 and activates on startup", () => {
+    expect(MANIFEST.version).toBe("0.2.0");
     expect(MANIFEST.activationEvents).toEqual(["onStartupFinished"]);
   });
 
@@ -92,12 +101,36 @@ describe("ide-extension manifest", () => {
     expect(commands.find((entry) => entry.command === "kiroShorts.openPanel")?.title).toBe("Kiro Shorts: Open Reels");
   });
 
-  it("puts setup and remove in the view title menu, outside the navigation group", () => {
+  it("puts the settings gear first in the navigation group, setup and remove outside it", () => {
     const entries = MANIFEST.contributes?.menus?.["view/title"] ?? [];
-    expect(entries.map((entry) => entry.command)).toEqual(["kiroShorts.setupRecording", "kiroShorts.removeRecording"]);
-    for (const entry of entries) {
-      expect(entry.when).toBe("view == kiroShorts.reels");
-      expect(entry.group ?? "").not.toMatch(/^navigation/);
+    expect(entries.map((entry) => entry.command)).toEqual([
+      "kiroShorts.openSettings",
+      "kiroShorts.setupRecording",
+      "kiroShorts.removeRecording",
+    ]);
+    for (const entry of entries) expect(entry.when).toBe("view == kiroShorts.reels");
+    expect(entries[0]?.group).toBe("navigation@1");
+    for (const entry of entries.slice(1)) expect(entry.group ?? "").not.toMatch(/^navigation/);
+    const gear = MANIFEST.contributes?.commands?.find((entry) => entry.command === "kiroShorts.openSettings");
+    expect(gear).toEqual({ command: "kiroShorts.openSettings", title: "Kiro Shorts: Settings", icon: "$(gear)" });
+  });
+
+  it("contributes the six settings with application scope and defaults that normalizeSettings keeps", () => {
+    const configuration = MANIFEST.contributes?.configuration;
+    expect(configuration?.title).toBe("Kiro Shorts");
+    const properties = configuration?.properties ?? {};
+    const keys = Object.keys(SETTING_KEYS) as (keyof Settings)[];
+    expect(Object.keys(properties).sort()).toEqual(keys.map((field) => `kiroShorts.${SETTING_KEYS[field]}`).sort());
+    const defaults: Record<string, unknown> = {};
+    for (const field of keys) {
+      const property = properties[`kiroShorts.${SETTING_KEYS[field]}`];
+      expect(property?.scope).toBe("application");
+      defaults[field] = property?.default;
     }
+    expect(normalizeSettings(defaults)).toEqual(defaults);
+    expect(defaults).toEqual({ ...DEFAULT_SETTINGS });
+    expect(properties["kiroShorts.shorts.mode"]?.enum).toEqual([...SHORTS_MODES]);
+    expect(properties["kiroShorts.narrator.language"]?.enum).toEqual(["en"]);
+    expect(properties["kiroShorts.narrator.model"]?.markdownDescription).toContain("kiro-cli chat --list-models");
   });
 });

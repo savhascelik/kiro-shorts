@@ -1,6 +1,6 @@
 // activate() with the vscode stub, a temp workspace folder and a temp home
 // (node:os homedir is mocked), so the real ~/.kiro is never read or written.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,12 +8,14 @@ import type { ExtensionContext } from "vscode";
 import { COMMAND_IDS, FOCUS_VIEW_COMMAND, ONBOARDING_REVEALED_KEY, activate } from "../src/extension";
 import { globalTarget } from "../src/hooks/install-target";
 import { REELS_VIEW_ID } from "../src/host/reels-view";
+import { SETUP_DONE_KEY } from "../src/host/setup-flow";
 import {
   Uri,
   commandHandlers,
   executedCommands,
   registeredCommands,
   resetStub,
+  resolveFakeView,
   statusBarItems,
   webviewViewProviders,
   workspace,
@@ -54,7 +56,8 @@ function fakeContext(globalState = new FakeMemento()): {
     workspaceState: new FakeMemento(),
     globalState,
     extensionUri: Uri.file(join(base, "extension")),
-    extension: { packageJSON: { version: "0.1.0" } },
+    extension: { packageJSON: { version: "0.2.0" } },
+    globalStorageUri: Uri.file(join(base, "storage")),
   };
   return { context: context as unknown as ExtensionContext, subscriptions };
 }
@@ -76,9 +79,9 @@ beforeEach(() => {
 afterEach(() => rmSync(base, { recursive: true, force: true }));
 
 describe("activate", () => {
-  it("registers exactly the three manifest commands, the view and the status bar item", () => {
+  it("registers exactly the four manifest commands, the view and the status bar item", () => {
     activate(fakeContext().context);
-    expect(MANIFEST_IDS).toHaveLength(3);
+    expect(MANIFEST_IDS).toHaveLength(4);
     expect([...COMMAND_IDS].sort()).toEqual([...MANIFEST_IDS].sort());
     expect([...registeredCommands].sort()).toEqual([...MANIFEST_IDS].sort());
     expect(webviewViewProviders.get(REELS_VIEW_ID)?.options).toEqual({
@@ -103,6 +106,32 @@ describe("activate", () => {
     executedCommands.length = 0;
     await commandHandlers.get("kiroShorts.openPanel")?.();
     expect(executedCommands.map((call) => call.id)).toEqual([FOCUS_VIEW_COMMAND]);
+  });
+
+  it("opens the setup screen from the gear, also when the view gets ready later", async () => {
+    activate(fakeContext().context);
+    await settle();
+    executedCommands.length = 0;
+    await commandHandlers.get("kiroShorts.openSettings")?.();
+    expect(executedCommands.map((call) => call.id)).toEqual([FOCUS_VIEW_COMMAND]);
+    const fake = resolveFakeView(REELS_VIEW_ID);
+    fake.send({ type: "ready" });
+    await settle();
+    expect(fake.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "stories", "showSettings"]);
+    await commandHandlers.get("kiroShorts.openSettings")?.();
+    expect(fake.posts.at(-1)).toEqual({ type: "showSettings" });
+  });
+
+  it("prunes the cross-window stream once on activation", () => {
+    const dir = globalTarget(paths.home).streamDir ?? "";
+    mkdirSync(dir, { recursive: true });
+    const old = join(dir, "old.jsonl");
+    writeFileSync(old, "{}\n");
+    const longAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    utimesSync(old, longAgo, longAgo);
+    writeFileSync(join(dir, "new.jsonl"), "{}\n");
+    activate(fakeContext().context);
+    expect(readdirSync(dir)).toEqual(["new.jsonl"]);
   });
 });
 
@@ -129,13 +158,24 @@ describe("first activation", () => {
     expect(globalState.get(ONBOARDING_REVEALED_KEY)).toBeUndefined();
   });
 
-  it("reveals nothing when recording is already set up", async () => {
+  it("reveals nothing once setup is done", async () => {
+    const hook = globalTarget(paths.home).hookPath;
+    mkdirSync(join(hook, ".."), { recursive: true });
+    writeFileSync(hook, "{}\n");
+    const globalState = new FakeMemento();
+    await globalState.update(SETUP_DONE_KEY, true);
+    activate(fakeContext(globalState).context);
+    await settle();
+    expect(focusCalls()).toBe(0);
+    expect(statusBarItems[0]?.text).toBe("$(record) Shorts");
+  });
+
+  it("reveals the setup screen once even when recording was set up in v0.1", async () => {
     const hook = globalTarget(paths.home).hookPath;
     mkdirSync(join(hook, ".."), { recursive: true });
     writeFileSync(hook, "{}\n");
     activate(fakeContext().context);
     await settle();
-    expect(focusCalls()).toBe(0);
-    expect(statusBarItems[0]?.text).toBe("$(record) Shorts");
+    expect(focusCalls()).toBe(1);
   });
 });

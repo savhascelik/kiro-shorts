@@ -69,6 +69,12 @@ export enum StatusBarAlignment {
   Right = 2,
 }
 
+export enum ConfigurationTarget {
+  Global = 1,
+  Workspace = 2,
+  WorkspaceFolder = 3,
+}
+
 type Folder = { uri: Uri; name: string; index: number };
 type Handler = (...args: unknown[]) => unknown;
 
@@ -99,6 +105,12 @@ export const statusBarItems: FakeStatusBarItem[] = [];
 export const webviewViewProviders = new Map<string, { provider: unknown; options: unknown }>();
 /** Fires `workspace.onDidChangeWorkspaceFolders`. */
 export const workspaceFolderChanges = new EventEmitter<{ added: Folder[]; removed: Folder[] }>();
+/** Configuration values by full key (`section.key`), read by `workspace.getConfiguration`. */
+export const configValues = new Map<string, unknown>();
+/** Calls of a configuration's `update`, in order. */
+export const configUpdates: { key: string; value: unknown; target: unknown }[] = [];
+/** Fires `workspace.onDidChangeConfiguration`. */
+export const configurationChanges = new EventEmitter<{ affectsConfiguration(section: string): boolean }>();
 
 export interface FakeStatusBarItem {
   id: string;
@@ -131,6 +143,9 @@ export function resetStub(): void {
   statusBarItems.length = 0;
   webviewViewProviders.clear();
   workspaceFolderChanges.dispose();
+  configValues.clear();
+  configUpdates.length = 0;
+  configurationChanges.dispose();
   workspace.workspaceFolders = undefined;
   workspace.isTrusted = true;
 }
@@ -247,6 +262,24 @@ export const workspace = {
   workspaceFolders: undefined as Folder[] | undefined,
   isTrusted: true as boolean,
   onDidChangeWorkspaceFolders: workspaceFolderChanges.event,
+  onDidChangeConfiguration: configurationChanges.event,
+  getConfiguration(section?: string) {
+    const full = (key: string): string => (section === undefined || section === "" ? key : `${section}.${key}`);
+    return {
+      get<T>(key: string, fallback?: T): T | undefined {
+        const name = full(key);
+        return configValues.has(name) ? (configValues.get(name) as T) : fallback;
+      },
+      async update(key: string, value: unknown, target?: unknown): Promise<void> {
+        const name = full(key);
+        configValues.set(name, value);
+        configUpdates.push({ key: name, value, target });
+        configurationChanges.fire({
+          affectsConfiguration: (prefix: string) => name === prefix || name.startsWith(`${prefix}.`),
+        });
+      },
+    };
+  },
   fs: {
     async readFile(_uri: Uri): Promise<Uint8Array> {
       return new Uint8Array();

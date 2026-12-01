@@ -32,21 +32,21 @@ describe("ReelsViewProvider", () => {
   it("drops messages that fail the guard and passes valid ones on", () => {
     const fake = resolveFakeView(REELS_VIEW_ID);
     fake.send({ type: "probeResults" });
-    fake.send({ type: "setup", scope: "nowhere" });
+    fake.send({ type: "saveSetup", settings: {}, scope: null });
     fake.send("ready");
     expect(received).toEqual([]);
-    fake.send({ type: "setup", scope: "global" });
-    expect(received).toEqual([{ type: "setup", scope: "global" }]);
+    fake.send({ type: "makeShort", id: "100-s1" });
+    expect(received).toEqual([{ type: "makeShort", id: "100-s1" }]);
   });
 
   it("posts only after ready", async () => {
     const fake = resolveFakeView(REELS_VIEW_ID);
     expect(provider.isReady).toBe(false);
-    expect(await provider.post({ type: "episodes", episodes: [] })).toBe(false);
+    expect(await provider.post({ type: "stories", stories: [] })).toBe(false);
     fake.send({ type: "ready" });
     expect(provider.isReady).toBe(true);
-    expect(await provider.post({ type: "episodes", episodes: [] })).toBe(true);
-    expect(fake.posts).toEqual([{ type: "episodes", episodes: [] }]);
+    expect(await provider.post({ type: "stories", stories: [] })).toBe(true);
+    expect(fake.posts).toEqual([{ type: "stories", stories: [] }]);
   });
 
   it("tracks visibility and forgets a disposed view", async () => {
@@ -59,6 +59,6 @@ describe("ReelsViewProvider", () => {
     expect(provider.isVisible).toBe(false);
     expect(provider.isReady).toBe(false);
     expect(visibility).toEqual([false, true, false]);
-    expect(await provider.post({ type: "episodes", episodes: [] })).toBe(false);
+    expect(await provider.post({ type: "stories", stories: [] })).toBe(false);
   });
 });

@@ -1,18 +1,39 @@
-// Extension host entry. Wires the episode and stream watchers, the Reels view in the
-// Activity Bar, the status bar item and the three manifest commands. On the
-// first activation in a trusted window without recording it reveals the view
-// once; nothing is written before the user picks a scope there or in the
-// palette command.
-import { homedir } from "node:os";
+// Extension host entry. Wires the episode watcher, the story engine, the
+// shorts and their narrator, the Reels view in the Activity Bar, the status
+// bar item and the manifest commands. The cross-window stream is pruned once.
+// On the first activation in a trusted window before setup it reveals the
+// view once; nothing is written before the user presses Save on the setup
+// screen or picks a scope in the palette command.
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import * as vscode from "vscode";
+import { streamDir } from "./recorder/stream-store";
+import { readEpisodeDiff, readTreeNumstat } from "./host/episode-diff";
 import { EpisodeWatcher } from "./host/episode-watcher";
+import { isFile, locateKiroCli } from "./host/narrator/cli-locate";
+import { listModels } from "./host/narrator/cli-models";
+import { createCliRunner } from "./host/narrator/cli-run";
+import { detectCli, type CliStatus } from "./host/narrator/cli-status";
+import { NarratorService } from "./host/narrator/narrator-service";
+import { ShortStore } from "./host/narrator/short-store";
 import { refreshRecorders } from "./host/recorder-refresh";
 import { removeRecordingCommand, setupRecording, type RecordingContext } from "./host/recording-commands";
-import { ReelsController } from "./host/reels-controller";
+import { ReelsController, storyFeed } from "./host/reels-controller";
 import { REELS_VIEW_ID, ReelsViewProvider } from "./host/reels-view";
+import { onSettingsChange, readSettings, writeSettings } from "./host/settings-store";
+import { SetupFlow } from "./host/setup-flow";
+import { Shorts } from "./host/shorts";
 import { StatusBarController } from "./host/status-bar";
-import { StreamWatcher } from "./host/stream-watcher";
-export const COMMAND_IDS = ["kiroShorts.openPanel", "kiroShorts.setupRecording", "kiroShorts.removeRecording"] as const;
+import { folderActiveAt } from "./host/story/open-activity";
+import { StoryEngine } from "./host/story/story-engine";
+import { pruneStream } from "./host/stream-retention";
+export const COMMAND_IDS = [
+  "kiroShorts.openPanel",
+  "kiroShorts.setupRecording",
+  "kiroShorts.removeRecording",
+  "kiroShorts.openSettings",
+] as const;
 export type CommandId = (typeof COMMAND_IDS)[number];
 /** Built-in command that VS Code creates for every contributed view. */
 export const FOCUS_VIEW_COMMAND = `${REELS_VIEW_ID}.focus`;
@@ -24,36 +45,116 @@ function extensionVersion(context: vscode.ExtensionContext): string {
 function folderPaths(): string[] {
   return (vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath);
 }
+/** Prunes the cross-window stream once; the global recorder keeps appending to it. */
+function pruneStreamOnce(home: string): void {
+  try {
+    const dir = streamDir(home);
+    if (existsSync(dir)) pruneStream(realpathSync.native(dir), Date.now());
+  } catch {
+    // Retention is best effort; the next activation tries again.
+  }
+}
+/** Kiro CLI detection: fs lookup outside the workspace folders, then `--version` and `whoami`. */
+function cliDetector(home: string): () => Promise<CliStatus> {
+  const env = process.env;
+  const locate = () =>
+    locateKiroCli({ env, platform: process.platform, home, excludeDirs: folderPaths(), exists: isFile });
+  return () => detectCli(locate, (path) => createCliRunner(path, env), env);
+}
+function narratorService(detect: () => Promise<CliStatus>): NarratorService {
+  return new NarratorService({
+    detect,
+    makeRunner: (path) => createCliRunner(path, process.env),
+    makeTempDir: () => mkdtempSync(join(tmpdir(), "kiro-shorts-narrator-")),
+    removeDir: (path) => rmSync(path, { recursive: true, force: true }),
+  });
+}
+function storyEngine(watcher: EpisodeWatcher): StoryEngine {
+  return new StoryEngine({
+    episodes: () => watcher.entries(),
+    numstat: readTreeNumstat,
+    diff: readEpisodeDiff,
+    now: Date.now,
+    activeAt: folderActiveAt,
+    trusted: () => vscode.workspace.isTrusted,
+    timer: (callback, ms) => {
+      const handle = setInterval(callback, ms);
+      handle.unref?.();
+      return { dispose: () => clearInterval(handle) };
+    },
+  });
+}
 export function activate(context: vscode.ExtensionContext): void {
   const rc: RecordingContext = { context, homeDir: homedir() };
   const watcher = new EpisodeWatcher();
   const view = new ReelsViewProvider(context.extensionUri);
   const status = new StatusBarController();
-  const stream = new StreamWatcher(rc.homeDir);
-  const controller = new ReelsController(rc, view, watcher, stream, status);
-  context.subscriptions.push(watcher, stream, view, view.register(), status, controller);
+  const engine = storyEngine(watcher);
+  const detect = cliDetector(rc.homeDir);
+  let controller: ReelsController | undefined;
+  const setup = new SetupFlow({
+    rc,
+    scope: () => controller?.scope() ?? "off",
+    writeSettings,
+    now: Date.now,
+    detect,
+    listModels: (cli) => (cli.path === null ? Promise.resolve([]) : listModels(createCliRunner(cli.path, process.env))),
+    changed: () => void controller?.refresh(),
+  });
+  const shorts = new Shorts({
+    story: (id) => engine.story(id),
+    store: new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath),
+    narrator: narratorService(detect),
+    settings: readSettings,
+    setupDone: () => setup.done(),
+    setupDoneAt: () => setup.doneAt(),
+    trusted: () => vscode.workspace.isTrusted,
+    post: (message) => view.post(message),
+  });
+  controller = new ReelsController({
+    rc,
+    view,
+    feed: storyFeed(engine, shorts),
+    setup,
+    settings: { read: readSettings, onChange: (listener) => onSettingsChange(() => listener()) },
+    status,
+  });
+  const ctrl = controller;
+  context.subscriptions.push(
+    watcher,
+    engine,
+    view,
+    view.register(),
+    status,
+    ctrl,
+    watcher.onEpisode(() => void engine.refresh()),
+    engine.onComplete((known) => void shorts.storyCompleted(known)),
+  );
   watcher.start();
-  // Follows the cross-window stream when the global recorder is set up;
-  // controller.refresh() starts it after a later global install.
-  stream.start();
+  void engine.start();
+  pruneStreamOnce(rc.homeDir);
   const handlers: Record<CommandId, () => Promise<void>> = {
     "kiroShorts.openPanel": async () => {
       await vscode.commands.executeCommand(FOCUS_VIEW_COMMAND);
     },
     "kiroShorts.setupRecording": async () => {
       await setupRecording(rc);
-      await controller.refresh();
+      await ctrl.refresh();
     },
     "kiroShorts.removeRecording": async () => {
       await removeRecordingCommand(rc);
-      await controller.refresh();
+      await ctrl.refresh();
+    },
+    "kiroShorts.openSettings": async () => {
+      await vscode.commands.executeCommand(FOCUS_VIEW_COMMAND);
+      await ctrl.showSettings();
     },
   };
   for (const id of COMMAND_IDS) {
     context.subscriptions.push(vscode.commands.registerCommand(id, handlers[id]));
   }
   if (!vscode.workspace.isTrusted) return;
-  if (controller.scope() === "off" && context.globalState.get(ONBOARDING_REVEALED_KEY) !== true) {
+  if (!setup.done() && context.globalState.get(ONBOARDING_REVEALED_KEY) !== true) {
     void context.globalState.update(ONBOARDING_REVEALED_KEY, true);
     void Promise.resolve(vscode.commands.executeCommand(FOCUS_VIEW_COMMAND)).catch(() => {});
   }

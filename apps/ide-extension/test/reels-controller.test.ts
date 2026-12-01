@@ -1,26 +1,32 @@
-// ReelsController with a fake view, a fake episode source and a fake status
-// bar; setup writes into a temp home only.
+// ReelsController with a fake view and status bar over the real setup flow,
+// story engine and shorts. Git, the clock and Kiro CLI are fakes, setup
+// writes into a temp home only, and no real kiro-cli runs.
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 import { globalTarget } from "../src/hooks/install-target";
+import type { CliRunner } from "../src/host/narrator/cli-run";
+import { NarratorService } from "../src/host/narrator/narrator-service";
 import { checkNode } from "../src/host/node-check";
-import { ONBOARDING_DISMISSED_KEY, ReelsController } from "../src/host/reels-controller";
-import { buildEpisode, type Episode } from "../src/shared/episode";
+import { ReelsController, storyFeed } from "../src/host/reels-controller";
+import { recordingScope } from "../src/host/recording-state";
+import { SetupFlow } from "../src/host/setup-flow";
+import { Shorts } from "../src/host/shorts";
+import type { StoryEntry } from "../src/host/story/group-stories";
+import { StoryEngine } from "../src/host/story/story-engine";
 import type { HostMessage, WebviewMessage } from "../src/shared/messages";
-import type { StreamEvent, UiStreamEvent } from "../src/shared/stream";
+import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
+import type { Storyboard } from "../src/shared/storyboard";
 import type { RecordingScope } from "../src/shared/view-state";
-import { diffTrees, snapshotTree } from "../src/recorder/tree-snapshot";
-import { createTempRepo } from "./temp-git";
+import { AI_REPLY, STORY_DIFF } from "./fixtures/story-diff";
+import { episode } from "./fixtures/story-episodes";
 import { EventEmitter, Uri, resetStub, shownDocuments, workspace } from "./vscode-stub";
-
 vi.mock("../src/host/node-check", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/host/node-check")>()),
   checkNode: vi.fn(),
 }));
-
 class FakeMemento {
   readonly values = new Map<string, unknown>();
   get(key: string): unknown {
@@ -30,261 +36,219 @@ class FakeMemento {
     this.values.set(key, value);
   }
 }
-
+const tree = (n: number): string => n.toString(16).padStart(40, "0");
 let base: string;
 let home: string;
+let work: string;
 let posts: HostMessage[];
 let statuses: [RecordingScope, number][];
-let globalState: FakeMemento;
+let runs: (readonly string[])[];
+let detects: number;
+let settings: Settings;
+let engine: StoryEngine;
 let controller: ReelsController;
+const entries: StoryEntry[] = [];
 const messages = new EventEmitter<WebviewMessage>();
 const visibility = new EventEmitter<boolean>();
-const newEpisodes = new EventEmitter<Episode>();
-const view = { isVisible: false, isReady: false, post: async (m: HostMessage) => (posts.push(m), true) };
-const episodes: Episode[] = [];
-const roots = new Map<string, string>();
-const streamChanges = new EventEmitter<void>();
-let streamEnabled = false;
-let streamStarts = 0;
-let streamEvents: UiStreamEvent[] = [];
-let stops: StreamEvent[] = [];
-
-const lastState = () => posts.filter((m) => m.type === "state").at(-1);
+const settingsChanges = new EventEmitter<void>();
+const view = { isVisible: false, isReady: false };
+const byType = <T extends HostMessage["type"]>(type: T) =>
+  posts.filter((m): m is Extract<HostMessage, { type: T }> => m.type === type);
+const lastState = () => byType("state").at(-1)?.state;
 const send = async (message: WebviewMessage): Promise<void> => {
   // Like ReelsViewProvider: the view is ready before listeners see `ready`.
   if (message.type === "ready") view.isReady = true;
   messages.fire(message);
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 20));
 };
-
-beforeEach(() => {
+beforeEach(async () => {
   resetStub();
   vi.mocked(checkNode).mockResolvedValue({ ok: true, version: "v20.19.0" });
   base = mkdtempSync(join(tmpdir(), "ks-ctrl-"));
   home = join(base, "home");
-  const extension = join(base, "extension");
-  mkdirSync(join(extension, "dist", "recorder"), { recursive: true });
-  writeFileSync(join(extension, "dist", "recorder", "recorder.mjs"), "process.exit(0);\n");
-  mkdirSync(join(base, "work"));
-  workspace.workspaceFolders = [{ uri: Uri.file(join(base, "work")), name: "ws", index: 0 }];
+  work = join(base, "work");
+  mkdirSync(join(base, "extension", "dist", "recorder"), { recursive: true });
+  writeFileSync(join(base, "extension", "dist", "recorder", "recorder.mjs"), "process.exit(0);\n");
+  mkdirSync(join(work, "src"), { recursive: true });
+  writeFileSync(join(work, "src", "a.ts"), "const a = 1;\nconst b = 3;\nconst c = 4;\n");
+  workspace.workspaceFolders = [{ uri: Uri.file(work), name: "ws", index: 0 }];
   posts = [];
   statuses = [];
-  episodes.length = 0;
-  roots.clear();
-  streamEnabled = false;
-  streamStarts = 0;
-  streamEvents = [];
-  stops = [];
+  runs = [];
+  detects = 0;
+  settings = { ...DEFAULT_SETTINGS };
   view.isVisible = false;
   view.isReady = false;
-  globalState = new FakeMemento();
-  const context = { globalState, extensionUri: Uri.file(extension) } as unknown as ExtensionContext;
-  controller = new ReelsController(
-    { context, homeDir: home },
-    {
+  entries.length = 0;
+  entries.push({
+    episode: episode({
+      session: "sess_a",
+      start: 1000,
+      stop: 2000,
+      prompt: "Add the story feed",
+      treeStart: tree(1),
+      treeEnd: tree(2),
+      changes: ["src/a.ts", "src/b.ts"],
+    }),
+    root: work,
+  });
+  const globalState = new FakeMemento();
+  const context = { globalState, extensionUri: Uri.file(join(base, "extension")) } as unknown as ExtensionContext;
+  const rc = { context, homeDir: home };
+  const post = async (message: HostMessage) => (view.isReady ? (posts.push(message), true) : false);
+  engine = new StoryEngine({
+    episodes: () => entries,
+    numstat: async () => ({ files: 2, added: 4, removed: 1 }),
+    diff: async () => STORY_DIFF,
+    now: () => 10_000_000,
+    activeAt: () => null,
+    trusted: () => workspace.isTrusted,
+    timer: () => ({ dispose: () => undefined }),
+  });
+  const runner: CliRunner = async (args) => {
+    runs.push(args);
+    return { code: 0, stdout: AI_REPLY, stderr: "", timedOut: false, failed: false };
+  };
+  const detect = async () => {
+    detects += 1;
+    return { cli: "ready" as const, version: "2.27.0", path: "/bin/kiro-cli" };
+  };
+  const setup = new SetupFlow({
+    rc,
+    scope: () => recordingScope([work], home),
+    writeSettings: async (next) => void (settings = next),
+    now: () => 5000,
+    detect,
+    listModels: async () => ["auto", "claude-sonnet-4.5"],
+    changed: () => void controller.refresh(),
+  });
+  const stored = new Map<string, Storyboard>();
+  const shorts = new Shorts({
+    story: (id) => engine.story(id),
+    store: { get: (id) => stored.get(id) ?? null, put: (board) => (stored.set(board.storyId, board), true) },
+    narrator: new NarratorService({ detect, makeRunner: () => runner, makeTempDir: () => base, removeDir: () => undefined }),
+    settings: () => settings,
+    setupDone: () => setup.done(),
+    setupDoneAt: () => setup.doneAt(),
+    trusted: () => workspace.isTrusted,
+    post,
+  });
+  controller = new ReelsController({
+    rc,
+    view: {
       get isVisible() {
         return view.isVisible;
       },
       get isReady() {
         return view.isReady;
       },
-      post: view.post,
+      post,
       onMessage: messages.event,
       onVisibilityChange: visibility.event,
     },
-    { episodes: () => episodes, rootOf: (id) => roots.get(id), onEpisode: newEpisodes.event },
-    {
-      start: () => {
-        streamStarts += 1;
-        return false;
-      },
-      enabled: () => streamEnabled,
-      events: () => streamEvents,
-      findStop: (sessionId, at) => stops.find((e) => e.sessionId === sessionId && e.at === at),
-      onChange: streamChanges.event,
-    },
-    { update: (scope, unseen) => statuses.push([scope, unseen]) },
-  );
+    feed: storyFeed(engine, shorts),
+    setup,
+    settings: { read: () => settings, onChange: settingsChanges.event },
+    status: { update: (scope, unseen) => statuses.push([scope, unseen]) },
+  });
+  await engine.refresh();
 });
 afterEach(() => {
   controller.dispose();
   rmSync(base, { recursive: true, force: true });
 });
-
 describe("ReelsController", () => {
-  it("answers ready with the state and the episodes", async () => {
-    episodes.push(buildEpisode([], { at: 100, scope: "workspace", sessionId: "s1" }, 150, [], null));
+  it("answers ready with the state and the story cards", async () => {
     await send({ type: "ready" });
-    expect(posts.map((m) => m.type)).toEqual(["state", "episodes", "stream"]);
-    expect(posts.at(-1)).toEqual({ type: "stream", events: [], enabled: false });
-    const state = lastState();
-    expect(state?.type === "state" ? state.state : null).toMatchObject({
+    expect(posts.map((m) => m.type)).toEqual(["state", "stories"]);
+    expect(lastState()).toMatchObject({
       recording: "off",
-      onboarding: "full",
+      restricted: false,
+      setupDone: false,
+      settings: DEFAULT_SETTINGS,
+      narrator: { cli: "unchecked", version: null, models: [] },
       canRecordWorkspace: true,
       setupError: null,
-      paths: {
-        globalHook: globalTarget(home).hookPath,
-        streamDir: globalTarget(home).streamDir,
-        workspaceEpisodes: join(base, "work", ".kiro", "episodes"),
-      },
+      paths: { globalHook: globalTarget(home).hookPath, workspaceEpisodes: join(work, ".kiro", "episodes") },
     });
+    const cards = byType("stories")[0]?.stories ?? [];
+    expect(cards.map((card) => [card.title, card.short, card.files.length])).toEqual([["Add the story feed", "none", 2]]);
   });
-
-  it("installs the scope the card asked for and hides the onboarding", async () => {
-    await send({ type: "setup", scope: "global" });
+  it("saves the setup: installs the chosen scope into the temp home and marks setup done", async () => {
+    await send({ type: "ready" });
+    const chosen: Settings = { ...DEFAULT_SETTINGS, shorts: "manual" };
+    await send({ type: "saveSetup", settings: chosen, scope: "global" });
     expect(existsSync(globalTarget(home).hookPath)).toBe(true);
-    const state = lastState();
-    expect(state?.type === "state" ? [state.state.recording, state.state.onboarding] : null).toEqual([
-      "global",
-      "hidden",
-    ]);
+    expect(existsSync(join(work, ".kiro"))).toBe(false);
+    expect(lastState()).toMatchObject({ recording: "global", setupDone: true, settings: chosen });
     expect(statuses.at(-1)).toEqual(["global", 0]);
   });
-
-  it("reports a failed setup in the state", async () => {
-    workspace.isTrusted = false;
-    await send({ type: "setup", scope: "global" });
-    const state = lastState();
-    expect(state?.type === "state" ? state.state.setupError : null).toContain("Restricted Mode");
-    expect(existsSync(join(home, ".kiro"))).toBe(false);
-  });
-
-  it("remembers a dismissed card and shows the compact row", async () => {
-    await send({ type: "dismissOnboarding" });
-    expect(globalState.get(ONBOARDING_DISMISSED_KEY)).toBe(true);
-    const state = lastState();
-    expect(state?.type === "state" ? state.state.onboarding : null).toBe("compact");
-  });
-
-  it("counts episodes while the view is hidden and resets when it is shown", async () => {
-    const episode = buildEpisode([], { at: 200, scope: "workspace", sessionId: "s2" }, 250, [], null);
-    newEpisodes.fire(episode);
-    newEpisodes.fire(episode);
-    expect(statuses.at(-1)).toEqual(["off", 2]);
-    visibility.fire(true);
-    expect(statuses.at(-1)).toEqual(["off", 0]);
-    view.isVisible = true;
-    newEpisodes.fire(episode);
-    expect(statuses.at(-1)).toEqual(["off", 0]);
-    expect(posts.filter((m) => m.type === "episodes")).toHaveLength(3);
-  });
-
-  it("posts the stream on every change once the view is ready", () => {
-    streamEnabled = true;
-    streamEvents = [{ at: 1, trigger: "Stop", sessionId: "s1", folder: "proj" }];
-    streamChanges.fire();
-    expect(posts).toEqual([]);
-    view.isReady = true;
-    streamChanges.fire();
-    expect(posts.at(-1)).toEqual({ type: "stream", events: streamEvents, enabled: true });
-  });
-
-  it("re-checks the stream folder when All windows is shown and when the view is shown", async () => {
+  it("checks the narrator and posts checking, then the models", async () => {
     await send({ type: "ready" });
-    const starts = streamStarts;
-    await send({ type: "showAllWindows" });
-    expect(streamStarts).toBe(starts + 1);
-    expect(posts.at(-1)?.type).toBe("state");
-    visibility.fire(true);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(streamStarts).toBe(starts + 2);
+    await send({ type: "checkNarrator" });
+    const clis = byType("state").map((m) => m.state.narrator.cli);
+    expect(clis.slice(-2)).toEqual(["checking", "ready"]);
+    expect(lastState()?.narrator.models).toEqual(["auto", "claude-sonnet-4.5"]);
   });
-});
-
-describe("ReelsController episode reels", () => {
-  let repo: ReturnType<typeof createTempRepo>;
-  /** Records one episode in the temp repo: an edit of line 2 of src/a.ts. */
-  function recordEpisode(at: number, sessionId: string): Episode {
-    repo.write("src/a.ts", "one\ntwo\nthree\n");
-    const treeStart = snapshotTree(repo.root);
-    repo.write("src/a.ts", "one\nTWO\nthree\n");
-    const treeEnd = snapshotTree(repo.root);
-    const start = { v: 1 as const, at: at - 10, trigger: "UserPromptSubmit", scope: "workspace" as const, sessionId, tree: treeStart };
-    const changes = diffTrees(repo.root, treeStart ?? "", treeEnd ?? "");
-    return buildEpisode([start], { at, scope: "workspace", sessionId }, at + 1, changes, treeEnd);
-  }
-  /** Sends `message` and waits for the host's reply of `type` (git runs asynchronously). */
-  async function reply<T extends HostMessage["type"]>(
-    message: WebviewMessage,
-    type: T,
-  ): Promise<Extract<HostMessage, { type: T }>> {
-    const before = posts.length;
-    messages.fire(message);
-    const find = () => posts.slice(before).find((m): m is Extract<HostMessage, { type: T }> => m.type === type);
-    await vi.waitFor(() => expect(find()).toBeDefined(), { timeout: 5000 });
-    return find() as Extract<HostMessage, { type: T }>;
-  }
-  function addEpisode(episode: Episode): void {
-    episodes.push(episode);
-    roots.set(episode.id, repo.root);
-  }
-  beforeEach(() => {
-    repo = createTempRepo("ks-ctrl-git-");
+  it("makes a short with the fake CLI: writing first, then the AI short", async () => {
+    await send({ type: "ready" });
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    await send({ type: "makeShort", id });
+    await vi.waitFor(() => expect(byType("short")).toHaveLength(2));
+    const [writing, done] = byType("short");
+    expect([writing?.writing, writing?.short?.storyboard.source]).toEqual([true, "template"]);
+    expect([done?.writing, done?.short?.storyboard.source]).toEqual([false, "ai"]);
+    expect(runs).toEqual([["chat", "--no-interactive"]]);
+    const shortStates = byType("stories").map((m) => m.stories[0]?.short);
+    expect(shortStates.slice(-2)).toEqual(["writing", "ready"]);
+    const wire = JSON.stringify(posts.filter((m) => m.type !== "state"));
+    expect(wire).not.toContain(JSON.stringify(work).slice(1, -1));
+    expect(wire).not.toContain(":\\\\");
   });
-  afterEach(() => rmSync(repo.root, { recursive: true, force: true }));
-
-  it("builds the reel of an episode once, then answers from the cache", async () => {
-    const episode = recordEpisode(1000, "s1");
-    addEpisode(episode);
-    const first = await reply({ type: "openEpisode", id: episode.id }, "episodeReel");
-    expect(first.reel?.files).toEqual([{ status: "M", path: "src/a.ts", line: 2, added: 1, removed: 1 }]);
-    expect(first.reel?.scenes.map((s) => s.path)).toEqual(["src/a.ts"]);
-    rmSync(join(repo.root, ".git"), { recursive: true, force: true });
-    expect(await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).toEqual(first);
-  });
-
-  it("runs no git for this window's episodes in Restricted Mode and does not cache that", async () => {
-    const episode = recordEpisode(1500, "s1");
-    addEpisode(episode);
+  it("never spawns the CLI in Restricted Mode", async () => {
     workspace.isTrusted = false;
-    expect((await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).reel).toBeNull();
-    workspace.isTrusted = true;
-    expect((await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).reel?.files).toHaveLength(1);
+    await engine.refresh();
+    await send({ type: "ready" });
+    expect(lastState()?.restricted).toBe(true);
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    await send({ type: "checkNarrator" });
+    await send({ type: "makeShort", id });
+    await vi.waitFor(() => expect(byType("short")).toHaveLength(2));
+    expect(byType("short").at(-1)?.short?.storyboard.fallbackReason).toBe("restricted");
+    expect([runs.length, detects]).toEqual([0, 0]);
   });
-
-  it("answers null for an episode without trees and ignores unknown ids", async () => {
-    const episode = buildEpisode([], { at: 5, scope: "workspace", sessionId: "s1" }, 6, [], null);
-    addEpisode(episode);
-    expect(await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).toEqual({
-      type: "episodeReel",
-      id: episode.id,
-      reel: null,
-    });
-    const count = posts.length;
-    await send({ type: "openEpisode", id: "unknown" });
-    await send({ type: "openFile", episodeId: "unknown", path: "src/a.ts", line: 1 });
-    expect(posts).toHaveLength(count);
-    expect(shownDocuments).toEqual([]);
-  });
-
-  it("opens a changed file of a known episode in its folder", async () => {
-    addEpisode(recordEpisode(2000, "s1"));
-    messages.fire({ type: "openFile", episodeId: "2000-s1", path: "src/a.ts", line: 2 });
+  it("opens a story's file in its folder", async () => {
+    await send({ type: "ready" });
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    messages.fire({ type: "openFile", storyId: id, path: "src/a.ts", line: 2 });
     await vi.waitFor(() => expect(shownDocuments).toHaveLength(1));
-    expect(shownDocuments[0]?.uri.fsPath).toBe(join(repo.root, "src", "a.ts"));
+    expect(shownDocuments[0]?.uri.fsPath).toBe(join(work, "src", "a.ts"));
     expect(shownDocuments[0]?.options?.selection?.start.line).toBe(1);
+    await send({ type: "openFile", storyId: "unknown", path: "src/a.ts", line: 1 });
+    expect(shownDocuments).toHaveLength(1);
   });
-
-  it("finds the episode of a stream run, redacted, and serves its reel and files", async () => {
-    const token = "ghp_0123456789abcdefghijklmnopqrstuvwxyzAB";
-    const recorded = { ...recordEpisode(3000, "s9"), prompt: `use ${token}` };
-    mkdirSync(join(repo.root, ".kiro", "episodes"), { recursive: true });
-    writeFileSync(join(repo.root, ".kiro", "episodes", `${recorded.id}.episode.json`), JSON.stringify(recorded));
-    stops = [{ v: 1, at: 3000, trigger: "Stop", sessionId: "s9", cwd: repo.root, episodeId: recorded.id }];
-    const run = await reply({ type: "openRun", sessionId: "s9", at: 3000 }, "runEpisode");
-    expect(run.episode?.id).toBe(recorded.id);
-    expect(JSON.stringify(run)).not.toContain(token);
-    const reel = await reply({ type: "openEpisode", id: recorded.id }, "episodeReel");
-    expect(reel.reel?.files.map((f) => f.line)).toEqual([2]);
-    messages.fire({ type: "openFile", episodeId: recorded.id, path: "src/a.ts", line: null });
-    await vi.waitFor(() => expect(shownDocuments).toHaveLength(1));
-    expect(await reply({ type: "openRun", sessionId: "s9", at: 1 }, "runEpisode")).toEqual({
-      type: "runEpisode",
-      sessionId: "s9",
-      at: 1,
-      episode: null,
-    });
+  it("counts shorts that became ready while hidden and resets when shown", async () => {
+    await send({ type: "ready" });
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    await send({ type: "makeShort", id });
+    await vi.waitFor(() => expect(statuses.at(-1)).toEqual(["off", 1]));
+    visibility.fire(true);
+    expect(statuses.at(-1)).toEqual(["off", 0]);
+  });
+  it("re-posts the state and cards when a setting changes", async () => {
+    await send({ type: "ready" });
+    settings = { ...settings, shorts: "off" };
+    settingsChanges.fire();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(lastState()?.settings.shorts).toBe("off");
+    expect(posts.at(-1)?.type).toBe("stories");
+  });
+  it("delivers the gear's showSettings after ready when the view was not ready", async () => {
+    await controller.showSettings();
+    expect(posts).toEqual([]);
+    await send({ type: "ready" });
+    expect(posts.map((m) => m.type)).toEqual(["state", "stories", "showSettings"]);
+    await controller.showSettings();
+    expect(posts.at(-1)).toEqual({ type: "showSettings" });
   });
 });
-

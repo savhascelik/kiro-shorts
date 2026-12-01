@@ -1,0 +1,153 @@
+// The shorts of the story feed. `open` answers with the stored storyboard, a
+// template short in automatic mode, or nothing; `make` writes one now (AI per
+// the settings); a story that completes after setup is narrated once in the
+// background in automatic mode. Cost rules (decision 6): one AI run per story
+// completion, stored on disk so it is never paid twice, no automatic retry,
+// and never in Restricted Mode. No vscode import.
+import type { HostMessage } from "../shared/messages";
+import { TEMPLATE_MODEL, type Settings } from "../shared/settings";
+import type { FallbackReason, Short, Storyboard } from "../shared/storyboard";
+import type { NarrateJob } from "./narrator/narrator-service";
+import { buildDigest } from "./narrator/story-digest";
+import { templateStoryboard } from "./narrator/template-narrator";
+import type { KnownStory, ShortInfo } from "./story/story-engine";
+import { displayPath } from "./story/story-text";
+/** One-line notices of a template short that stands in for an AI short. */
+export const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string | null>> = Object.freeze({
+  "no-ai": null,
+  "cli-missing": "Kiro CLI was not found, so the template narrator wrote this short.",
+  "signed-out": "Kiro CLI is not signed in, so the template narrator wrote this short.",
+  timeout: "The narrator took too long, so the template narrator wrote this short.",
+  failed: "The narrator run failed, so the template narrator wrote this short.",
+  "invalid-output": "The narrator reply was not usable, so the template narrator wrote this short.",
+  restricted: "Restricted Mode: the template narrator wrote this short.",
+});
+/** Reasons that mean an AI run was attempted (or refused) for these members. */
+const ATTEMPTED: readonly FallbackReason[] = ["cli-missing", "signed-out", "timeout", "failed", "invalid-output"];
+export interface ShortsDeps {
+  story(id: string): KnownStory | undefined;
+  store: { get(storyId: string): Storyboard | null; put(storyboard: Storyboard): boolean };
+  narrator: { narrate(job: NarrateJob): Promise<Storyboard> };
+  settings(): Settings;
+  setupDone(): boolean;
+  /** When setup was first saved (ms), or null. */
+  setupDoneAt(): number | null;
+  trusted(): boolean;
+  post(message: HostMessage): Promise<unknown>;
+}
+type Listener = (id: string) => void;
+const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
+export class Shorts {
+  private readonly boards = new Map<string, Storyboard | null>();
+  private readonly writing = new Set<string>();
+  private readonly changeListeners = new Set<Listener>();
+  private readonly readyListeners = new Set<Listener>();
+  constructor(private readonly deps: ShortsDeps) {}
+  /** The short part of a story's card. */
+  info(known: KnownStory): ShortInfo {
+    const board = this.stored(known);
+    const writing = this.writing.has(known.story.id);
+    if (!writing && (board === null || this.deps.settings().shorts === "off")) {
+      return { short: "none", narrator: null, notice: null };
+    }
+    return {
+      short: writing ? "writing" : "ready",
+      narrator: board?.source ?? null,
+      notice: board === null || board.fallbackReason === null ? null : FALLBACK_NOTICES[board.fallbackReason],
+    };
+  }
+  /** Posts the short of `id`: stored, else a template in automatic mode, else null. */
+  async open(id: string): Promise<void> {
+    const known = this.deps.story(id);
+    if (known === undefined) return;
+    let board = this.stored(known);
+    if (board === null && this.deps.settings().shorts === "auto") {
+      board = this.template(known, this.deps.trusted() ? "no-ai" : "restricted");
+      this.persist(board);
+    }
+    await this.postShort(known, board);
+  }
+  /** Writes a short of `id` now; the feed plays the current or a template short meanwhile. */
+  async make(id: string): Promise<void> {
+    const known = this.deps.story(id);
+    if (known === undefined) return;
+    await this.write(known);
+  }
+  /** Narrates a story that just completed, when automatic mode allows it. */
+  async storyCompleted(known: KnownStory): Promise<void> {
+    const settings = this.deps.settings();
+    if (!this.deps.setupDone() || settings.shorts !== "auto" || !known.worthy || !this.deps.trusted()) return;
+    const doneAt = this.deps.setupDoneAt();
+    if (doneAt === null || known.story.endedAt <= doneAt) return;
+    const board = this.stored(known);
+    const paid = board !== null && (board.source === "ai" || ATTEMPTED.includes(board.fallbackReason ?? "no-ai"));
+    if (paid || (board !== null && settings.model === TEMPLATE_MODEL)) return;
+    await this.write(known);
+  }
+  /** Calls `listener` with a story id whose card changed (writing started or ended). */
+  onChange(listener: Listener): { dispose(): void } {
+    this.changeListeners.add(listener);
+    return { dispose: () => this.changeListeners.delete(listener) };
+  }
+  /** Calls `listener` with a story id whose new short is ready. */
+  onReady(listener: Listener): { dispose(): void } {
+    this.readyListeners.add(listener);
+    return { dispose: () => this.readyListeners.delete(listener) };
+  }
+  private async write(known: KnownStory): Promise<void> {
+    const id = known.story.id;
+    if (this.writing.has(id)) return;
+    this.writing.add(id);
+    this.emit(this.changeListeners, id);
+    let ready = false;
+    try {
+      const trusted = this.deps.trusted();
+      await this.postShort(known, this.stored(known) ?? this.template(known, trusted ? "no-ai" : "restricted"));
+      const board = trusted ? await this.narrate(known) : this.template(known, "restricted");
+      this.persist(board);
+      this.writing.delete(id);
+      ready = true;
+      await this.postShort(known, board);
+    } finally {
+      this.writing.delete(id);
+      this.emit(this.changeListeners, id);
+      if (ready) this.emit(this.readyListeners, id);
+    }
+  }
+  private narrate(known: KnownStory): Promise<Storyboard> {
+    const digest = buildDigest(known.story, known.changes, known.stats);
+    const ctx = { storyId: known.story.id, memberIds: known.memberIds, hunkCount: digest.hunks.length };
+    return this.deps.narrator.narrate({ story: known.story, digest, settings: this.deps.settings(), ctx });
+  }
+  private template(known: KnownStory, reason: FallbackReason): Storyboard {
+    const digest = buildDigest(known.story, known.changes, known.stats);
+    const ctx = { storyId: known.story.id, memberIds: known.memberIds, language: this.deps.settings().language };
+    return templateStoryboard(known.story, digest, ctx, reason);
+  }
+  /** The stored storyboard of `known` when it was made for the same members. */
+  private stored(known: KnownStory): Storyboard | null {
+    const id = known.story.id;
+    if (!this.boards.has(id)) this.boards.set(id, this.deps.store.get(id));
+    const board = this.boards.get(id) ?? null;
+    return board !== null && sameMembers(board.memberIds, known.memberIds) ? board : null;
+  }
+  private persist(board: Storyboard): void {
+    this.boards.set(board.storyId, board);
+    this.deps.store.put(board);
+  }
+  private toShort(known: KnownStory, board: Storyboard): Short {
+    const raw = board.codeMoment === null ? undefined : known.changes.scenes[board.codeMoment];
+    const scene = raw?.path === undefined ? null : { ...raw, path: displayPath(raw.path) };
+    const file = scene === null ? null : (known.changes.files.find((entry) => entry.path === scene.path) ?? null);
+    return { storyboard: board, scene, file };
+  }
+  private postShort(known: KnownStory, board: Storyboard | null): Promise<unknown> {
+    const id = known.story.id;
+    const short = board === null ? null : this.toShort(known, board);
+    return this.deps.post({ type: "short", storyId: id, short, writing: this.writing.has(id) });
+  }
+  private emit(listeners: Set<Listener>, id: string): void {
+    for (const listener of [...listeners]) listener(id);
+  }
+}
