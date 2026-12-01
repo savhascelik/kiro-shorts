@@ -14,12 +14,12 @@ import type { EpisodeFile, EpisodeReel } from "../shared/episode-reel";
 /** Most code scenes in an episode reel. */
 export const MAX_EPISODE_CODE_SCENES = 3;
 /** The UI form of a path: masked, or null when redaction failed closed. */
-function uiPath(path: string): string | null {
+export function uiPath(path: string): string | null {
   const result = redactSecrets(path);
   return result.ok ? result.text : null;
 }
 /** File diffs by their UI path (new side, then old side). */
-function byUiPath(files: readonly FileDiff[]): Map<string, FileDiff> {
+export function byUiPath(files: readonly FileDiff[]): Map<string, FileDiff> {
   const map = new Map<string, FileDiff>();
   for (const file of files) {
     for (const path of [file.newPath, file.oldPath]) {
@@ -29,7 +29,7 @@ function byUiPath(files: readonly FileDiff[]): Map<string, FileDiff> {
   }
   return map;
 }
-function changeCounts(file: FileDiff | undefined): { added: number; removed: number } {
+export function changeCounts(file: FileDiff | undefined): { added: number; removed: number } {
   let added = 0;
   let removed = 0;
   for (const hunk of file?.hunks ?? []) {
@@ -41,7 +41,7 @@ function changeCounts(file: FileDiff | undefined): { added: number; removed: num
   return { added, removed };
 }
 /** New-side line (1-based) of the first added or deleted line of the first hunk. */
-function firstChangedLine(file: FileDiff | undefined): number | null {
+export function firstChangedLine(file: FileDiff | undefined): number | null {
   if (file === undefined || file.status === "deleted") return null;
   const first = file.hunks[0];
   if (first === undefined) return null;

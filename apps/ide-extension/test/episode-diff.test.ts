@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readEpisodeDiff } from "../src/host/episode-diff";
+import { readEpisodeDiff, readTreeNumstat } from "../src/host/episode-diff";
 import { snapshotTree } from "../src/recorder/tree-snapshot";
 import { createTempRepo } from "./temp-git";
 
@@ -42,6 +42,18 @@ describe("readEpisodeDiff", () => {
     }
   });
 
+  it("totals the numstat lines, counting binary files as 0 lines", async () => {
+    repo.write("a.txt", "one\ntwo\n");
+    const from = snapshotTree(repo.root) ?? "";
+    repo.write("a.txt", "one\n2\nthree\n");
+    repo.write("b.txt", "new\n");
+    writeFileSync(join(repo.root, "c.bin"), Buffer.from([0, 1, 2, 0, 255]));
+    const to = snapshotTree(repo.root) ?? "";
+    expect(await readTreeNumstat(repo.root, from, to)).toEqual({ files: 3, added: 3, removed: 1 });
+    expect(await readTreeNumstat(repo.root, to, to)).toEqual({ files: 0, added: 0, removed: 0 });
+    expect(await readTreeNumstat(repo.root, "--stat", to)).toBeNull();
+    expect(await readTreeNumstat(repo.root, "a".repeat(40), "b".repeat(40))).toBeNull();
+  });
   it("returns null when git fails", async () => {
     const plain = mkdtempSync(join(tmpdir(), "ks-plain-"));
     try {

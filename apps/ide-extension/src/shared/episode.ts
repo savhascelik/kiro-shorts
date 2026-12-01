@@ -15,6 +15,12 @@ export interface EpisodeEvent {
   toolName?: string;
   filePath?: string;
   tree?: string | null;
+  /** Outcome of a test command run by a shell tool call. */
+  test?: "pass" | "fail";
+}
+export interface TestRuns {
+  passed: number;
+  failed: number;
 }
 export interface EpisodeChange {
   status: string;
@@ -36,6 +42,8 @@ export interface Episode {
   treeEnd: string | null;
   changes: EpisodeChange[];
   eventCount: number;
+  /** Test commands of the turn; absent in v0.1 files. */
+  testRuns?: TestRuns;
 }
 /** The Stop hook call that closes an episode. */
 export interface EpisodeStop {
@@ -82,13 +90,22 @@ export function parseEpisodeEvent(line: string): EpisodeEvent | null {
   }
   if (!isOptional(o.toolName, isString) || !isOptional(o.filePath, isString)) return null;
   if (!isOptional(o.tree, isStringOrNull)) return null;
+  if (!isOptional(o.test, (v) => v === "pass" || v === "fail")) return null;
   const event: EpisodeEvent = { v: 1, at: o.at, trigger: o.trigger, scope: o.scope, sessionId: o.sessionId };
   if (o.prompt !== undefined) event.prompt = o.prompt as string | null;
   if (o.promptRedactionFailed === true) event.promptRedactionFailed = true;
   if (o.toolName !== undefined) event.toolName = o.toolName as string;
   if (o.filePath !== undefined) event.filePath = o.filePath as string;
   if (o.tree !== undefined) event.tree = o.tree as string | null;
+  if (o.test !== undefined) event.test = o.test as "pass" | "fail";
   return event;
+}
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+function testRunsOf(value: unknown): TestRuns | undefined {
+  return isObject(value) && isCount(value.passed) && isCount(value.failed)
+    ? { passed: value.passed, failed: value.failed }
+    : undefined;
 }
 function isTool(value: unknown): value is { name: string; count: number } {
   return (
@@ -121,7 +138,8 @@ export function toEpisode(o: unknown): Episode | null {
     return null;
   }
   if (typeof o.eventCount !== "number" || !Number.isInteger(o.eventCount) || o.eventCount < 0) return null;
-  return {
+  const testRuns = testRunsOf(o.testRuns);
+  const episode: Episode = {
     v: 1,
     id: o.id,
     sessionId: o.sessionId,
@@ -138,6 +156,8 @@ export function toEpisode(o: unknown): Episode | null {
     changes: o.changes.map((change) => ({ status: change.status, path: change.path })),
     eventCount: o.eventCount,
   };
+  if (testRuns !== undefined) episode.testRuns = testRuns;
+  return episode;
 }
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -153,9 +173,12 @@ export function buildEpisode(
   const start = events.find((event) => event.trigger === "UserPromptSubmit");
   const counts = new Map<string, number>();
   const files = new Set<string>();
+  const testRuns: TestRuns = { passed: 0, failed: 0 };
   for (const event of events) {
     if (event.toolName !== undefined) counts.set(event.toolName, (counts.get(event.toolName) ?? 0) + 1);
     if (event.filePath !== undefined) files.add(event.filePath);
+    if (event.test === "pass") testRuns.passed++;
+    else if (event.test === "fail") testRuns.failed++;
   }
   return {
     v: EPISODE_SCHEMA_VERSION,
@@ -173,5 +196,6 @@ export function buildEpisode(
     treeEnd,
     changes: changes.map((change) => ({ status: change.status, path: change.path })),
     eventCount: events.length,
+    testRuns,
   };
 }

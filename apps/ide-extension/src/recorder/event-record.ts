@@ -1,11 +1,28 @@
 // Turns one hook call (trigger + STDIN payload) into an EpisodeEvent. Pure.
 // The prompt is redacted here with core-parser `redactPrompt` before it is
 // written anywhere; tool inputs and responses are never stored, only the tool
-// name and the file path.
+// name, the file path and the pass/fail outcome of a test command.
 import { redactPrompt } from "@kiro-shorts/core-parser";
 import type { EpisodeEvent, HookScope } from "../shared/episode";
 export type Payload = Record<string, unknown>;
 export type RecorderEnv = Record<string, string | undefined>;
+/** A shell command that runs a test suite. */
+export const TEST_COMMAND =
+  /\b(vitest|jest|pytest|mocha|playwright test|cargo test|go test|dotnet test|mvn test|gradle test|(?:pnpm|npm|yarn|bun)(?:\s+-r)?(?:\s+--filter\s+\S+)?(?:\s+run)?\s+test)\b/i;
+/** The shell tool response ends with this line (seen in the hook probe log). */
+const EXIT_CODE = /Exit Code:\s*(-?\d+)$/;
+/** "pass"/"fail" for a test command with a known exit code, else undefined. */
+export function testOutcome(payload: Payload): "pass" | "fail" | undefined {
+  const input = payload.tool_input;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
+  const command = (input as Payload).command;
+  if (typeof command !== "string" || !TEST_COMMAND.test(command)) return undefined;
+  const response = payload.tool_response;
+  if (typeof response !== "string") return undefined;
+  const match = EXIT_CODE.exec(response.trimEnd());
+  if (match === null) return undefined;
+  return Number(match[1]) === 0 ? "pass" : "fail";
+}
 /** The STDIN text as a JSON object, or {} when it is empty or not an object. */
 export function parsePayload(text: string): Payload {
   try {
@@ -44,6 +61,8 @@ export function toEpisodeEvent(
   if (toolName !== undefined) event.toolName = toolName;
   const filePath = nonEmptyString(payload.file_path);
   if (filePath !== undefined) event.filePath = filePath;
+  const test = testOutcome(payload);
+  if (test !== undefined) event.test = test;
   if (tree !== undefined) event.tree = tree;
   return event;
 }

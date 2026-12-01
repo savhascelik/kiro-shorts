@@ -156,6 +156,18 @@ describe("runRecorder", () => {
     expect(episodeFiles()).toEqual(["2-s1.episode.json"]);
     expect(existsSync(join(home, ".kiro"))).toBe(false);
   });
+  it("writes nothing for events of the narrator run", async () => {
+    const narrator = (argv: string[], at: number) =>
+      runRecorder(
+        { argv, stdinText: '{"session_id":"s1","prompt":"hi"}', cwd: root, env: { KIRO_SHORTS_NARRATOR: "1" }, startedAt: at, homeDir: home },
+        deps,
+      );
+    expect(await narrator(["UserPromptSubmit", "--scope", "global"], 1)).toBeNull();
+    expect(await narrator(["Stop"], 2)).toBeNull();
+    expect(readdirSync(root)).toEqual([]);
+    expect(readdirSync(home)).toEqual([]);
+    expect(trees).toHaveLength(2);
+  });
   it("records nothing harmful for empty or invalid STDIN", async () => {
     await runRecorder({ argv: ["PostFileSave"], stdinText: "not json", cwd: root, env: {}, startedAt: 1 }, deps);
     expect(openFiles()).toEqual(["workspace-unknown.jsonl"]);

@@ -38,8 +38,11 @@ export function parseArgs(argv: readonly string[]): { trigger: string; scope: Ho
  * Records one hook call; resolves the finished episode on Stop, else null.
  * The global recorder skips the episode work when the workspace has its own
  * hook file (double-recording rule) but still appends the stream event.
+ * Nothing is written for events of the narrator run (KIRO_SHORTS_NARRATOR=1).
  */
 export async function runRecorder(input: RecorderInput, deps: RecorderDeps = DEFAULT_DEPS): Promise<Episode | null> {
+  // The extension's own background narrator run is not the user's work.
+  if (input.env.KIRO_SHORTS_NARRATOR === "1") return null;
   const { trigger, scope } = parseArgs(input.argv);
   const root = input.cwd;
   const skip = scope === "global" && existsSync(join(root, ".kiro", "hooks", HOOK_FILE_NAME));
