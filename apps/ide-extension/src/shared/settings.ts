@@ -15,11 +15,13 @@ export const LANGUAGE_LABELS: Readonly<Record<NarrationLanguage, string>> = Obje
 export const AUTO_MODEL = "auto";
 /** Model value that never calls Kiro CLI: the template narrator writes every short. */
 export const TEMPLATE_MODEL = "template";
+/** Prefix of a model value that names a language model of the IDE (`vscode.lm`), never passed to Kiro CLI. */
+export const LM_MODEL_PREFIX = "lm:";
 /** A model id that can never be read as a command-line flag. */
 export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 export interface Settings {
   shorts: ShortsMode;
-  /** AUTO_MODEL, TEMPLATE_MODEL or a Kiro CLI model id matching MODEL_ID. */
+  /** AUTO_MODEL, TEMPLATE_MODEL, a Kiro CLI model id or `lm:<IDE model id>`, matching MODEL_ID. */
   model: string;
   language: NarrationLanguage;
   voice: boolean;

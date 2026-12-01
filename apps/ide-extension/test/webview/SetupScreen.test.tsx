@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewState } from "../../src/shared/view-state";
-import { CREDITS_TEXT, LANGUAGE_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
+import { CREDITS_TEXT, LANGUAGE_TEXT, LM_CONSENT_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
 import { PER_FOLDER_EPISODES, RESTRICTED_TEXT } from "../../src/webview/SetupRecording";
 import { SetupScreen } from "../../src/webview/SetupScreen";
 import { STATE } from "./feed-fixtures";
@@ -76,7 +76,7 @@ describe("SetupScreen", () => {
     expect(container.textContent).toContain(LANGUAGE_TEXT);
   });
   it("posts saveSetup with the chosen scope and the edited settings", async () => {
-    await render({ ...STATE, narrator: { cli: "ready", version: "2.27.0", models: ["auto", "claude-sonnet-4.5"] } });
+    await render({ ...STATE, narrator: { ...STATE.narrator, cli: "ready", version: "2.27.0", models: ["auto", "claude-sonnet-4.5"] } });
     await choose("This workspace only");
     await choose("Manual");
     await select("Narrator model", "claude-sonnet-4.5");
@@ -92,11 +92,11 @@ describe("SetupScreen", () => {
     expect(saved).toBe(1);
   });
   it("shows the Kiro CLI status and keeps a saved model that the CLI does not list", async () => {
-    await render({ ...STATE, narrator: { cli: "ready", version: "2.27.0", models: ["claude-sonnet-4.5"] } });
+    await render({ ...STATE, narrator: { ...STATE.narrator, cli: "ready", version: "2.27.0", models: ["claude-sonnet-4.5"] } });
     expect(container.querySelector('[data-testid="cli-line"]')?.textContent).toBe("Kiro CLI 2.27.0 is signed in.");
-    await render({ ...STATE, narrator: { cli: "signed-out", version: null, models: [] } });
+    await render({ ...STATE, narrator: { ...STATE.narrator, cli: "signed-out", version: null, models: [] } });
     expect(container.querySelector('[data-testid="cli-line"]')?.textContent).toContain("Run kiro-cli login in a terminal");
-    await render({ ...STATE, narrator: { cli: "missing", version: null, models: [] } });
+    await render({ ...STATE, narrator: { ...STATE.narrator, cli: "missing", version: null, models: [] } });
     expect(container.querySelector('[data-testid="cli-line"]')?.textContent).toBe(
       "Kiro CLI was not found; shorts use template narration.",
     );
@@ -106,6 +106,32 @@ describe("SetupScreen", () => {
       "m2",
       "No AI: template narration",
     ]);
+  });
+  it("hides the IDE model option when the IDE has no language models", async () => {
+    const lmLine = () => container.querySelector('[data-testid="lm-line"]')?.textContent;
+    const labels = () => [...container.querySelectorAll('select[aria-label="Narrator model"] option')].map((o) => o.textContent);
+    await render({ ...STATE, narrator: { ...STATE.narrator, lm: { state: "none", models: [] } } });
+    expect(lmLine()).toBe("No language models found in this IDE.");
+    expect(labels()).toEqual(["Auto (Kiro picks)", "No AI: template narration"]);
+    await render({ ...STATE, narrator: { ...STATE.narrator, lm: { state: "unsupported", models: [] } } });
+    expect(lmLine()).toBe("This IDE has no language model API.");
+    await render({ ...STATE, narrator: { ...STATE.narrator, lm: { state: "checking", models: [] } } });
+    expect(lmLine()).toBe("Checking language models in this IDE…");
+    await render({ ...STATE, restricted: true });
+    expect(container.querySelector('[data-testid="lm-line"]')).toBeNull();
+  });
+  it("lists an IDE model and shows the consent line when it is chosen", async () => {
+    const lm = { state: "available" as const, models: [{ id: "copilot-gpt-4o", label: "copilot GPT-4o" }] };
+    await render({ ...STATE, narrator: { ...STATE.narrator, lm } });
+    expect(container.querySelector('[data-testid="lm-line"]')?.textContent).toBe("1 language model in this IDE can narrate.");
+    const options = [...container.querySelectorAll<HTMLOptionElement>('select[aria-label="Narrator model"] option')];
+    expect(options.map((o) => [o.value, o.textContent])).toContainEqual(["lm:copilot-gpt-4o", "copilot GPT-4o (IDE model)"]);
+    expect(container.querySelector('[data-testid="lm-consent"]')).toBeNull();
+    await select("Narrator model", "lm:copilot-gpt-4o");
+    expect(container.querySelector('[data-testid="lm-consent"]')?.textContent).toBe(LM_CONSENT_TEXT);
+    await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Save"))?.click());
+    expect(posted.at(-1)).toMatchObject({ type: "saveSetup", settings: { model: "lm:copilot-gpt-4o" } });
+    expect(modelOptions([], "lm:copilot-gpt-4o", lm.models).map((o) => o.value)).toEqual(["auto", "lm:copilot-gpt-4o", "template"]);
   });
   it("installs nothing new when the scope already records, and offers Cancel when reopened", async () => {
     await render({ ...STATE, recording: "global", setupDone: true }, true);

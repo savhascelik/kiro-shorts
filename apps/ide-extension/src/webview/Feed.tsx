@@ -16,11 +16,13 @@ export interface FeedProps {
   cards: readonly StoryCard[];
   shorts: ReadonlyMap<string, ShortEntry>;
   settings: Settings;
+  /** Restricted Mode: the rail's Narrate in Kiro chat is disabled. */
+  restricted: boolean;
   /** The rail's Settings button: opens the setup screen. */
   onSettings: () => void;
 }
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
-export function Feed({ cards, shorts, settings, onSettings }: FeedProps) {
+export function Feed({ cards, shorts, settings, restricted, onSettings }: FeedProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -95,6 +97,7 @@ export function Feed({ cards, shorts, settings, onSettings }: FeedProps) {
           card={card}
           entry={shorts.get(card.id)}
           settings={settings}
+          restricted={restricted}
           player={player}
           muted={muted}
           onMute={() => setMuted((value) => !value)}

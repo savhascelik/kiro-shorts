@@ -24,6 +24,7 @@ export const FALLBACK_REASONS = [
   "failed",
   "invalid-output",
   "restricted",
+  "lm-missing",
 ] as const;
 /** Why the template narrator wrote a short instead of Kiro CLI. */
 export type FallbackReason = (typeof FALLBACK_REASONS)[number];

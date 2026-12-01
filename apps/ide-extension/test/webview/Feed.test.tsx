@@ -23,9 +23,12 @@ async function render(
   shorts: ReadonlyMap<string, ShortEntry> = new Map(),
   cards: StoryCard[] = CARDS,
   onSettings: () => void = () => undefined,
+  restricted = false,
 ): Promise<void> {
   await act(async () =>
-    root.render(<Feed cards={cards} shorts={shorts} settings={{ ...DEFAULT_SETTINGS }} onSettings={onSettings} />),
+    root.render(
+      <Feed cards={cards} shorts={shorts} settings={{ ...DEFAULT_SETTINGS }} restricted={restricted} onSettings={onSettings} />,
+    ),
   );
 }
 const title = (): string | null | undefined => container.querySelector('[data-testid="story-title"]')?.textContent;
@@ -138,6 +141,17 @@ describe("Feed", () => {
     await act(async () => labelled("Play").click());
     await act(async () => driver.finish());
     expect(posted.at(-1)).toEqual({ type: "watched", id: CARDS[0]?.id });
+  });
+  it("posts narrateInChat from the rail, disabled while writing and in Restricted Mode", async () => {
+    const id = CARDS[0]?.id ?? "";
+    await render(new Map([[id, { short: SHORT, writing: false }]]));
+    expect(labelled("Narrate in Kiro chat").querySelector(".codicon-comment-discussion")).not.toBeNull();
+    await act(async () => labelled("Narrate in Kiro chat").click());
+    expect(posted.at(-1)).toEqual({ type: "narrateInChat", id });
+    await render(new Map([[id, { short: SHORT, writing: true }]]));
+    expect(labelled("Narrate in Kiro chat").disabled).toBe(true);
+    await render(new Map([[id, { short: SHORT, writing: false }]]), CARDS, () => undefined, true);
+    expect(labelled("Narrate in Kiro chat").disabled).toBe(true);
   });
   it("offers Rewrite short for an AI short", async () => {
     await render(new Map(), [CARDS[2] as StoryCard]);

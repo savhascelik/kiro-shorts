@@ -1,6 +1,6 @@
 // The vertical button rail on the short: play, mute, persona, go to the code
-// moment's file and line, make or rewrite the short, open the channel page
-// and the settings. Codicons only; each button names its action in
+// moment's file and line, make or rewrite the short, narrate it in Kiro chat,
+// open the channel page and the settings. Codicons only; each button names its action in
 // `aria-label` and `title`.
 import type { RefObject } from "react";
 import type { PlayerRef } from "@kiro-shorts/reel-player";
@@ -23,6 +23,10 @@ export interface ActionRailProps {
   makeLabel: string;
   writing: boolean;
   onMake: () => void;
+  /** The window is in Restricted Mode: no Kiro chat prompt. */
+  restricted: boolean;
+  /** Copies a narrator prompt for Kiro chat. */
+  onNarrateInChat: () => void;
   /** Opens the channel page; null hides the button (inside the channel page). */
   onChannel: (() => void) | null;
   onSettings: () => void;
@@ -82,6 +86,12 @@ export function ActionRail(props: ActionRailProps) {
         label={props.writing ? "Writing the short" : props.makeLabel}
         disabled={props.writing}
         onClick={props.onMake}
+      />
+      <RailButton
+        icon="comment-discussion"
+        label="Narrate in Kiro chat"
+        disabled={props.writing || props.restricted}
+        onClick={props.onNarrateInChat}
       />
       {props.onChannel === null ? null : <RailButton icon="play-circle" label="Open channel" onClick={props.onChannel} />}
       <RailButton icon="gear" label="Settings" onClick={props.onSettings} />

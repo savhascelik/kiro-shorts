@@ -1,6 +1,6 @@
 // The webview messages that the Reels view and the channel page both send:
 // open or make a story's short, open one of its files, mark a short watched,
-// open the channel and open the settings.
+// open the channel, open the settings and narrate a story in Kiro chat.
 import type { WebviewMessage } from "../shared/messages";
 import { openEpisodeFile } from "./open-file";
 /** The shorts of the stories, as both surfaces use them. */
@@ -15,6 +15,8 @@ export interface ViewActions {
   markWatched(id: string): void;
   openChannel(): Promise<unknown>;
   openSettings(): Promise<unknown>;
+  /** Copies a narrator prompt for Kiro chat; nothing is sent to the chat. */
+  narrateInChat(id: string): Promise<unknown>;
 }
 /** Handles `message` when it is one of the shared messages; false otherwise. */
 export async function handleViewMessage(message: WebviewMessage, feed: ShortsFeed, actions: ViewActions): Promise<boolean> {
@@ -38,6 +40,9 @@ export async function handleViewMessage(message: WebviewMessage, feed: ShortsFee
       return true;
     case "openSettings":
       await actions.openSettings();
+      return true;
+    case "narrateInChat":
+      await actions.narrateInChat(message.id);
       return true;
     default:
       return false;

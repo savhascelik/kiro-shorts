@@ -38,6 +38,8 @@ export interface FeedItemProps {
   /** Undefined until the host answered `openStory`. */
   entry: ShortEntry | undefined;
   settings: Settings;
+  /** Restricted Mode disables Narrate in Kiro chat. */
+  restricted: boolean;
   player: RefObject<PlayerRef | null>;
   muted: boolean;
   onMute: () => void;
@@ -155,6 +157,8 @@ export function FeedItem(props: FeedItemProps) {
           makeLabel={makeLabel}
           writing={writing}
           onMake={make}
+          restricted={props.restricted}
+          onNarrateInChat={() => postToHost({ type: "narrateInChat", id: card.id })}
           onChannel={props.onChannel}
           onSettings={props.onSettings}
         />

@@ -54,6 +54,7 @@ function controller(): ChannelController {
       markWatched: (id) => void calls.push(`watched:${id}`),
       openChannel: async () => void calls.push("openChannel"),
       openSettings: async () => void calls.push("openSettings"),
+      narrateInChat: async (id) => void calls.push(`chat:${id}`),
     },
     layout: {
       setMaximized: async (on) => {
@@ -103,8 +104,9 @@ describe("ChannelController", () => {
     await send({ type: "makeShort", id: "100-s1" });
     await send({ type: "watched", id: "100-s1" });
     await send({ type: "openSettings" });
+    await send({ type: "narrateInChat", id: "100-s1" });
     channel.open();
-    expect(calls).toEqual(["open:100-s1", "make:100-s1", "watched:100-s1", "openSettings", "panel.open"]);
+    expect(calls).toEqual(["open:100-s1", "make:100-s1", "watched:100-s1", "openSettings", "chat:100-s1", "panel.open"]);
     channel.dispose();
   });
   it("maximizes for the fullscreen fallback, answers with the layout, and restores when the panel closes", async () => {

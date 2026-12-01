@@ -1,7 +1,7 @@
 // What the Reels view shows about recording, setup and the narrator: which
 // scopes record, the absolute paths a setup would write, the saved settings
 // and the Kiro CLI status. Environment-neutral: no Node or DOM imports.
-import { isSettings, MODEL_ID, type Settings } from "./settings";
+import { isSettings, LM_MODEL_PREFIX, MODEL_ID, type Settings } from "./settings";
 export type RecordingScope = "off" | "workspace" | "global" | "both";
 export interface ViewPaths {
   globalHook: string;
@@ -14,14 +14,25 @@ export interface ViewPaths {
   workspaceEpisodes: string | null;
 }
 export type NarratorCli = "unchecked" | "checking" | "missing" | "signed-out" | "ready";
+export type LmState = "unchecked" | "checking" | "unsupported" | "none" | "available";
+/** A language model of the IDE (`vscode.lm`); its model value is `lm:<id>`. */
+export interface LmModel {
+  id: string;
+  label: string;
+}
 /** Kiro CLI as the setup screen shows it; models are listed only when signed in. */
 export interface NarratorStatus {
   cli: NarratorCli;
   version: string | null;
   models: string[];
+  /** The IDE's language models, checked with the CLI. */
+  lm: { state: LmState; models: LmModel[] };
 }
 /** Most model ids one state carries. */
 export const MAX_NARRATOR_MODELS = 100;
+/** Most IDE language models one state carries, and the longest label. */
+export const MAX_LM_MODELS = 20;
+export const MAX_LM_LABEL_CHARS = 60;
 export interface ViewState {
   recording: RecordingScope;
   paths: ViewPaths;
@@ -38,6 +49,7 @@ export interface ViewState {
 }
 const RECORDING: readonly unknown[] = ["off", "workspace", "global", "both"];
 const NARRATOR_CLI: readonly unknown[] = ["unchecked", "checking", "missing", "signed-out", "ready"];
+const LM_STATES: readonly unknown[] = ["unchecked", "checking", "unsupported", "none", "available"];
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,6 +67,15 @@ function isViewPaths(value: unknown): value is ViewPaths {
     isStringOrNull(value.workspaceEpisodes)
   );
 }
+function isLmModel(value: unknown): value is LmModel {
+  if (!isObject(value) || Object.keys(value).length !== 2 || !isString(value.id) || !isString(value.label)) return false;
+  return MODEL_ID.test(`${LM_MODEL_PREFIX}${value.id}`) && value.label.length <= MAX_LM_LABEL_CHARS;
+}
+function isLmStatus(value: unknown): value is NarratorStatus["lm"] {
+  if (!isObject(value) || Object.keys(value).length !== 2 || !LM_STATES.includes(value.state)) return false;
+  const models = value.models;
+  return Array.isArray(models) && models.length <= MAX_LM_MODELS && models.every(isLmModel);
+}
 /** True when `value` has the shape of a `NarratorStatus` with valid model ids. */
 export function isNarratorStatus(value: unknown): value is NarratorStatus {
   if (!isObject(value) || !NARRATOR_CLI.includes(value.cli) || !isStringOrNull(value.version)) return false;
@@ -62,7 +83,8 @@ export function isNarratorStatus(value: unknown): value is NarratorStatus {
   return (
     Array.isArray(models) &&
     models.length <= MAX_NARRATOR_MODELS &&
-    models.every((model) => isString(model) && MODEL_ID.test(model))
+    models.every((model) => isString(model) && MODEL_ID.test(model)) &&
+    isLmStatus(value.lm)
   );
 }
 /** True when `value` has the shape of a `ViewState`. */

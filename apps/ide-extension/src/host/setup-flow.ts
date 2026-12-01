@@ -1,12 +1,13 @@
 // The one-screen setup. Its Save button is the single consent: only then are
 // the hooks of the chosen scope installed (never when that scope already
 // records) and the settings written. The narrator check runs Kiro CLI's
-// `--version` and `whoami` only, then lists models when signed in, and never
-// runs in Restricted Mode.
+// `--version` and `whoami` only, then lists models when signed in, lists the
+// IDE's language models next to it, and never runs in Restricted Mode.
 import * as vscode from "vscode";
 import type { HookScope } from "../shared/episode";
 import type { Settings } from "../shared/settings";
-import { MAX_NARRATOR_MODELS, type NarratorStatus, type RecordingScope } from "../shared/view-state";
+import { MAX_LM_MODELS, MAX_NARRATOR_MODELS, type NarratorStatus, type RecordingScope } from "../shared/view-state";
+import type { LmCheck } from "./lm/lm-check";
 import type { CliStatus } from "./narrator/cli-status";
 import { installScope, type InstallResult, type RecordingContext } from "./recording-commands";
 export const SETUP_DONE_KEY = "kiroShorts.setup.done";
@@ -20,6 +21,8 @@ export interface SetupFlowDeps {
   now(): number;
   detect(): Promise<CliStatus>;
   listModels(status: CliStatus): Promise<string[]>;
+  /** Lists the IDE's language models (`vscode.lm`); run only with the CLI check. */
+  checkLm(): Promise<LmCheck>;
   /** Called whenever the narrator status changed. */
   changed(): void;
   install?: (rc: RecordingContext, scope: HookScope) => Promise<InstallResult>;
@@ -30,7 +33,7 @@ export function records(recording: RecordingScope, scope: HookScope): boolean {
 }
 export class SetupFlow {
   setupError: string | null = null;
-  narrator: NarratorStatus = { cli: "unchecked", version: null, models: [] };
+  narrator: NarratorStatus = { cli: "unchecked", version: null, models: [], lm: { state: "unchecked", models: [] } };
   private checking: Promise<void> | null = null;
   constructor(private readonly deps: SetupFlowDeps) {}
   /** True once setup was saved. */
@@ -66,8 +69,13 @@ export class SetupFlow {
     return this.checking;
   }
   private async check(): Promise<void> {
-    this.narrator = { ...this.narrator, cli: "checking" };
+    this.narrator = { ...this.narrator, cli: "checking", lm: { state: "checking", models: [] } };
     this.deps.changed();
+    const [cli, lm] = await Promise.all([this.checkCli(), this.deps.checkLm().catch((): LmCheck => ({ state: "none", models: [] }))]);
+    this.narrator = { ...cli, lm: { state: lm.state, models: lm.models.slice(0, MAX_LM_MODELS) } };
+    this.deps.changed();
+  }
+  private async checkCli(): Promise<Omit<NarratorStatus, "lm">> {
     let status: CliStatus;
     try {
       status = await this.deps.detect();
@@ -78,7 +86,6 @@ export class SetupFlow {
     if (status.cli === "ready") {
       models = (await this.deps.listModels(status).catch(() => [])).slice(0, MAX_NARRATOR_MODELS);
     }
-    this.narrator = { cli: status.cli, version: status.version, models };
-    this.deps.changed();
+    return { cli: status.cli, version: status.version, models };
   }
 }

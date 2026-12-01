@@ -9,8 +9,9 @@ import {
 } from "../src/shared/messages";
 import { DEFAULT_SETTINGS } from "../src/shared/settings";
 import type { Short } from "../src/shared/storyboard";
-import { MAX_NARRATOR_MODELS, isNarratorStatus, isViewState, type ViewState } from "../src/shared/view-state";
+import { MAX_LM_MODELS, MAX_NARRATOR_MODELS, isNarratorStatus, isViewState, type ViewState } from "../src/shared/view-state";
 import { CARD, SCENE, STORYBOARD } from "./webview/story-fixtures";
+const NO_LM = { state: "unchecked" as const, models: [] };
 const STATE: ViewState = {
   recording: "off",
   paths: {
@@ -25,7 +26,7 @@ const STATE: ViewState = {
   restricted: false,
   setupDone: false,
   settings: { ...DEFAULT_SETTINGS },
-  narrator: { cli: "unchecked", version: null, models: [] },
+  narrator: { cli: "unchecked", version: null, models: [], lm: NO_LM },
   setupError: null,
 };
 const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null };
@@ -45,6 +46,7 @@ describe("isWebviewMessage", () => {
       { type: "openChannel" },
       { type: "openSettings" },
       { type: "watched", id: "100-s1" },
+      { type: "narrateInChat", id: "100-s1" },
       { type: "maximize", on: true },
       { type: "maximize", on: false },
     ];
@@ -74,6 +76,8 @@ describe("isWebviewMessage", () => {
       { type: "openFile", episodeId: "s", path: "a.ts", line: 1 },
       { type: "watched" },
       { type: "watched", id: "" },
+      { type: "narrateInChat" },
+      { type: "narrateInChat", id: "" },
       { type: "maximize" },
       { type: "maximize", on: "yes" },
     ];
@@ -91,7 +95,7 @@ describe("isHostMessage", () => {
           recording: "both",
           restricted: true,
           setupDone: true,
-          narrator: { cli: "ready", version: "kiro-cli 2.27.0", models: ["auto", "claude-sonnet-4.5"] },
+          narrator: { cli: "ready", version: "kiro-cli 2.27.0", models: ["auto", "claude-sonnet-4.5"], lm: { state: "available", models: [{ id: "copilot-gpt-4o", label: "copilot GPT-4o" }] } },
           setupError: "failed",
         },
       },
@@ -115,7 +119,7 @@ describe("isHostMessage", () => {
       { type: "episodeReel", id: "x", reel: null },
       { type: "state", state: { ...STATE, setupDone: "yes" } },
       { type: "state", state: { ...STATE, settings: { ...DEFAULT_SETTINGS, shorts: "always" } } },
-      { type: "state", state: { ...STATE, narrator: { cli: "online", version: null, models: [] } } },
+      { type: "state", state: { ...STATE, narrator: { cli: "online", version: null, models: [], lm: NO_LM } } },
       { type: "stories", stories: Array.from({ length: MAX_POSTED_STORIES + 1 }, () => CARD) },
       { type: "stories", stories: [{ ...CARD, prompt: "raw prompt" }] },
       { type: "short", storyId: "100-s1", short: SHORT },
@@ -137,13 +141,26 @@ describe("view state guards", () => {
       expect(isViewState({ ...STATE, recording })).toBe(true);
     }
     for (const cli of ["unchecked", "checking", "missing", "signed-out", "ready"] as const) {
-      expect(isNarratorStatus({ cli, version: null, models: [] })).toBe(true);
+      expect(isNarratorStatus({ cli, version: null, models: [], lm: NO_LM })).toBe(true);
     }
   });
   it("rejects invalid or too many model ids", () => {
-    expect(isNarratorStatus({ cli: "ready", version: null, models: ["-x"] })).toBe(false);
+    expect(isNarratorStatus({ cli: "ready", version: null, models: ["-x"], lm: NO_LM })).toBe(false);
     const many = Array.from({ length: MAX_NARRATOR_MODELS + 1 }, (_, i) => `m${i}`);
-    expect(isNarratorStatus({ cli: "ready", version: null, models: many })).toBe(false);
+    expect(isNarratorStatus({ cli: "ready", version: null, models: many, lm: NO_LM })).toBe(false);
     expect(isViewState({ ...STATE, restricted: undefined })).toBe(false);
+  });
+  it("checks the IDE language model status", () => {
+    const status = (lm: unknown) => ({ cli: "missing", version: null, models: [], lm });
+    for (const state of ["unchecked", "checking", "unsupported", "none", "available"]) {
+      expect(isNarratorStatus(status({ state, models: [] }))).toBe(true);
+    }
+    expect(isNarratorStatus({ cli: "missing", version: null, models: [] })).toBe(false);
+    expect(isNarratorStatus(status({ state: "ready", models: [] }))).toBe(false);
+    expect(isNarratorStatus(status({ state: "available", models: [{ id: "has space", label: "x" }] }))).toBe(false);
+    expect(isNarratorStatus(status({ state: "available", models: [{ id: "m", label: "x".repeat(61) }] }))).toBe(false);
+    expect(isNarratorStatus(status({ state: "available", models: [{ id: "m", label: "x", extra: 1 }] }))).toBe(false);
+    const many = Array.from({ length: MAX_LM_MODELS + 1 }, (_, i) => ({ id: `m${i}`, label: "x" }));
+    expect(isNarratorStatus(status({ state: "available", models: many }))).toBe(false);
   });
 });

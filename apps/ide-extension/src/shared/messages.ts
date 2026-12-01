@@ -37,6 +37,8 @@ export type WebviewMessage =
   | { type: "openSettings" }
   /** The short of story `id` played to its end. */
   | { type: "watched"; id: string }
+  /** Copy a narrator prompt for story `id` to paste into Kiro chat; nothing is sent to the chat. */
+  | { type: "narrateInChat"; id: string }
   /** The channel's fullscreen fallback: maximize the editor group, or restore it. */
   | { type: "maximize"; on: boolean };
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -62,6 +64,7 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
     case "openStory":
     case "makeShort":
     case "watched":
+    case "narrateInChat":
       return isId(value.id);
     case "openFile":
       return isId(value.storyId) && isString(value.path) && value.path !== "" && isLine(value.line);

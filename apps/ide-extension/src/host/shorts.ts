@@ -15,7 +15,7 @@ import type { LiveEntry } from "./channel/channel-entries";
 import type { NarrateJob } from "./narrator/narrator-service";
 import { buildDigest } from "./narrator/story-digest";
 import { templateStoryboard } from "./narrator/template-narrator";
-import { storedShortOf, toShort } from "./short-view";
+import { narratorJobOf, storedShortOf, toShort, type NarratorJob } from "./short-view";
 import { buildStoryCard } from "./story/story-card";
 import type { KnownStory, ShortInfo } from "./story/story-engine";
 /** One-line notices of a template short that stands in for an AI short. */
@@ -27,9 +27,10 @@ export const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string | null>> =
   failed: "The narrator run failed, so the template narrator wrote this short.",
   "invalid-output": "The narrator reply was not usable, so the template narrator wrote this short.",
   restricted: "Restricted Mode: the template narrator wrote this short.",
+  "lm-missing": "The IDE language model is not available, so the template narrator wrote this short.",
 });
 /** Reasons that mean an AI run was attempted (or refused) for these members. */
-const ATTEMPTED: readonly FallbackReason[] = ["cli-missing", "signed-out", "timeout", "failed", "invalid-output"];
+const ATTEMPTED: readonly FallbackReason[] = ["cli-missing", "signed-out", "timeout", "failed", "invalid-output", "lm-missing"];
 export interface ShortsDeps {
   story(id: string): KnownStory | undefined;
   store: {
@@ -109,6 +110,24 @@ export class Shorts {
     if (known === undefined) return;
     await this.write(known);
   }
+  /** Folder, title, digest and reply context of a story this window knows, for a Kiro chat request. */
+  chatJob(id: string): NarratorJob | undefined {
+    const known = this.deps.story(id);
+    return known === undefined ? undefined : narratorJobOf(known);
+  }
+  /**
+   * Stores and posts an AI `board` that arrived outside a narrator run (Kiro
+   * chat). False, changing nothing, when the story is unknown or its members changed.
+   */
+  async adopt(storyId: string, memberIds: readonly string[], board: Storyboard): Promise<boolean> {
+    const known = this.deps.story(storyId);
+    if (known === undefined || !sameMembers(known.memberIds, memberIds)) return false;
+    this.persist(known, board);
+    await this.postShort(known, board);
+    this.emit(this.changeListeners, storyId);
+    this.emit(this.readyListeners, storyId);
+    return true;
+  }
   /** Narrates a story that just completed, when automatic mode allows it. */
   async storyCompleted(known: KnownStory): Promise<void> {
     const settings = this.deps.settings();
@@ -150,8 +169,7 @@ export class Shorts {
     }
   }
   private narrate(known: KnownStory): Promise<Storyboard> {
-    const digest = buildDigest(known.story, known.changes, known.stats);
-    const ctx = { storyId: known.story.id, memberIds: known.memberIds, hunkCount: digest.hunks.length };
+    const { digest, ctx } = narratorJobOf(known);
     return this.deps.narrator.narrate({ story: known.story, digest, settings: this.deps.settings(), ctx });
   }
   private template(known: KnownStory, reason: FallbackReason): Storyboard {

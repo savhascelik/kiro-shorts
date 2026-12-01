@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CliResult, CliRunner } from "../src/host/narrator/cli-run";
 import type { CliStatus } from "../src/host/narrator/cli-status";
-import { NarratorService, narratorArgs, type NarrateJob, type NarratorDeps } from "../src/host/narrator/narrator-service";
+import {
+  NarratorService,
+  narratorArgs,
+  type LmResult,
+  type NarrateJob,
+  type NarratorDeps,
+} from "../src/host/narrator/narrator-service";
 import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
 import { isStoryboard } from "../src/shared/storyboard";
 import { sessionDigest, sessionStory } from "./fixtures/narrator-story";
@@ -130,6 +136,40 @@ describe("NarratorService", () => {
     expect(later).not.toBe(first);
     await later;
     expect(h.calls).toHaveLength(4);
+  });
+  it("sends an lm: model to the IDE model, never to Kiro CLI", async () => {
+    const asked: { id: string; prompt: string; timeoutMs: number }[] = [];
+    const lm = async (id: string, prompt: string, timeoutMs: number): Promise<LmResult> => {
+      asked.push({ id, prompt, timeoutMs });
+      return { stdout: REPLY, failed: false, timedOut: false, missing: false };
+    };
+    const h = harness(() => done(REPLY), READY, { lm });
+    const board = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
+    expect(isStoryboard(board)).toBe(true);
+    expect(board).toMatchObject({ source: "ai", model: "lm:copilot-gpt-4o", fallbackReason: null, persona: "ghost" });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ id: "copilot-gpt-4o", timeoutMs: 120000 });
+    expect(asked[0]?.prompt.trimEnd().endsWith("Reply with only the JSON object.")).toBe(true);
+    expect([h.calls, h.detected()]).toEqual([[], 0]);
+    expect(narratorArgs("lm:copilot-gpt-4o")).toEqual(["chat", "--no-interactive", "--trust-tools="]);
+  });
+  it("falls back to the template for a missing, failing or invalid IDE model", async () => {
+    const outcome = (patch: Partial<LmResult>): LmResult => ({ stdout: REPLY, failed: false, timedOut: false, missing: false, ...patch });
+    const cases: [Partial<NarratorDeps>, string][] = [
+      [{}, "lm-missing"],
+      [{ lm: async () => outcome({ missing: true, stdout: "" }) }, "lm-missing"],
+      [{ lm: async () => outcome({ timedOut: true, stdout: "" }) }, "timeout"],
+      [{ lm: async () => outcome({ failed: true, stdout: "" }) }, "failed"],
+      [{ lm: async () => outcome({ stdout: "No JSON here." }) }, "invalid-output"],
+      [{ lm: async () => Promise.reject(new Error("x")) }, "failed"],
+    ];
+    for (const [extra, reason] of cases) {
+      const h = harness(() => done(REPLY), READY, extra);
+      const board = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o" }));
+      expect(board).toMatchObject({ source: "template", model: null, fallbackReason: reason });
+      expect(isStoryboard(board)).toBe(true);
+      expect(h.calls).toEqual([]);
+    }
   });
   it("honours an injected timeout", async () => {
     const h = harness(() => done(REPLY), READY, { timeoutMs: 50 });

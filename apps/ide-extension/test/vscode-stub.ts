@@ -225,6 +225,10 @@ export function resetStub(): void {
   configurationChanges.dispose();
   builtinCommands.length = 0;
   webviewPanels.length = 0;
+  clipboardWrites.length = 0;
+  lmConfig.supported = true;
+  lmConfig.fail = false;
+  lmConfig.models = [];
   workspace.workspaceFolders = undefined;
   workspace.isTrusted = true;
 }
@@ -390,6 +394,90 @@ export const workspace = {
   },
 };
 
-export const env = { appName: "Kiro" };
+/** Text written through `env.clipboard.writeText`, in order. */
+export const clipboardWrites: string[] = [];
+
+export const env = {
+  appName: "Kiro",
+  clipboard: {
+    async writeText(text: string): Promise<void> {
+      clipboardWrites.push(text);
+    },
+    async readText(): Promise<string> {
+      return clipboardWrites.at(-1) ?? "";
+    },
+  },
+};
+
+export class CancellationTokenSource {
+  private readonly cancelled = new EventEmitter<void>();
+  readonly token = {
+    isCancellationRequested: false,
+    onCancellationRequested: this.cancelled.event,
+  };
+  cancel(): void {
+    if (this.token.isCancellationRequested) return;
+    this.token.isCancellationRequested = true;
+    this.cancelled.fire();
+  }
+  dispose(): void {
+    this.cancelled.dispose();
+  }
+}
+
+export enum LanguageModelChatMessageRole {
+  User = 1,
+  Assistant = 2,
+}
+
+export class LanguageModelChatMessage {
+  constructor(
+    readonly role: LanguageModelChatMessageRole,
+    readonly content: string,
+  ) {}
+  static User(content: string): LanguageModelChatMessage {
+    return new LanguageModelChatMessage(LanguageModelChatMessageRole.User, content);
+  }
+}
+
+/** A fake IDE language model; `reply` chunks are streamed, `hang` never answers, `fail` rejects. */
+export interface FakeLmModel {
+  id: string;
+  vendor: string;
+  name: string;
+  reply: string[];
+  hang?: boolean;
+  fail?: boolean;
+  /** Each request: its messages, options and whether its token was cancelled at the end. */
+  requests: { messages: LanguageModelChatMessage[]; options: unknown; token: { isCancellationRequested: boolean } }[];
+}
+/** Models `lm.selectChatModels` returns; `supported: false` removes the function, `fail` makes it reject. */
+export const lmConfig = { supported: true, fail: false, models: [] as FakeLmModel[] };
+
+async function* stream(chunks: readonly string[]): AsyncIterable<string> {
+  for (const chunk of chunks) yield chunk;
+}
+function chatOf(model: FakeLmModel) {
+  return {
+    id: model.id,
+    vendor: model.vendor,
+    name: model.name,
+    async sendRequest(messages: LanguageModelChatMessage[], options: unknown, token: { isCancellationRequested: boolean }) {
+      model.requests.push({ messages, options, token });
+      if (model.fail) throw new Error("model failed");
+      if (model.hang) await new Promise(() => undefined);
+      return { text: stream(model.reply) };
+    },
+  };
+}
+async function selectChatModels(selector: { id?: string } = {}) {
+  if (lmConfig.fail) throw new Error("no access");
+  return lmConfig.models.filter((model) => selector.id === undefined || model.id === selector.id).map(chatOf);
+}
+export const lm = {
+  get selectChatModels() {
+    return lmConfig.supported ? selectChatModels : undefined;
+  },
+};
 
 export const version = "1.145.0";

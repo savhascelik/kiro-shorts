@@ -123,6 +123,7 @@ beforeEach(async () => {
     now: () => 5000,
     detect,
     listModels: async () => ["auto", "claude-sonnet-4.5"],
+    checkLm: async () => ({ state: "none", models: [] }),
     changed: () => void controller.refresh(),
   });
   const stored = new Map<string, StoredShort>();
@@ -164,6 +165,7 @@ beforeEach(async () => {
       markWatched: (id) => void actionCalls.push(`watched:${id}`),
       openChannel: async () => void actionCalls.push("channel"),
       openSettings: async () => void actionCalls.push("settings"),
+      narrateInChat: async (id) => void actionCalls.push(`chat:${id}`),
     },
   });
   await engine.refresh();
@@ -181,7 +183,7 @@ describe("ReelsController", () => {
       restricted: false,
       setupDone: false,
       settings: DEFAULT_SETTINGS,
-      narrator: { cli: "unchecked", version: null, models: [] },
+      narrator: { cli: "unchecked", version: null, models: [], lm: { state: "unchecked", models: [] } },
       canRecordWorkspace: true,
       setupError: null,
       paths: { globalHook: globalTarget(home).hookPath, workspaceEpisodes: join(work, ".kiro", "episodes") },

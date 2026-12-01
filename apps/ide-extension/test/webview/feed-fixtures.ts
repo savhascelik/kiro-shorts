@@ -18,7 +18,7 @@ export const STATE: ViewState = {
   restricted: false,
   setupDone: false,
   settings: { ...DEFAULT_SETTINGS },
-  narrator: { cli: "unchecked", version: null, models: [] },
+  narrator: { cli: "unchecked", version: null, models: [], lm: { state: "unchecked", models: [] } },
   setupError: null,
 };
 export const READY_STATE: ViewState = { ...STATE, recording: "global", setupDone: true };

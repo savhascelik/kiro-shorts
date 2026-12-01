@@ -10,6 +10,9 @@ import { join } from "node:path";
 import * as vscode from "vscode";
 import { streamDir } from "./recorder/stream-store";
 import { ChannelPanel } from "./host/channel/channel-panel";
+import { ChatNarration, createChatRequests } from "./host/chat/chat-narration";
+import { checkLanguageModels } from "./host/lm/lm-check";
+import { runLm } from "./host/lm/lm-runner";
 import { WatchedStore } from "./host/channel/watched-store";
 import { storedFolder, wireChannel } from "./host/wire-channel";
 import { readEpisodeDiff, readTreeNumstat } from "./host/episode-diff";
@@ -72,6 +75,7 @@ function narratorService(detect: () => Promise<CliStatus>): NarratorService {
     makeRunner: (path) => createCliRunner(path, process.env),
     makeTempDir: () => mkdtempSync(join(tmpdir(), "kiro-shorts-narrator-")),
     removeDir: (path) => rmSync(path, { recursive: true, force: true }),
+    lm: (modelId, prompt, timeoutMs) => runLm(modelId, prompt, timeoutMs),
   });
 }
 function storyEngine(watcher: EpisodeWatcher): StoryEngine {
@@ -104,6 +108,7 @@ export function activate(context: vscode.ExtensionContext): void {
     now: Date.now,
     detect,
     listModels: (cli) => (cli.path === null ? Promise.resolve([]) : listModels(createCliRunner(cli.path, process.env))),
+    checkLm: () => checkLanguageModels(),
     changed: () => void controller?.refresh(),
   });
   const panel = new ChannelPanel(context.extensionUri);
@@ -129,7 +134,9 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     openChannel: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openChannel")),
     openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
+    narrateInChat: (id) => chat.narrateInChat(id),
   };
+  const chat = new ChatNarration({ shorts, language: () => readSettings().language, requests: createChatRequests() });
   const feed = storyFeed(engine, shorts);
   const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
   controller = new ReelsController({ rc, view, feed, setup, settings, status, actions });
@@ -144,6 +151,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ctrl,
     panel,
     channel,
+    chat,
     watcher.onEpisode(() => void engine.refresh()),
     engine.onComplete((known) => void shorts.storyCompleted(known)),
   );

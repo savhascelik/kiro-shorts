@@ -43,6 +43,7 @@ function flow(overrides: Partial<SetupFlowDeps> = {}): SetupFlow {
     now: () => clock,
     detect: async () => ({ cli: "signed-out", version: "2.27.0", path: "/bin/kiro-cli" }),
     listModels: async () => ["auto", "claude-sonnet-4.5"],
+    checkLm: async () => ({ state: "none", models: [] }),
     changed: () => void (changes += 1),
     ...overrides,
   });
@@ -114,7 +115,7 @@ describe("SetupFlow.checkNarrator", () => {
     const listModels = vi.fn(async () => ["auto"]);
     const setup = flow({ listModels });
     await setup.checkNarrator();
-    expect(setup.narrator).toEqual({ cli: "signed-out", version: "2.27.0", models: [] });
+    expect(setup.narrator).toEqual({ cli: "signed-out", version: "2.27.0", models: [], lm: { state: "none", models: [] } });
     expect(listModels).not.toHaveBeenCalled();
     expect(changes).toBe(2);
   });
@@ -125,14 +126,30 @@ describe("SetupFlow.checkNarrator", () => {
     expect(setup.narrator.cli).toBe("checking");
     await Promise.all([first, setup.checkNarrator()]);
     expect(detect).toHaveBeenCalledTimes(1);
-    expect(setup.narrator).toEqual({ cli: "ready", version: "2.27.0", models: ["auto", "claude-sonnet-4.5"] });
+    expect(setup.narrator).toMatchObject({ cli: "ready", version: "2.27.0", models: ["auto", "claude-sonnet-4.5"] });
+  });
+  it("lists the IDE language models next to the CLI check", async () => {
+    const models = [{ id: "copilot-gpt-4o", label: "copilot GPT-4o" }];
+    const checkLm = vi.fn(async () => ({ state: "available" as const, models }));
+    const setup = flow({ checkLm });
+    const running = setup.checkNarrator();
+    expect(setup.narrator.lm).toEqual({ state: "checking", models: [] });
+    await running;
+    expect(checkLm).toHaveBeenCalledTimes(1);
+    expect(setup.narrator.lm).toEqual({ state: "available", models });
+    const failing = flow({ checkLm: async () => Promise.reject(new Error("x")) });
+    await failing.checkNarrator();
+    expect(failing.narrator.lm).toEqual({ state: "none", models: [] });
   });
   it("never checks in Restricted Mode", async () => {
     workspace.isTrusted = false;
     const detect = vi.fn(async (): Promise<CliStatus> => ({ cli: "ready", version: null, path: "/bin/kiro-cli" }));
-    const setup = flow({ detect });
+    const checkLm = vi.fn(async () => ({ state: "none" as const, models: [] }));
+    const setup = flow({ detect, checkLm });
     await setup.checkNarrator();
     expect(detect).not.toHaveBeenCalled();
+    expect(checkLm).not.toHaveBeenCalled();
     expect(setup.narrator.cli).toBe("unchecked");
+    expect(setup.narrator.lm.state).toBe("unchecked");
   });
 });

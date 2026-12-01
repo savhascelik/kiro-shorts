@@ -1,9 +1,10 @@
-// Narrator part of the setup screen: when shorts are made, which Kiro CLI
-// model writes them (or the template narrator), the language and the sound.
+// Narrator part of the setup screen: when shorts are made, which Kiro CLI or
+// IDE model writes them (or the template narrator), the language and the sound.
 // Edits only change the draft; nothing is posted from here.
 import {
   AUTO_MODEL,
   LANGUAGE_LABELS,
+  LM_MODEL_PREFIX,
   NARRATION_LANGUAGES,
   TEMPLATE_MODEL,
   type NarrationLanguage,
@@ -11,7 +12,7 @@ import {
   type ShortsMode,
 } from "../shared/settings";
 import { usePersonaVoice } from "./audio/use-story-audio";
-import type { ViewState } from "../shared/view-state";
+import type { LmModel, ViewState } from "../shared/view-state";
 import { Codicon } from "./Codicon";
 import { headingStyle, mutedStyle, optionStyle, sectionTitleStyle, selectStyle } from "./styles";
 export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story.";
@@ -44,13 +45,40 @@ export function cliLine(state: ViewState): string {
       return "Kiro CLI was not found; shorts use template narration.";
   }
 }
-/** Model choices: Auto, the CLI's models, the saved one when it is not listed, then No AI. */
-export function modelOptions(models: readonly string[], saved: string): { value: string; label: string }[] {
-  const listed = models.filter((model) => model !== AUTO_MODEL && model !== TEMPLATE_MODEL);
-  if (saved !== AUTO_MODEL && saved !== TEMPLATE_MODEL && !listed.includes(saved)) listed.push(saved);
+export const LM_CONSENT_TEXT =
+  "IDE model narration sends the redacted story digest to the model your IDE provides, once per story.";
+/** The IDE language model line of the setup screen; null in Restricted Mode. */
+export function lmLine(state: ViewState): string | null {
+  if (state.restricted) return null;
+  const { state: lm, models } = state.narrator.lm;
+  switch (lm) {
+    case "unchecked":
+    case "checking":
+      return "Checking language models in this IDE…";
+    case "none":
+      return "No language models found in this IDE.";
+    case "unsupported":
+      return "This IDE has no language model API.";
+    case "available":
+      return models.length === 1
+        ? "1 language model in this IDE can narrate."
+        : `${models.length} language models in this IDE can narrate.`;
+  }
+}
+/** Model choices: Auto, the CLI's models, the IDE's models, the saved one when it is not listed, then No AI. */
+export function modelOptions(
+  models: readonly string[],
+  saved: string,
+  ideModels: readonly LmModel[] = [],
+): { value: string; label: string }[] {
+  const ide = ideModels.map((model) => ({ value: `${LM_MODEL_PREFIX}${model.id}`, label: `${model.label} (IDE model)` }));
+  const listed = models.filter((model) => model !== AUTO_MODEL && model !== TEMPLATE_MODEL && !model.startsWith(LM_MODEL_PREFIX));
+  const known = [AUTO_MODEL, TEMPLATE_MODEL, ...listed, ...ide.map((option) => option.value)];
+  if (!known.includes(saved)) listed.push(saved);
   return [
     { value: AUTO_MODEL, label: "Auto (Kiro picks)" },
     ...listed.map((model) => ({ value: model, label: model })),
+    ...ide,
     { value: TEMPLATE_MODEL, label: "No AI: template narration" },
   ];
 }
@@ -67,6 +95,8 @@ const SOUND: { key: "voice" | "music" | "effects"; label: string }[] = [
 export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
   const set = (patch: Partial<Settings>): void => onDraft({ ...draft, ...patch });
   const hasVoice = usePersonaVoice("mad-scientist", draft.language) !== null;
+  const ideModels = state.narrator.lm.state === "available" ? state.narrator.lm.models : [];
+  const lm = lmLine(state);
   const pickLanguage = (value: string): void => {
     const language = NARRATION_LANGUAGES.find((code) => code === value);
     if (language !== undefined) set({ language });
@@ -87,7 +117,7 @@ export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
       <label style={optionStyle}>
         <span>Model</span>
         <select aria-label="Narrator model" style={selectStyle} value={draft.model} onChange={(event) => set({ model: event.currentTarget.value })}>
-          {modelOptions(state.narrator.models, draft.model).map((option) => (
+          {modelOptions(state.narrator.models, draft.model, ideModels).map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -97,7 +127,17 @@ export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
       <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="cli-line">
         {cliLine(state)}
       </p>
+      {lm === null ? null : (
+        <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="lm-line">
+          {lm}
+        </p>
+      )}
       <p style={{ ...mutedStyle, margin: "2px 0" }}>{CREDITS_TEXT}</p>
+      {draft.model.startsWith(LM_MODEL_PREFIX) ? (
+        <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="lm-consent">
+          {LM_CONSENT_TEXT}
+        </p>
+      ) : null}
       <label style={optionStyle}>
         <span>Language</span>
         <select

@@ -52,7 +52,14 @@ export function ChannelApp() {
   }
   if (queue !== null) {
     return (
-      <ChannelPlayer queue={queue} shorts={shorts} settings={state.settings} onQueue={setQueue} onClose={() => setQueue(null)} />
+      <ChannelPlayer
+        queue={queue}
+        shorts={shorts}
+        settings={state.settings}
+        restricted={state.restricted}
+        onQueue={setQueue}
+        onClose={() => setQueue(null)}
+      />
     );
   }
   const shown = filter === "here" ? entries.filter((entry) => entry.here) : entries;

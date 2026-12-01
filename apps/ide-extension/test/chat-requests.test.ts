@@ -1,0 +1,129 @@
+// ChatRequests against a temp folder with a fake clock, timer and tokens:
+// the reply files are real files, Kiro chat itself is not involved.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  CHAT_POLL_MS,
+  CHAT_REQUEST_TTL_MS,
+  ChatRequests,
+  type ChatOutcome,
+} from "../src/host/chat/chat-requests";
+import { ensureEpisodesDir } from "../src/recorder/episode-store";
+import { isStoryboard } from "../src/shared/storyboard";
+import { AI_REPLY } from "./fixtures/story-diff";
+import { sessionDigest } from "./fixtures/narrator-story";
+let base: string;
+let clock: number;
+let tokens: string[];
+let timers: { ms: number; disposed: boolean }[];
+let results: { storyId: string; memberIds: readonly string[]; outcome: ChatOutcome }[];
+function requests(): ChatRequests {
+  const chat = new ChatRequests({
+    token: () => tokens.shift() ?? "ffffffffffffffff",
+    now: () => clock,
+    timer: (_callback, ms) => {
+      const timer = { ms, disposed: false };
+      timers.push(timer);
+      return { dispose: () => void (timer.disposed = true) };
+    },
+    readFile: (path) => readFileSync(path),
+    exists: existsSync,
+    remove: (path) => rmSync(path, { force: true }),
+    ensureDir: (root) => void mkdirSync(join(ensureEpisodesDir(root), "narrations"), { recursive: true }),
+  });
+  chat.onResult((storyId, memberIds, outcome) => void results.push({ storyId, memberIds, outcome }));
+  return chat;
+}
+const input = { storyId: "s1", memberIds: ["m1", "m2"], hunkCount: 1, language: "en" as const, digest: sessionDigest() };
+const replyWith = (patch: (reply: Record<string, unknown>) => void): string => {
+  const reply = JSON.parse(AI_REPLY) as Record<string, unknown>;
+  patch(reply);
+  return JSON.stringify(reply);
+};
+const setNarration = (text: string) => (reply: Record<string, unknown>) => {
+  (reply.beats as { narration: string }[])[1]!.narration = text;
+};
+beforeEach(() => {
+  base = mkdtempSync(join(tmpdir(), "ks-chat-"));
+  clock = 1000;
+  tokens = ["0123456789abcdef", "00000000000000aa", "00000000000000bb"];
+  timers = [];
+  results = [];
+});
+afterEach(() => rmSync(base, { recursive: true, force: true }));
+describe("ChatRequests", () => {
+  it("adopts a valid reply file once, deletes it and stops polling", () => {
+    const chat = requests();
+    const request = chat.create({ root: base, ...input });
+    expect(request.token).toBe("0123456789abcdef");
+    expect(request.relPath).toBe(".kiro/episodes/narrations/0123456789abcdef.json");
+    expect(request.prompt.startsWith("<kiro_shorts_narration>")).toBe(true);
+    expect(request.prompt).toContain(request.relPath);
+    expect(request.prompt).not.toContain(base);
+    expect(readFileSync(join(base, ".kiro", "episodes", ".gitignore"), "utf8")).toBe("*\n");
+    expect(timers).toEqual([{ ms: CHAT_POLL_MS, disposed: false }]);
+    chat.poll();
+    expect(results).toEqual([]);
+    const file = join(base, request.relPath);
+    writeFileSync(file, "");
+    chat.poll();
+    expect([results.length, existsSync(file)]).toEqual([0, true]);
+    writeFileSync(file, `Here you go:\n${AI_REPLY}\n`);
+    chat.poll();
+    expect(results).toHaveLength(1);
+    const [result] = results;
+    expect(result?.storyId).toBe("s1");
+    expect(result?.memberIds).toEqual(["m1", "m2"]);
+    expect(result?.outcome.ok).toBe(true);
+    if (result?.outcome.ok !== true) throw new Error("not adopted");
+    expect(isStoryboard(result.outcome.storyboard)).toBe(true);
+    expect(result.outcome.storyboard).toMatchObject({ source: "ai", model: "kiro-chat", storyId: "s1", memberIds: ["m1", "m2"] });
+    expect(existsSync(file)).toBe(false);
+    expect([chat.size, timers[0]?.disposed]).toEqual([0, true]);
+    writeFileSync(file, AI_REPLY);
+    chat.poll();
+    expect([results.length, existsSync(file)]).toEqual([1, true]);
+  });
+  it("rejects an extra key, a path, a redaction marker and a too-large file, deleting each", () => {
+    const chat = requests();
+    const bad = [
+      replyWith((reply) => void (reply.extra = 1)),
+      replyWith(setNarration("It changed src/voice.ts tonight.")),
+      replyWith(setNarration("The key [REDACTED] stayed hidden.")),
+    ];
+    const relPaths = bad.map(() => chat.create({ root: base, ...input }).relPath);
+    bad.forEach((text, index) => writeFileSync(join(base, relPaths[index] ?? ""), text));
+    chat.poll();
+    const large = chat.create({ root: base, ...input, storyId: "s2" });
+    writeFileSync(join(base, large.relPath), AI_REPLY + " ".repeat(70_000));
+    chat.poll();
+    expect(results.map((result) => result.outcome)).toEqual([{ ok: false }, { ok: false }, { ok: false }, { ok: false }]);
+    for (const relPath of [...relPaths, large.relPath]) expect(existsSync(join(base, relPath))).toBe(false);
+  });
+  it("ignores an expired token and a token it never issued, leaving their files alone", () => {
+    const chat = requests();
+    const request = chat.create({ root: base, ...input });
+    const stray = join(base, ".kiro", "episodes", "narrations", "ffffffffffffffff.json");
+    writeFileSync(stray, AI_REPLY);
+    chat.poll();
+    expect([results.length, existsSync(stray)]).toEqual([0, true]);
+    clock += CHAT_REQUEST_TTL_MS;
+    const late = join(base, request.relPath);
+    writeFileSync(late, AI_REPLY);
+    chat.poll();
+    expect(results).toEqual([]);
+    expect([existsSync(late), existsSync(stray), chat.size, timers[0]?.disposed]).toEqual([true, true, 0, true]);
+  });
+  it("starts one timer while requests are pending and refuses a malformed token", () => {
+    const chat = requests();
+    chat.create({ root: base, ...input });
+    chat.create({ root: base, ...input, storyId: "s2" });
+    expect([timers.length, chat.size]).toEqual([1, 2]);
+    tokens = ["../../evil"];
+    expect(() => chat.create({ root: base, ...input })).toThrow();
+    chat.dispose();
+    expect([chat.size, timers[0]?.disposed]).toEqual([0, true]);
+  });
+});

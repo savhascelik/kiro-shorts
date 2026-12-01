@@ -19,6 +19,7 @@ export interface ChannelPlayerProps {
   queue: PlayQueue<ChannelEntry>;
   shorts: ReadonlyMap<string, ShortEntry>;
   settings: Settings;
+  restricted: boolean;
   onQueue: (queue: PlayQueue<ChannelEntry>) => void;
   /** Back to the grid. */
   onClose: () => void;
@@ -39,7 +40,7 @@ function BarButton({ icon, label, disabled = false, onClick }: { icon: string; l
     </button>
   );
 }
-export function ChannelPlayer({ queue, shorts, settings, onQueue, onClose }: ChannelPlayerProps) {
+export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, onClose }: ChannelPlayerProps) {
   const stage = useRef<HTMLDivElement>(null);
   const player = useRef<PlayerRef>(null);
   const [muted, setMuted] = useState(false);
@@ -109,6 +110,7 @@ export function ChannelPlayer({ queue, shorts, settings, onQueue, onClose }: Cha
         card={entry.card}
         entry={shorts.get(id)}
         settings={settings}
+        restricted={restricted}
         player={player}
         muted={muted}
         onMute={() => setMuted((value) => !value)}
