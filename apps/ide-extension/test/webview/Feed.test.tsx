@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "../../src/shared/settings";
 import type { StoryCard } from "../../src/shared/story";
-import { Feed } from "../../src/webview/Feed";
+import { Feed, type FeedProps } from "../../src/webview/Feed";
 import type { ShortEntry } from "../../src/webview/FeedItem";
 import { timeAgo } from "../../src/webview/time-ago";
 import { fitPlayer } from "../../src/webview/use-player-size";
@@ -28,6 +28,13 @@ async function render(
   await act(async () =>
     root.render(
       <Feed cards={cards} shorts={shorts} settings={{ ...DEFAULT_SETTINGS }} restricted={restricted} onSettings={onSettings} />,
+    ),
+  );
+}
+async function renderWith(props: Partial<FeedProps>): Promise<void> {
+  await act(async () =>
+    root.render(
+      <Feed cards={CARDS} shorts={new Map()} settings={{ ...DEFAULT_SETTINGS }} restricted={false} onSettings={() => undefined} {...props} />,
     ),
   );
 }
@@ -128,12 +135,20 @@ describe("Feed", () => {
     await render(shorts, [{ ...first, endedAt: first.endedAt + 60_000 }, ...CARDS.slice(1)]);
     expect(posted).toEqual([{ type: "openStory", id: first.id }]);
   });
-  it("has 44 px rail buttons with Open channel and Settings, and marks a short watched when it ends", async () => {
+  it("has six 44 px rail buttons on a tall stage, Open channel and Settings in the top bar, and marks a short watched when it ends", async () => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(800);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(450);
     const driver = installFrameDriver();
     const onSettings = vi.fn();
     await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]), CARDS, onSettings);
     expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["44px", "44px"]);
-    expect(labelled("Settings").querySelector(".codicon-gear")?.getAttribute("style")).toContain("font-size: 22px");
+    expect(labelled("Play").querySelector(".codicon")?.getAttribute("style")).toContain("font-size: 22px");
+    const rail = container.querySelector('[role="toolbar"][aria-label="Short actions"]');
+    expect(rail?.querySelectorAll("button")).toHaveLength(6);
+    expect(rail?.querySelector('[aria-label="Settings"]')).toBeNull();
+    const header = container.querySelector("header");
+    expect(header?.querySelector('button[aria-label="Open channel"] .codicon-play-circle')).not.toBeNull();
+    expect(header?.querySelector('button[aria-label="Settings"] .codicon-gear')).not.toBeNull();
     await act(async () => labelled("Open channel").click());
     expect(posted.at(-1)).toEqual({ type: "openChannel" });
     await act(async () => labelled("Settings").click());
@@ -141,6 +156,41 @@ describe("Feed", () => {
     await act(async () => labelled("Play").click());
     await act(async () => driver.finish());
     expect(posted.at(-1)).toEqual({ type: "watched", id: CARDS[0]?.id });
+  });
+  it("uses compact 34 px rail buttons on a short stage", async () => {
+    await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]));
+    expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["34px", "34px"]);
+    expect(labelled("Play").querySelector(".codicon")?.getAttribute("style")).toContain("font-size: 18px");
+  });
+  it("posts playing when its short starts and pauses on the host's pause", async () => {
+    await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]));
+    await act(async () => labelled("Play").click());
+    expect(posted.at(-1)).toEqual({ type: "playing" });
+    expect(labelled("Pause")).toBeDefined();
+    await act(async () => window.dispatchEvent(new MessageEvent("message", { data: { type: "pause" } })));
+    expect(labelled("Play")).toBeDefined();
+    expect(posted.filter((message) => (message as { type: string }).type === "playing")).toHaveLength(1);
+  });
+  it("shows a New short cue for fresh stories that are not on screen, moves there on a click and dismisses", async () => {
+    const seen: string[][] = [];
+    const fresh = [CARDS[2]?.id ?? "", CARDS[1]?.id ?? "", "gone-story"];
+    await renderWith({ fresh, onFreshSeen: (ids) => seen.push([...ids]) });
+    const cue = () => container.querySelector('[data-testid="new-short-cue"]');
+    expect(cue()?.textContent).toContain("New short: History drawer");
+    expect(cue()?.textContent).toContain("and 1 more");
+    expect(cue()?.querySelector(".codicon-sparkle")).not.toBeNull();
+    await act(async () => labelled("Open new short: History drawer").click());
+    expect(title()).toBe("History drawer");
+    expect(seen).toEqual([[CARDS[2]?.id]]);
+    expect(cue()?.textContent).toContain("New short: Setup screen in one page");
+    await act(async () => labelled("Dismiss new shorts").click());
+    expect(seen.at(-1)).toEqual([CARDS[1]?.id, "gone-story"]);
+  });
+  it("shows no cue when the only fresh story is the one on screen", async () => {
+    const seen: string[][] = [];
+    await renderWith({ fresh: [CARDS[0]?.id ?? ""], onFreshSeen: (ids) => seen.push([...ids]) });
+    expect(container.querySelector('[data-testid="new-short-cue"]')).toBeNull();
+    expect(seen).toEqual([[CARDS[0]?.id]]);
   });
   it("posts narrateInChat from the rail, disabled while writing and in Restricted Mode", async () => {
     const id = CARDS[0]?.id ?? "";

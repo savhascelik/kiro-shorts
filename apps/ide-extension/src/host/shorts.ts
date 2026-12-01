@@ -70,13 +70,15 @@ export class Shorts {
   info(known: KnownStory): ShortInfo {
     const board = this.stored(known)?.storyboard ?? null;
     const writing = this.writing.has(known.story.id);
-    if (!writing && (board === null || this.deps.settings().shorts === "off")) {
-      return { short: "none", narrator: null, notice: null };
+    const off = this.deps.settings().shorts === "off";
+    if (!writing && (board === null || off)) {
+      return { short: "none", narrator: null, notice: null, title: null };
     }
     return {
       short: writing ? "writing" : "ready",
       narrator: board?.source ?? null,
       notice: board === null || board.fallbackReason === null ? null : FALLBACK_NOTICES[board.fallbackReason],
+      title: board === null || off ? null : board.title,
     };
   }
   /**

@@ -29,10 +29,16 @@ describe("pickPersonaVoice", () => {
     expect(pickPersonaVoice([ONLINE_ZIRA, DAVID], "ghost", "en")).toBe(DAVID);
     expect(pickPersonaVoice([ONLINE_ZIRA], "ghost", "en")).toBeNull();
   });
-  it("gives each persona its own rate and pitch", () => {
-    expect(PERSONA_PROSODY["crypt-keeper"]).toMatchObject({ rate: 0.85, pitch: 0.6 });
-    expect(PERSONA_PROSODY["mad-scientist"]).toMatchObject({ rate: 1.12, pitch: 1.35 });
-    expect(PERSONA_PROSODY.ghost).toMatchObject({ rate: 0.82, pitch: 1.15 });
+  it("gives each persona its own rate, pitch and pauses", () => {
+    expect(PERSONA_PROSODY["crypt-keeper"]).toMatchObject({ rate: 0.85, pitch: 0.95, leadMs: 250, gapMs: 450 });
+    expect(PERSONA_PROSODY["mad-scientist"]).toMatchObject({ rate: 1.12, pitch: 1.05, leadMs: 0, gapMs: 150 });
+    expect(PERSONA_PROSODY.ghost).toMatchObject({ rate: 0.82, pitch: 1.0, leadMs: 400, gapMs: 600 });
+  });
+  it("keeps every pitch near normal, so system voices such as Tolga do not break", () => {
+    for (const prosody of Object.values(PERSONA_PROSODY)) {
+      expect(prosody.pitch).toBeGreaterThanOrEqual(0.95);
+      expect(prosody.pitch).toBeLessThanOrEqual(1.05);
+    }
   });
 });
 describe("pickVoice", () => {

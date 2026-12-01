@@ -31,7 +31,7 @@ const STATE: ViewState = {
   setupError: null,
 };
 const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null, script: SCRIPT };
-const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false };
+const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false, local: true };
 describe("isWebviewMessage", () => {
   it("accepts every v0.2 view message", () => {
     const valid: WebviewMessage[] = [
@@ -48,8 +48,9 @@ describe("isWebviewMessage", () => {
       { type: "openSettings" },
       { type: "watched", id: "100-s1" },
       { type: "narrateInChat", id: "100-s1" },
-      { type: "maximize", on: true },
-      { type: "maximize", on: false },
+      { type: "fullscreen", on: true },
+      { type: "fullscreen", on: false },
+      { type: "playing" },
     ];
     for (const message of valid) expect(isWebviewMessage(message)).toBe(true);
   });
@@ -79,8 +80,9 @@ describe("isWebviewMessage", () => {
       { type: "watched", id: "" },
       { type: "narrateInChat" },
       { type: "narrateInChat", id: "" },
-      { type: "maximize" },
-      { type: "maximize", on: "yes" },
+      { type: "maximize", on: true },
+      { type: "fullscreen" },
+      { type: "fullscreen", on: "yes" },
     ];
     for (const message of invalid) expect(isWebviewMessage(message)).toBe(false);
   });
@@ -108,7 +110,10 @@ describe("isHostMessage", () => {
       { type: "showSettings" },
       { type: "channel", entries: [] },
       { type: "channel", entries: [ENTRY, { ...ENTRY, here: false, watched: true, folder: "other-repo" }] },
-      { type: "layout", maximized: true },
+      { type: "layout", fullscreen: true },
+      { type: "pause" },
+      { type: "newShort", id: "100-s1" },
+      { type: "channel", entries: [{ ...ENTRY, local: false }] },
     ];
     for (const message of valid) expect(isHostMessage(message)).toBe(true);
   });
@@ -136,6 +141,11 @@ describe("isHostMessage", () => {
       { type: "channel", entries: [{ ...ENTRY, card: { ...CARD, id: "other" } }] },
       { type: "channel", entries: [{ ...ENTRY, here: "yes" }] },
       { type: "layout" },
+      { type: "layout", maximized: true },
+      { type: "newShort" },
+      { type: "newShort", id: "" },
+      { type: "channel", entries: [{ ...ENTRY, local: "yes" }] },
+      { type: "channel", entries: [{ card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false }] },
     ];
     for (const message of invalid) expect(isHostMessage(message)).toBe(false);
   });

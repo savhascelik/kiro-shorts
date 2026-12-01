@@ -159,6 +159,23 @@ export const railButtonStyle: CSSProperties = {
   background: "var(--vscode-editorWidget-background)",
   border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
 };
+/** Below this stage height the rail uses its compact buttons. */
+export const COMPACT_STAGE_HEIGHT = 560;
+export const COMPACT_RAIL_ICON_SIZE = 18;
+export const compactRailStyle: CSSProperties = { ...railStyle, gap: 6 };
+export const compactRailButtonStyle: CSSProperties = { ...railButtonStyle, width: 34, height: 34, borderRadius: 17 };
+/** The top bar's Open channel and Settings buttons. */
+export const topIconButtonStyle: CSSProperties = { ...iconButtonStyle, width: 28, height: 28, padding: 0 };
+/** The New short cue at the top of the feed. */
+export const cueStyle: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 4,
+  padding: "2px 8px",
+  background: "var(--vscode-editorWidget-background)",
+  borderBottom: "1px solid var(--vscode-panel-border)",
+};
+export const cueButtonStyle: CSSProperties = { ...linkButtonStyle, ...ellipsisStyle, textAlign: "left" };
 export const progressStyle: CSSProperties = { display: "flex", padding: "4px 8px" };
 export const drawerStyle: CSSProperties = {
   position: "absolute",

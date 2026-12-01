@@ -47,6 +47,7 @@ export function storedShortOf(known: KnownStory, result: NarrationResult, folder
     short: "ready",
     narrator: storyboard.source,
     notice: null,
+    title: storyboard.title,
   });
   return { v: 2, storyboard, card, scene, file, folder: { ...folder }, savedAt: now, script };
 }

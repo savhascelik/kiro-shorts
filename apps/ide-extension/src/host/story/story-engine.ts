@@ -44,6 +44,8 @@ export interface ShortInfo {
   short: ShortState;
   narrator: NarratorSource | null;
   notice: string | null;
+  /** The short's storyboard title; null without a short (the card keeps the prompt title). */
+  title: string | null;
 }
 const ABSOLUTE = /^(?:[A-Za-z]:[\\/]|[\\/])/;
 function statusLetter(status: string): StoryFileStatus {

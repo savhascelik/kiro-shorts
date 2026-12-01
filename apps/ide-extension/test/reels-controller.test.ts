@@ -43,6 +43,7 @@ let home: string;
 let work: string;
 let posts: HostMessage[];
 let statuses: [RecordingScope, number][];
+let badges: number[];
 let runs: (readonly string[])[];
 let detects: number;
 let actionCalls: string[];
@@ -76,6 +77,7 @@ beforeEach(async () => {
   workspace.workspaceFolders = [{ uri: Uri.file(work), name: "ws", index: 0 }];
   posts = [];
   statuses = [];
+  badges = [];
   runs = [];
   detects = 0;
   actionCalls = [];
@@ -154,6 +156,7 @@ beforeEach(async () => {
         return view.isReady;
       },
       post,
+      setBadge: (count) => void badges.push(count),
       onMessage: messages.event,
       onVisibilityChange: visibility.event,
     },
@@ -166,6 +169,7 @@ beforeEach(async () => {
       openChannel: async () => void actionCalls.push("channel"),
       openSettings: async () => void actionCalls.push("settings"),
       narrateInChat: async (id) => void actionCalls.push(`chat:${id}`),
+      playing: (surface) => void actionCalls.push(`playing:${surface}`),
     },
   });
   await engine.refresh();
@@ -251,13 +255,30 @@ describe("ReelsController", () => {
     await send({ type: "openSettings" });
     expect(actionCalls).toEqual(["watched:100-s1", "channel", "settings"]);
   });
-  it("counts shorts that became ready while hidden and resets when shown", async () => {
+  it("counts shorts that became ready while hidden on the status bar and the view badge, and resets when shown", async () => {
     await send({ type: "ready" });
     const id = byType("stories")[0]?.stories[0]?.id ?? "";
     await send({ type: "makeShort", id });
     await vi.waitFor(() => expect(statuses.at(-1)).toEqual(["off", 1]));
+    expect(badges.at(-1)).toBe(1);
+    expect(byType("newShort")).toEqual([{ type: "newShort", id }]);
     visibility.fire(true);
     expect(statuses.at(-1)).toEqual(["off", 0]);
+    expect(badges.at(-1)).toBe(0);
+  });
+  it("tells the visible view about a new short without counting it", async () => {
+    view.isVisible = true;
+    await send({ type: "ready" });
+    const id = byType("stories")[0]?.stories[0]?.id ?? "";
+    await send({ type: "makeShort", id });
+    await vi.waitFor(() => expect(byType("newShort")).toEqual([{ type: "newShort", id }]));
+    expect(statuses.every(([, unseen]) => unseen === 0)).toBe(true);
+    expect(badges).toEqual([]);
+  });
+  it("reports playing on the feed surface", async () => {
+    await send({ type: "ready" });
+    await send({ type: "playing" });
+    expect(actionCalls).toEqual(["playing:feed"]);
   });
   it("re-posts the state and cards when a setting changes", async () => {
     await send({ type: "ready" });

@@ -182,6 +182,27 @@ describe("Shorts.liveEntries", () => {
     const manual = setup([STORY], { settings: { shorts: "manual" } });
     expect(manual.shorts.liveEntries([STORY])).toEqual([]);
   });
+  it("titles cards and entries by the stored AI storyboard, not by the prompt", () => {
+    const ai: Storyboard = {
+      ...STORYBOARD,
+      storyId: STORY.story.id,
+      memberIds: [...STORY.memberIds],
+      source: "ai",
+      model: "auto",
+      fallbackReason: null,
+      title: "Rest in peace",
+    };
+    const { shorts } = setup([STORY], { stored: [ai] });
+    expect(shorts.info(STORY).title).toBe("Rest in peace");
+    expect(shorts.liveEntries([STORY])[0]?.card.title).toBe("Rest in peace");
+    expect(setup([STORY]).shorts.info(STORY).title).toBeNull();
+    expect(setup([STORY], { stored: [ai], settings: { shorts: "off" } }).shorts.info(STORY).title).toBeNull();
+  });
+  it("stores the card snapshot with the storyboard title", async () => {
+    const { shorts, records } = setup([STORY]);
+    await shorts.make(STORY.story.id);
+    expect(records.get(STORY.story.id)?.card.title).toBe("The feed learns to tell stories");
+  });
 });
 describe("Shorts.make", () => {
   it("posts writing with a template, then the AI short, and stores it", async () => {
@@ -202,7 +223,7 @@ describe("Shorts.make", () => {
     ]);
     expect(runs).toEqual([["chat", "--no-interactive", "--trust-tools="]]);
     expect(boards.get(STORY.story.id)?.source).toBe("ai");
-    expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "ai", notice: null });
+    expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "ai", notice: null, title: "The feed learns to tell stories" });
     expect(changed).toEqual([STORY.story.id, STORY.story.id]);
     expect(ready).toEqual([STORY.story.id]);
   });
@@ -240,7 +261,12 @@ describe("Shorts.make", () => {
   it("keeps the template with a notice when the narrator reply is unusable", async () => {
     const { shorts } = setup([STORY], { stdout: "not json" });
     await shorts.make(STORY.story.id);
-    expect(shorts.info(STORY)).toEqual({ short: "ready", narrator: "template", notice: FALLBACK_NOTICES["invalid-output"] });
+    expect(shorts.info(STORY)).toEqual({
+      short: "ready",
+      narrator: "template",
+      notice: FALLBACK_NOTICES["invalid-output"],
+      title: "Make the narrator voice a little warmer",
+    });
   });
   it("never runs the CLI in Restricted Mode", async () => {
     const { shorts, boards, runs, detect } = setup([STORY], { trusted: false });

@@ -27,12 +27,24 @@ describe("buildChannelEntries", () => {
       animated: false,
       max: 100,
     });
-    expect(entries.map((entry) => [entry.card.id, entry.card.endedAt, entry.folder, entry.here, entry.watched, entry.hasScene])).toEqual([
-      ["d", 800, "work", true, false, false],
-      ["a", 500, "work", true, false, true],
-      ["c", 400, "other-repo", false, true, false],
-      ["b", 300, "work", true, true, true],
+    expect(entries.map((entry) => [entry.card.id, entry.card.endedAt, entry.folder, entry.here, entry.watched, entry.hasScene, entry.local])).toEqual([
+      ["d", 800, "work", true, false, false, false],
+      ["a", 500, "work", true, false, true, true],
+      ["c", 400, "other-repo", false, true, false, false],
+      ["b", 300, "work", true, true, true, true],
     ]);
+  });
+  it("titles a snapshot by its storyboard, not by the prompt title its v0.3 card kept", () => {
+    const board = { ...boardOf("s"), title: "Rest in peace" };
+    const entries = buildChannelEntries({
+      live: [],
+      snapshots: [recordOf(board, { card: { ...cardOf("s", 10), title: "evet onu ben yapmadım, stash'e alıp" } })],
+      watched: new Set(),
+      hereKeys: new Set(),
+      animated: false,
+      max: 10,
+    });
+    expect(entries[0]?.card.title).toBe("Rest in peace");
   });
   it("keeps a live entry ahead of a snapshot that ended at the same time, and cuts to max", () => {
     const entries = buildChannelEntries({

@@ -87,7 +87,46 @@ describe("useStoryAudio", () => {
     expect(engine.noises).toHaveLength(1);
     expect(speech.spoken.map((line) => line.text)).toEqual([STORYBOARD.beats[0]?.narration]);
     expect(speech.spoken[0]?.voice).toBe(DAVID);
-    expect(speech.utterances[0]).toMatchObject({ rate: 1.12, pitch: 1.35 });
+    expect(speech.utterances[0]).toMatchObject({ rate: 1.12, pitch: 1.05 });
+  });
+  it("waits the persona's lead before the first sentence and its gap between sentences", () => {
+    const board = { ...STORYBOARD, persona: "crypt-keeper" as const };
+    function Slow() {
+      const ref = useRef<PlayerRef | null>(player);
+      useStoryAudio(ref, buildStoryTimeline(board, true), board, ALL_ON, engine);
+      return null;
+    }
+    act(() => root.render(<Slow />));
+    // Play from the result beat: "Forty lines in, six out. The tests passed."
+    act(() => player.emit("play", buildStoryTimeline(board, true).entries.at(-1)?.from ?? 0));
+    expect(speech.spoken).toEqual([]);
+    act(() => vi.advanceTimersByTime(250));
+    expect(speech.spoken.map((line) => line.text)).toEqual(["Forty lines in, six out."]);
+    expect(speech.utterances[0]).toMatchObject({ rate: 0.85, pitch: 0.95 });
+    act(() => speech.utterances[0]?.onstart?.());
+    expect(engine.gains.at(-1)).toEqual({ bus: "music", value: DUCK_GAIN });
+    act(() => speech.utterances[0]?.onend?.());
+    expect(engine.gains.at(-1)).toEqual({ bus: "music", value: DUCK_GAIN });
+    act(() => vi.advanceTimersByTime(449));
+    expect(speech.spoken).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(speech.spoken.map((line) => line.text)).toEqual(["Forty lines in, six out.", "The tests passed."]);
+    act(() => speech.utterances[1]?.onstart?.());
+    act(() => speech.utterances[1]?.onend?.());
+    expect(engine.gains.at(-1)).toEqual({ bus: "music", value: 1 });
+  });
+  it("drops a pending lead when playback pauses", () => {
+    const board = { ...STORYBOARD, persona: "ghost" as const };
+    function Slow() {
+      const ref = useRef<PlayerRef | null>(player);
+      useStoryAudio(ref, buildStoryTimeline(board, true), board, ALL_ON, engine);
+      return null;
+    }
+    act(() => root.render(<Slow />));
+    act(() => player.emit("play", 0));
+    act(() => player.emit("pause", 1));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(speech.spoken).toEqual([]);
   });
   it("ducks the bed while speaking and restores it when the line ends", () => {
     mount();
@@ -107,7 +146,10 @@ describe("useStoryAudio", () => {
         act(() => player.emit("frameupdate", frame));
       }
     }
-    expect(speech.spoken.map((line) => line.text)).toEqual(STORYBOARD.beats.map((beat) => beat.narration));
+    // The first sentence of each beat; the next sentence waits for the end of the previous one.
+    expect(speech.spoken.map((line) => line.text)).toEqual(
+      STORYBOARD.beats.map((beat) => beat.narration.split(/(?<=[.!?])\s+/)[0]),
+    );
     expect(engine.noises).toHaveLength(4);
     expect(engine.tones.filter((tone) => tone.bus === "effects")).toHaveLength(4);
   });

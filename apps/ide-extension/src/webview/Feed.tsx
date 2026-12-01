@@ -1,13 +1,16 @@
 // The full-height vertical feed: one story at a time. ArrowUp/ArrowDown,
 // PageUp/PageDown, Home, End and the wheel (one move per 400 ms) change the
 // story; Space plays or pauses. Keys are ignored while the history drawer
-// is open. Asks the host for each story's short as it comes into view.
+// is open. Asks the host for each story's short as it comes into view. A New
+// short cue on top leads to fresh stories that are not on screen; reaching a
+// fresh story, or dismissing the cue, marks it seen.
 import { useCallback, useEffect, useRef, useState, type WheelEvent } from "react";
 import type { PlayerRef } from "@kiro-shorts/reel-player";
 import type { Settings } from "../shared/settings";
 import type { StoryCard } from "../shared/story";
 import { FeedItem, type ShortEntry } from "./FeedItem";
 import { HistoryDrawer } from "./HistoryDrawer";
+import { NewShortCue } from "./NewShortCue";
 import { feedStyle } from "./styles";
 import { postToHost } from "./vscode-api";
 /** One wheel gesture moves at most one story in this time. */
@@ -18,11 +21,16 @@ export interface FeedProps {
   settings: Settings;
   /** Restricted Mode: the rail's Narrate in Kiro chat is disabled. */
   restricted: boolean;
-  /** The rail's Settings button: opens the setup screen. */
+  /** The top bar's Settings button: opens the setup screen. */
   onSettings: () => void;
+  /** Ids of stories whose short became ready since the user last saw them, newest first. */
+  fresh?: readonly string[];
+  /** The user saw (or dismissed) these fresh stories. */
+  onFreshSeen?: (ids: readonly string[]) => void;
 }
+const NO_FRESH: readonly string[] = [];
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
-export function Feed({ cards, shorts, settings, restricted, onSettings }: FeedProps) {
+export function Feed({ cards, shorts, settings, restricted, onSettings, fresh = NO_FRESH, onFreshSeen }: FeedProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -41,6 +49,13 @@ export function Feed({ cards, shorts, settings, restricted, onSettings }: FeedPr
     [cards],
   );
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const cueCards = fresh
+    .filter((id) => id !== card?.id)
+    .map((id) => cards.find((entry) => entry.id === id))
+    .filter((entry): entry is StoryCard => entry !== undefined);
+  useEffect(() => {
+    if (card !== undefined && fresh.includes(card.id)) onFreshSeen?.([card.id]);
+  }, [card, fresh, onFreshSeen]);
   useEffect(() => {
     if (card === undefined) return;
     const asked = askedAt.current.get(card.id);
@@ -91,6 +106,11 @@ export function Feed({ cards, shorts, settings, restricted, onSettings }: FeedPr
   };
   return (
     <div style={feedStyle} onWheel={onWheel} role="region" aria-label="Kiro Shorts feed" data-index={index}>
+      <NewShortCue
+        cards={cueCards}
+        onOpen={(picked) => setActiveId(picked.id)}
+        onDismiss={() => onFreshSeen?.(fresh.filter((id) => id !== card?.id))}
+      />
       {card === undefined ? null : (
         <FeedItem
           key={card.id}

@@ -13,6 +13,12 @@ export const WPS: Readonly<Record<Persona, number>> = Object.freeze({
 });
 /** Frames added to every beat so the line can land before the cut. */
 export const BEAT_PAD_FRAMES = 30;
+/** Frames of each persona's lead and sentence gap (its voice's `leadMs + gapMs` at 30 fps). */
+export const PAUSE_FRAMES: Readonly<Record<Persona, number>> = Object.freeze({
+  "crypt-keeper": 21,
+  "mad-scientist": 5,
+  ghost: 30,
+});
 export const MIN_BEAT_FRAMES = 90;
 export const MAX_BEAT_FRAMES = 300;
 /** A code beat stays long enough for the Magic Move to play. */
@@ -36,9 +42,10 @@ export interface StoryTimeline {
 function wordCount(text: string): number {
   return text.split(/\s+/).filter((word) => word !== "").length;
 }
-/** Frames of one beat: speaking time plus padding, clamped to [90, 300] (code: [180, 300]). */
+/** Frames of one beat: speaking time plus padding and pauses, clamped to [90, 300] (code: [180, 300]). */
 export function beatFrames(narration: string, persona: Persona, kind: BeatKind): number {
-  const spoken = Math.round((wordCount(narration) / WPS[persona]) * REEL_FPS) + BEAT_PAD_FRAMES;
+  const speaking = Math.round((wordCount(narration) / WPS[persona]) * REEL_FPS);
+  const spoken = speaking + BEAT_PAD_FRAMES + PAUSE_FRAMES[persona];
   const min = kind === "code" ? MIN_CODE_FRAMES : MIN_BEAT_FRAMES;
   return Math.min(MAX_BEAT_FRAMES, Math.max(min, spoken));
 }

@@ -9,7 +9,7 @@ import { STORY_DIFF } from "./fixtures/story-diff";
 import { LATER_TURN, NOTIFICATION, episode, recordedEpisodes } from "./fixtures/story-episodes";
 const RUN_STATS: DiffStats = { files: 2, added: 4, removed: 1 };
 const SMALL: DiffStats = { files: 1, added: 3, removed: 0 };
-const NO_INFO = () => ({ short: "none" as const, narrator: null, notice: null });
+const NO_INFO = () => ({ short: "none" as const, narrator: null, notice: null, title: null });
 function setup(overrides: Partial<StoryEngineDeps> = {}) {
   const entries: StoryEntry[] = recordedEpisodes().map((item) => ({ episode: item, root: "/r" }));
   const clock = { now: LATER_TURN.stoppedAt + 60_000 };

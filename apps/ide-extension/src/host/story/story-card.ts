@@ -19,6 +19,8 @@ export interface StoryCardInput {
   short: ShortState;
   narrator: NarratorSource | null;
   notice: string | null;
+  /** The short's storyboard title; null or absent takes the title from the prompts. */
+  title?: string | null;
 }
 /** Title of a workflow run without a usable prompt or workflow name. */
 export const RUN_FALLBACK_TITLE = "Kiro workflow run";
@@ -59,7 +61,7 @@ export function buildStoryCard(story: Story, input: StoryCardInput): StoryCard {
   return {
     id: story.id,
     kind: story.kind,
-    title: titleOf(story),
+    title: input.title ?? titleOf(story),
     startedAt: story.startedAt,
     endedAt: story.endedAt,
     turns: story.members.filter(({ role }) => role === "root" || role === "turn").length,

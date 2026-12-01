@@ -35,7 +35,7 @@ describe("isStoredShort", () => {
   });
 });
 describe("isChannelEntry", () => {
-  const entry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false };
+  const entry = { card: CARD, storyboard: STORYBOARD, script: SCRIPT, hasScene: true, folder: "work", here: true, watched: false, local: true };
   it("accepts an entry and rejects wrong shapes", () => {
     expect(isChannelEntry(entry)).toBe(true);
     const { script: _script, ...noScript } = entry;
@@ -43,6 +43,7 @@ describe("isChannelEntry", () => {
     expect(isChannelEntry({ ...entry, script: { ...SCRIPT, v: 2 } })).toBe(false);
     expect(isChannelEntry({ ...entry, scene: SCENE })).toBe(false);
     expect(isChannelEntry({ ...entry, watched: 1 })).toBe(false);
+    expect(isChannelEntry({ ...entry, local: "yes" })).toBe(false);
     expect(isChannelEntry({ ...entry, storyboard: { ...STORYBOARD, storyId: "other" } })).toBe(false);
   });
 });

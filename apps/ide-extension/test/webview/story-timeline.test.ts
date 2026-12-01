@@ -6,19 +6,28 @@ import {
   MAX_BEAT_FRAMES,
   MIN_BEAT_FRAMES,
   MIN_CODE_FRAMES,
+  PAUSE_FRAMES,
 } from "../../src/webview/reel/story-timeline";
+import { PERSONA_PROSODY } from "../../src/webview/audio/persona-voice";
 import { SCRIPT, STORYBOARD } from "./story-fixtures";
 describe("beatFrames", () => {
-  it("is the speaking time at the persona's pace plus 30 frames", () => {
+  it("is the speaking time at the persona's pace plus 30 frames and the persona's pauses", () => {
     const line = Array.from({ length: 12 }, () => "word").join(" ");
-    expect(beatFrames(line, "ghost", "hook")).toBe(Math.round((12 / 2.1) * 30) + 30);
-    expect(beatFrames(line, "mad-scientist", "hook")).toBe(Math.round((12 / 2.9) * 30) + 30);
+    expect(beatFrames(line, "ghost", "hook")).toBe(Math.round((12 / 2.1) * 30) + 30 + 30);
+    expect(beatFrames(line, "mad-scientist", "hook")).toBe(Math.round((12 / 2.9) * 30) + 30 + 5);
     expect(beatFrames(line, "ghost", "hook")).toBeGreaterThan(beatFrames(line, "mad-scientist", "hook"));
   });
   it("clamps to [90, 300] with a 180-frame minimum for code", () => {
     expect(beatFrames("Done.", "crypt-keeper", "result")).toBe(MIN_BEAT_FRAMES);
     expect(beatFrames("Done.", "crypt-keeper", "code")).toBe(MIN_CODE_FRAMES);
     expect(beatFrames("word ".repeat(80), "ghost", "work")).toBe(MAX_BEAT_FRAMES);
+  });
+});
+describe("PAUSE_FRAMES", () => {
+  it("matches the lead and gap of each persona's voice", () => {
+    for (const [persona, prosody] of Object.entries(PERSONA_PROSODY)) {
+      expect(PAUSE_FRAMES[persona as keyof typeof PAUSE_FRAMES]).toBe(Math.round(((prosody.leadMs + prosody.gapMs) / 1000) * 30));
+    }
   });
 });
 describe("buildStoryTimeline", () => {

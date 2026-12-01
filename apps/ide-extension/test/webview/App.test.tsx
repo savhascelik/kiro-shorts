@@ -81,13 +81,28 @@ describe("App", () => {
     await click("Cancel");
     expect(container.querySelector('[data-testid="story-title"]')).not.toBeNull();
   });
-  it("opens its setup screen from the rail's Settings button and the channel from Open channel", async () => {
+  it("opens its setup screen from the top bar's Settings button and the channel from Open channel", async () => {
     await hostSends({ type: "state", state: READY_STATE });
     await hostSends({ type: "stories", stories: CARDS });
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open channel"]')?.click());
     expect(posted.at(-1)).toEqual({ type: "openChannel" });
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')?.click());
     expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
+  });
+  it("shows a New short cue at the top of the open feed and opens that story from it", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: CARDS });
+    const cue = () => container.querySelector('[data-testid="new-short-cue"]');
+    await hostSends({ type: "newShort", id: CARDS[0]?.id });
+    expect(cue()).toBeNull();
+    await hostSends({ type: "newShort", id: CARDS[2]?.id });
+    expect(cue()?.textContent).toContain("New short: History drawer");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open new short: History drawer"]')?.click());
+    expect(container.querySelector('[data-testid="story-title"]')?.textContent).toBe("History drawer");
+    expect(cue()).toBeNull();
+    await hostSends({ type: "newShort", id: CARDS[1]?.id });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Dismiss new shorts"]')?.click());
+    expect(cue()).toBeNull();
   });
   it("explains an empty feed and opens the settings from it", async () => {
     await hostSends({ type: "state", state: { ...READY_STATE, recording: "off" } });

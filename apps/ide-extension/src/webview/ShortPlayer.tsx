@@ -1,6 +1,8 @@
 // One story short in the 9:16 player: the story composition, its highlighted
 // code scene, and the generated audio (voice, music bed, effects) in step
-// with playback. Plays on open unless the user prefers reduced motion.
+// with playback. Plays on open unless the user prefers reduced motion. Tells
+// the host when it starts and pauses on the host's `pause`, so only one of
+// the Reels view and the channel page plays at a time.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Player, REEL_FPS, REEL_HEIGHT, REEL_WIDTH, type PlayerRef } from "@kiro-shorts/reel-player";
 import type { Settings } from "../shared/settings";
@@ -13,6 +15,7 @@ import type { StoryTimeline } from "./reel/story-timeline";
 import { useStoryCode } from "./reel/use-story-code";
 import { mutedStyle } from "./styles";
 import type { PlayerSize } from "./use-player-size";
+import { onHostMessage, postToHost } from "./vscode-api";
 export interface ShortPlayerProps {
   player: RefObject<PlayerRef | null>;
   card: StoryCard;
@@ -42,6 +45,22 @@ export function ShortPlayer({ player, card, short, storyboard, timeline, setting
     const listener = (): void => ended.current?.();
     ref.addEventListener("ended", listener);
     return () => ref.removeEventListener("ended", listener);
+  }, [player, timeline]);
+  // One player at a time: tell the host this short plays, and pause when the other surface starts one.
+  useEffect(() => {
+    const ref = player.current;
+    if (ref === null) return;
+    const playing = (): void => postToHost({ type: "playing" });
+    ref.addEventListener("play", playing);
+    // The Player's own effect ran first and may already have autoplayed.
+    if (ref.isPlaying()) playing();
+    const unsubscribe = onHostMessage((message) => {
+      if (message.type === "pause") ref.pause();
+    });
+    return () => {
+      ref.removeEventListener("play", playing);
+      unsubscribe();
+    };
   }, [player, timeline]);
   useStoryAudio(
     player,

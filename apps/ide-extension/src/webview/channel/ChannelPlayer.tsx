@@ -1,14 +1,15 @@
 // The channel's large player: one queued short at a time, sized to the page,
 // with Back to grid, Previous, Next and Fullscreen. Keys: ArrowLeft and
-// ArrowRight move in the queue, Space plays or pauses, F toggles fullscreen,
+// ArrowRight move in the queue, as does the wheel (one move per 400 ms), Space plays or pauses, F toggles fullscreen,
 // Escape leaves fullscreen, else returns to the grid. A short that plays to
 // its end is marked watched and the next one starts; after the last one the
 // grid returns. Asks the host for each short as it comes up.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type WheelEvent } from "react";
 import type { PlayerRef } from "@kiro-shorts/reel-player";
 import type { ChannelEntry } from "../../shared/channel";
 import type { Settings } from "../../shared/settings";
 import { Codicon } from "../Codicon";
+import { WHEEL_LOCK_MS } from "../Feed";
 import { FeedItem, type ShortEntry } from "../FeedItem";
 import { disabledStyle, iconButtonStyle } from "../styles";
 import { postToHost } from "../vscode-api";
@@ -46,6 +47,7 @@ export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, on
   const [muted, setMuted] = useState(false);
   const fullscreen = useFullscreen(stage);
   const asked = useRef(new Set<string>());
+  const wheelAt = useRef(-Infinity);
   const entry = currentItem(queue);
   const id = entry?.card.id;
   useEffect(() => {
@@ -89,9 +91,22 @@ export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, on
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [fullscreen, go, onClose, queue]);
+  const onWheel = (event: WheelEvent<HTMLDivElement>): void => {
+    if (event.deltaY === 0) return;
+    const now = Date.now();
+    if (now - wheelAt.current < WHEEL_LOCK_MS) return;
+    wheelAt.current = now;
+    go(event.deltaY > 0 ? nextQueue(queue) : previousQueue(queue));
+  };
   if (entry === undefined || id === undefined) return null;
   return (
-    <div ref={stage} style={fullscreen.theater ? theaterStyle : playerPageStyle} role="region" aria-label="Channel player">
+    <div
+      ref={stage}
+      style={fullscreen.theater ? theaterStyle : playerPageStyle}
+      onWheel={onWheel}
+      role="region"
+      aria-label="Channel player"
+    >
       <div style={playerBarStyle} role="toolbar" aria-label="Playback">
         <BarButton icon="arrow-left" label="Back to grid" onClick={onClose} />
         <span style={counterStyle}>
@@ -111,6 +126,7 @@ export function ChannelPlayer({ queue, shorts, settings, restricted, onQueue, on
         entry={shorts.get(id)}
         settings={settings}
         restricted={restricted}
+        local={entry.local}
         player={player}
         muted={muted}
         onMute={() => setMuted((value) => !value)}

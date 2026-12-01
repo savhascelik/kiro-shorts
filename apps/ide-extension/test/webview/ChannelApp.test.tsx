@@ -17,7 +17,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const posted: unknown[] = [];
 vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: (message: unknown) => posted.push(message) }));
 const ENTRIES: ChannelEntry[] = [
-  { card: CARD, storyboard: STORYBOARD, script: scriptFor(STORYBOARD), hasScene: true, folder: "work", here: true, watched: false },
+  { card: CARD, storyboard: STORYBOARD, script: scriptFor(STORYBOARD), hasScene: true, folder: "work", here: true, watched: false, local: true },
   {
     card: { ...CARD, id: "300-s3", title: "Setup screen in one page", endedAt: 800, narrator: "ai" },
     storyboard: { ...STORYBOARD, storyId: "300-s3", source: "ai", model: "auto", fallbackReason: null, language: "tr" },
@@ -26,6 +26,7 @@ const ENTRIES: ChannelEntry[] = [
     folder: "work",
     here: true,
     watched: true,
+    local: true,
   },
   {
     card: { ...CARD, id: "900-s9", title: "A short from another window", endedAt: 700 },
@@ -35,6 +36,7 @@ const ENTRIES: ChannelEntry[] = [
     folder: "other-repo",
     here: false,
     watched: false,
+    local: false,
   },
 ];
 let container: HTMLDivElement;
@@ -126,6 +128,36 @@ describe("ChannelApp", () => {
     await click(labelled("Next"));
     expect(titles()).toEqual([CARD.title, "Setup screen in one page"]);
   });
+  it("moves to the next and previous short on the mouse wheel during Play all", async () => {
+    await openChannel();
+    await click(byText("Play all"));
+    expect(playerTitle()).toBe(CARD.title);
+    const stage = container.querySelector('[aria-label="Channel player"]');
+    const wheel = (deltaY: number) => act(async () => stage?.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true })));
+    const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
+    await wheel(120);
+    expect(playerTitle()).toBe("Setup screen in one page");
+    await wheel(120);
+    expect(playerTitle()).toBe("Setup screen in one page");
+    now.mockReturnValue(20_000);
+    await wheel(-120);
+    expect(playerTitle()).toBe(CARD.title);
+  });
+  it("hides the story actions for a short of another window", async () => {
+    await openChannel();
+    await click(byText("All windows"));
+    await click(labelled("Play A short from another window"));
+    await hostSends({ type: "short", storyId: "900-s9", short: { ...SHORT, storyboard: { ...SHORT.storyboard, storyId: "900-s9" } }, writing: false });
+    const rail = container.querySelector('[role="toolbar"][aria-label="Short actions"]');
+    const labels = [...(rail?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label"));
+    expect(labels.some((label) => label?.startsWith("Go to") || label === "No code moment to open")).toBe(false);
+    expect(labels).not.toContain("Make short");
+    expect(labels).not.toContain("Narrate in Kiro chat");
+    expect(labels).toContain("Play");
+    await click(labelled("Previous"));
+    const local = container.querySelector('[role="toolbar"][aria-label="Short actions"]');
+    expect(local?.querySelector('button[aria-label="Narrate in Kiro chat"]')).not.toBeNull();
+  });
   it("plays from a clicked card and returns to the grid on Escape", async () => {
     await openChannel();
     await click(labelled("Play Setup screen in one page"));
@@ -141,12 +173,12 @@ describe("ChannelApp", () => {
     await click(byText("Play all"));
     expect(document.fullscreenEnabled).toBeFalsy();
     await click(labelled("Fullscreen"));
-    expect(posted.at(-1)).toEqual({ type: "maximize", on: true });
+    expect(posted.at(-1)).toEqual({ type: "fullscreen", on: true });
     const stage = container.querySelector<HTMLElement>('[aria-label="Channel player"]');
     expect(stage?.style.position).toBe("fixed");
-    await hostSends({ type: "layout", maximized: true });
+    await hostSends({ type: "layout", fullscreen: true });
     await click(labelled("Exit fullscreen"));
-    expect(posted.at(-1)).toEqual({ type: "maximize", on: false });
+    expect(posted.at(-1)).toEqual({ type: "fullscreen", on: false });
     expect(stage?.style.position).toBe("");
   });
 });

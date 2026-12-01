@@ -27,7 +27,13 @@ export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Dis
   private viewSubscriptions: vscode.Disposable[] = [];
   private view: vscode.WebviewView | undefined;
   private ready = false;
+  private badge = 0;
   constructor(private readonly extensionUri: vscode.Uri) {}
+  /** Shows `count` new shorts on the view's badge (0 clears it); kept for a view resolved later. */
+  setBadge(count: number): void {
+    this.badge = Math.max(0, count);
+    this.applyBadge();
+  }
   /** Registers the provider; the view keeps its state while hidden. */
   register(): vscode.Disposable {
     return vscode.window.registerWebviewViewProvider(REELS_VIEW_ID, this, {
@@ -42,6 +48,7 @@ export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Dis
     const webviewRoot = webviewRootOf(this.extensionUri);
     webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
     renderWebview(webview, webviewRoot, "feed");
+    this.applyBadge();
     this.viewSubscriptions = [
       webview.onDidReceiveMessage((message: unknown) => this.receive(message)),
       view.onDidChangeVisibility(() => this.emitVisibility(view.visible)),
@@ -91,6 +98,12 @@ export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.viewSubscriptions = [];
     this.view = undefined;
     this.ready = false;
+  }
+  private applyBadge(): void {
+    const view = this.view;
+    if (view === undefined) return;
+    const count = this.badge;
+    view.badge = count > 0 ? { value: count, tooltip: `${count} new short${count === 1 ? "" : "s"}` } : undefined;
   }
   private emitVisibility(visible: boolean): void {
     for (const listener of [...this.visibilityListeners]) listener(visible);

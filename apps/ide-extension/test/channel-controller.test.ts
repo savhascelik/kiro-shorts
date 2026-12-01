@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type * as vscode from "vscode";
 import { ChannelController } from "../src/host/channel/channel-controller";
 import { ChannelPanel } from "../src/host/channel/channel-panel";
-import { EditorLayout, MAXIMIZE_COMMAND } from "../src/host/channel/editor-layout";
+import { EXIT_ZEN_COMMAND, EditorLayout, MAXIMIZE_COMMAND, ZEN_COMMAND } from "../src/host/channel/editor-layout";
 import type { StoryFeed } from "../src/host/reels-controller";
 import type { ChannelEntry } from "../src/shared/channel";
 import type { HostMessage, WebviewMessage } from "../src/shared/messages";
@@ -20,18 +20,19 @@ const ENTRY: ChannelEntry = {
   folder: "work",
   here: true,
   watched: false,
+  local: true,
 };
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10));
 let posts: HostMessage[];
 let calls: string[];
 let entries: ChannelEntry[];
-let maximizeCalls: boolean[];
+let fullscreenCalls: boolean[];
 let ready: boolean;
 const messages = new EventEmitter<WebviewMessage>();
 const visibility = new EventEmitter<boolean>();
 const disposals = new EventEmitter<void>();
 const feedChanges = new EventEmitter<void>();
-const shortsReady = new EventEmitter<void>();
+const shortsReady = new EventEmitter<string>();
 const settingsChanges = new EventEmitter<void>();
 function controller(): ChannelController {
   const feed: StoryFeed = {
@@ -63,11 +64,12 @@ function controller(): ChannelController {
       openChannel: async () => void calls.push("openChannel"),
       openSettings: async () => void calls.push("openSettings"),
       narrateInChat: async (id) => void calls.push(`chat:${id}`),
+      playing: (surface) => void calls.push(`playing:${surface}`),
     },
     layout: {
-      setMaximized: async (on) => {
-        maximizeCalls.push(on);
-        return on && builtinCommands.includes(MAXIMIZE_COMMAND);
+      setFullscreen: async (on) => {
+        fullscreenCalls.push(on);
+        return on && builtinCommands.includes(ZEN_COMMAND);
       },
     },
   });
@@ -82,7 +84,7 @@ beforeEach(() => {
   posts = [];
   calls = [];
   entries = [ENTRY];
-  maximizeCalls = [];
+  fullscreenCalls = [];
   ready = false;
 });
 describe("ChannelController", () => {
@@ -95,7 +97,7 @@ describe("ChannelController", () => {
     posts.length = 0;
     entries = [];
     feedChanges.fire();
-    shortsReady.fire();
+    shortsReady.fire("100-s1");
     visibility.fire(true);
     visibility.fire(false);
     await settle();
@@ -117,29 +119,71 @@ describe("ChannelController", () => {
     expect(calls).toEqual(["open:100-s1", "make:100-s1", "watched:100-s1", "openSettings", "chat:100-s1", "panel.open"]);
     channel.dispose();
   });
-  it("maximizes for the fullscreen fallback, answers with the layout, and restores when the panel closes", async () => {
-    builtinCommands.push(MAXIMIZE_COMMAND);
+  it("goes fullscreen for the page, answers with the layout, and restores when the panel closes", async () => {
+    builtinCommands.push(ZEN_COMMAND);
     const channel = controller();
     await send({ type: "ready" });
-    await send({ type: "maximize", on: true });
-    expect(posts.at(-1)).toEqual({ type: "layout", maximized: true });
+    await send({ type: "fullscreen", on: true });
+    expect(posts.at(-1)).toEqual({ type: "layout", fullscreen: true });
     disposals.fire();
     await settle();
-    expect(maximizeCalls).toEqual([true, false]);
+    expect(fullscreenCalls).toEqual([true, false]);
+    channel.dispose();
+  });
+  it("reports playing on the channel surface", async () => {
+    const channel = controller();
+    await send({ type: "ready" });
+    await send({ type: "playing" });
+    expect(calls).toEqual(["playing:channel"]);
     channel.dispose();
   });
 });
 describe("EditorLayout", () => {
-  it("toggles the maximized editor group only when the command exists and the state changes", async () => {
+  const ran = (): string[] => executedCommands.map((call) => call.id);
+  it("enters Zen mode only with one editor group and leaves it on exit", async () => {
+    builtinCommands.push(ZEN_COMMAND, EXIT_ZEN_COMMAND, MAXIMIZE_COMMAND);
+    const layout = new EditorLayout(() => 1);
+    expect(await layout.setFullscreen(true)).toBe(true);
+    expect(await layout.setFullscreen(true)).toBe(true);
+    expect(ran()).toEqual([ZEN_COMMAND]);
+    expect(await layout.setFullscreen(false)).toBe(false);
+    expect(await layout.setFullscreen(false)).toBe(false);
+    expect(ran()).toEqual([ZEN_COMMAND, EXIT_ZEN_COMMAND]);
+  });
+  it("also maximizes the group with two groups and undoes both in reverse order", async () => {
+    builtinCommands.push(ZEN_COMMAND, EXIT_ZEN_COMMAND, MAXIMIZE_COMMAND);
+    const layout = new EditorLayout(() => 2);
+    expect(await layout.setFullscreen(true)).toBe(true);
+    expect(await layout.setFullscreen(false)).toBe(false);
+    expect(ran()).toEqual([ZEN_COMMAND, MAXIMIZE_COMMAND, MAXIMIZE_COMMAND, EXIT_ZEN_COMMAND]);
+  });
+  it("runs nothing when the IDE lists none of the commands", async () => {
+    const layout = new EditorLayout(() => 2);
+    expect(await layout.setFullscreen(true)).toBe(false);
+    expect(await layout.setFullscreen(false)).toBe(false);
+    expect(ran()).toEqual([]);
+  });
+  it("runs exitZenMode once on exit even when the user already left Zen mode", async () => {
+    builtinCommands.push(ZEN_COMMAND, EXIT_ZEN_COMMAND);
+    const layout = new EditorLayout(() => 1);
+    await layout.setFullscreen(true);
+    // The user pressed Escape twice: Zen mode is off, the layout does not know.
+    await layout.setFullscreen(false);
+    expect(ran().filter((id) => id === EXIT_ZEN_COMMAND)).toHaveLength(1);
+    expect(ran().filter((id) => id === ZEN_COMMAND)).toHaveLength(1);
+  });
+  it("toggles Zen mode off when exitZenMode is not listed", async () => {
+    builtinCommands.push(ZEN_COMMAND);
+    const layout = new EditorLayout(() => 1);
+    await layout.setFullscreen(true);
+    await layout.setFullscreen(false);
+    expect(ran()).toEqual([ZEN_COMMAND, ZEN_COMMAND]);
+  });
+  it("counts one group when the IDE has no tab groups API", async () => {
+    builtinCommands.push(ZEN_COMMAND, MAXIMIZE_COMMAND);
     const layout = new EditorLayout();
-    expect(await layout.setMaximized(true)).toBe(false);
-    expect(executedCommands).toEqual([]);
-    builtinCommands.push(MAXIMIZE_COMMAND);
-    expect(await layout.setMaximized(false)).toBe(false);
-    expect(await layout.setMaximized(true)).toBe(true);
-    expect(await layout.setMaximized(true)).toBe(true);
-    expect(await layout.setMaximized(false)).toBe(false);
-    expect(executedCommands.map((call) => call.id)).toEqual([MAXIMIZE_COMMAND, MAXIMIZE_COMMAND]);
+    await layout.setFullscreen(true);
+    expect(ran()).toEqual([ZEN_COMMAND]);
   });
 });
 describe("ChannelPanel", () => {

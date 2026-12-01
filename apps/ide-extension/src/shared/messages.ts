@@ -21,8 +21,12 @@ export type HostMessage =
   | { type: "showSettings" }
   /** The channel page's shorts, newest first, at most `MAX_CHANNEL_ENTRIES`. */
   | { type: "channel"; entries: ChannelEntry[] }
-  /** Whether the host maximized the editor group for the channel's theater layout. */
-  | { type: "layout"; maximized: boolean };
+  /** Whether the host put the window in fullscreen (Zen mode) for the channel's theater layout. */
+  | { type: "layout"; fullscreen: boolean }
+  /** The other surface started a short: pause this one, so only one player plays. */
+  | { type: "pause" }
+  /** The short of story `id` just became ready (the feed shows its New short cue). */
+  | { type: "newShort"; id: string };
 export type WebviewMessage =
   | { type: "ready" }
   /** The setup screen's Save button, the user's consent; `scope` null records nothing new. */
@@ -39,8 +43,10 @@ export type WebviewMessage =
   | { type: "watched"; id: string }
   /** Copy a narrator prompt for story `id` to paste into Kiro chat; nothing is sent to the chat. */
   | { type: "narrateInChat"; id: string }
-  /** The channel's fullscreen fallback: maximize the editor group, or restore it. */
-  | { type: "maximize"; on: boolean };
+  /** The channel's fullscreen fallback: enter Zen mode (and maximize the group), or restore the layout. */
+  | { type: "fullscreen"; on: boolean }
+  /** A short started playing on this surface. */
+  | { type: "playing" };
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -56,8 +62,9 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
     case "checkNarrator":
     case "openChannel":
     case "openSettings":
+    case "playing":
       return true;
-    case "maximize":
+    case "fullscreen":
       return typeof value.on === "boolean";
     case "saveSetup":
       return isSettings(value.settings) && (value.scope === null || value.scope === "workspace" || value.scope === "global");
@@ -87,7 +94,10 @@ export function isHostMessage(value: unknown): value is HostMessage {
     case "short":
       return isId(value.storyId) && (value.short === null || isShort(value.short)) && typeof value.writing === "boolean";
     case "showSettings":
+    case "pause":
       return true;
+    case "newShort":
+      return isId(value.id);
     case "channel":
       return (
         Array.isArray(value.entries) &&
@@ -95,7 +105,7 @@ export function isHostMessage(value: unknown): value is HostMessage {
         value.entries.every((entry) => isChannelEntry(entry))
       );
     case "layout":
-      return typeof value.maximized === "boolean";
+      return typeof value.fullscreen === "boolean";
     default:
       return false;
   }

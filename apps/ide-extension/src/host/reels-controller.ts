@@ -1,8 +1,9 @@
 // Connects the Reels view, the story feed, the setup flow, the settings and
 // the status bar. Answers `ready` with the state and the story cards, saves
 // the one-screen setup (its Save button is the consent), runs the narrator
-// check, opens and makes shorts, opens a story's files, and counts shorts
-// that became ready while the view was hidden.
+// check, opens and makes shorts, opens a story's files, tells the view about
+// each new short (its New short cue), and counts the shorts that became ready
+// while the view was hidden on the status bar and the view badge.
 import * as vscode from "vscode";
 import type { HookScope } from "../shared/episode";
 import type { HostMessage, WebviewMessage } from "../shared/messages";
@@ -22,6 +23,8 @@ export interface ReelsViewPort {
   /** True once the current webview has posted `ready`. */
   readonly isReady: boolean;
   post(message: HostMessage): Promise<boolean>;
+  /** The view's badge: the number of new shorts, 0 clears it. */
+  setBadge(count: number): void;
   onMessage(listener: (message: WebviewMessage) => void): vscode.Disposable;
   onVisibilityChange(listener: (visible: boolean) => void): vscode.Disposable;
 }
@@ -35,8 +38,8 @@ export interface StoryFeed extends ShortsFeed {
   cards(): StoryCard[];
   /** Cards changed. */
   onChange(listener: () => void): Subscription;
-  /** A new short is ready. */
-  onReady(listener: () => void): Subscription;
+  /** The new short of story `id` is ready. */
+  onReady(listener: (id: string) => void): Subscription;
 }
 export interface SetupPort {
   readonly setupError: string | null;
@@ -74,7 +77,7 @@ export function storyFeed(engine: StoryEngine, shorts: Shorts): StoryFeed {
       const writing = shorts.onChange(() => listener());
       return { dispose: () => (stories.dispose(), writing.dispose()) };
     },
-    onReady: (listener) => shorts.onReady(() => listener()),
+    onReady: (listener) => shorts.onReady((id) => listener(id)),
   };
 }
 function folderPaths(): string[] {
@@ -96,7 +99,7 @@ export class ReelsController implements vscode.Disposable {
         if (view.isReady) void this.refresh();
       }),
       feed.onChange(() => void this.postStories()),
-      feed.onReady(() => this.shortReady()),
+      feed.onReady((id) => void this.shortReady(id)),
       settings.onChange(() => void this.refresh().then(() => this.postStories())),
     );
     deps.status.update(this.scope(), this.unseen);
@@ -149,7 +152,7 @@ export class ReelsController implements vscode.Disposable {
   }
   private async receive(message: WebviewMessage): Promise<void> {
     const { feed, setup } = this.deps;
-    if (await handleViewMessage(message, feed, this.deps.actions)) return;
+    if (await handleViewMessage(message, feed, this.deps.actions, "feed")) return;
     switch (message.type) {
       case "ready":
         await this.refresh();
@@ -176,14 +179,20 @@ export class ReelsController implements vscode.Disposable {
     if (!this.deps.view.isReady || !this.deps.feed.loaded()) return;
     await this.deps.view.post({ type: "stories", stories: this.deps.feed.cards() });
   }
-  private shortReady(): void {
-    if (this.deps.view.isVisible) return;
-    this.unseen += 1;
-    this.deps.status.update(this.scope(), this.unseen);
+  private async shortReady(id: string): Promise<void> {
+    const { view } = this.deps;
+    if (!view.isVisible) {
+      this.unseen += 1;
+      this.deps.status.update(this.scope(), this.unseen);
+      view.setBadge(this.unseen);
+    }
+    // The view keeps its context while hidden, so the cue is there when it is shown.
+    if (view.isReady) await view.post({ type: "newShort", id });
   }
   private markSeen(): void {
     if (this.unseen === 0) return;
     this.unseen = 0;
     this.deps.status.update(this.scope(), this.unseen);
+    this.deps.view.setBadge(0);
   }
 }

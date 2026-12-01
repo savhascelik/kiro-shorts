@@ -1,9 +1,10 @@
 // Root of the Reels view. Posts `ready` once mounted. Shows the one-screen
 // setup until it was saved once or while the gear reopened it, else the
 // story feed (or why it is empty, or that the stories are still being read
-// before the host posts the first cards). Keeps the latest story cards and
-// the host's answer for each story's short.
-import { useEffect, useRef, useState } from "react";
+// before the host posts the first cards). Keeps the latest story cards, the
+// host's answer for each story's short, and the stories whose new short is
+// not seen yet (the feed's New short cue).
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { HostMessage } from "../shared/messages";
 import type { StoryCard } from "../shared/story";
 import type { ViewState } from "../shared/view-state";
@@ -18,11 +19,17 @@ function emptyReason(state: ViewState, stories: readonly StoryCard[] | null): Em
   if (stories.length > 0) return null;
   return state.recording === "off" ? "recording-off" : "nothing-yet";
 }
+/** Most fresh story ids the cue keeps. */
+export const MAX_FRESH = 5;
 export function App() {
   const [state, setState] = useState<ViewState | null>(null);
   const [stories, setStories] = useState<StoryCard[] | null>(null);
   const [shorts, setShorts] = useState<ReadonlyMap<string, ShortEntry>>(new Map());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fresh, setFresh] = useState<readonly string[]>([]);
+  const freshSeen = useCallback((ids: readonly string[]) => {
+    setFresh((previous) => (previous.some((id) => ids.includes(id)) ? previous.filter((id) => !ids.includes(id)) : previous));
+  }, []);
   /** Save was pressed: the next state closes the screen unless it reports a setup error. */
   const saving = useRef(false);
   useEffect(() => {
@@ -45,6 +52,9 @@ export function App() {
           return;
         case "showSettings":
           setSettingsOpen(true);
+          return;
+        case "newShort":
+          setFresh((previous) => [message.id, ...previous.filter((id) => id !== message.id)].slice(0, MAX_FRESH));
           return;
       }
     };
@@ -75,6 +85,8 @@ export function App() {
       settings={state.settings}
       restricted={state.restricted}
       onSettings={() => setSettingsOpen(true)}
+      fresh={fresh}
+      onFreshSeen={freshSeen}
     />
   );
 }

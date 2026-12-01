@@ -135,6 +135,8 @@ export function activate(context: vscode.ExtensionContext): void {
     openChannel: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openChannel")),
     openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
     narrateInChat: (id) => chat.narrateInChat(id),
+    // One player at a time: a short that starts on one surface pauses the other.
+    playing: (surface) => void (surface === "feed" ? panel : view).post({ type: "pause" }),
   };
   const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests() });
   const feed = storyFeed(engine, shorts);

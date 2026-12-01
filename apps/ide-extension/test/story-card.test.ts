@@ -48,6 +48,10 @@ describe("buildStoryCard", () => {
     expect(isStoryCard(card)).toBe(true);
     expect(buildStoryCard(session(blank), INPUT).title).toBe(FALLBACK_TITLE);
   });
+  it("uses the short's storyboard title when one is given", () => {
+    expect(buildStoryCard(run, { ...INPUT, title: "Rest in peace" }).title).toBe("Rest in peace");
+    expect(buildStoryCard(run, { ...INPUT, title: null }).title).toBe("Plan the story feed and launch the build workflow");
+  });
 });
 describe("titleOf", () => {
   const BRIEF_PREFIXES = ["Task:", "This is an edit", "A workflow", "Review the whole", "Land the", "Implement FEAT", "<"];

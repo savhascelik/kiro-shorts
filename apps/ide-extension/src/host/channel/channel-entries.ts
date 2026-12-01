@@ -1,7 +1,8 @@
 // The channel page's list: this window's stories with a short first, then
 // the stored records of every window that this window does not know. Pure.
 // A record plays its narrator script only while animated shorts are on, as
-// a posted short does.
+// a posted short does, and is titled by its storyboard (v0.3 records kept the
+// prompt title in their card).
 import type { SceneScript } from "@kiro-shorts/scene-script";
 import type { ChannelEntry } from "../../shared/channel";
 import type { StoryCard } from "../../shared/story";
@@ -32,18 +33,19 @@ export interface ChannelInput {
 export function buildChannelEntries({ live, snapshots, watched, hereKeys, animated, max }: ChannelInput): ChannelEntry[] {
   const seen = new Set<string>();
   const entries: ChannelEntry[] = [];
-  const add = (entry: LiveEntry): void => {
+  const add = (entry: LiveEntry, local: boolean): void => {
     const { card, storyboard, script, hasScene, folder } = entry;
     if (seen.has(card.id)) return;
     seen.add(card.id);
-    entries.push({ card, storyboard, script, hasScene, folder: folder.name, here: hereKeys.has(folder.key), watched: watched.has(card.id) });
+    const here = hereKeys.has(folder.key);
+    entries.push({ card, storyboard, script, hasScene, folder: folder.name, here, watched: watched.has(card.id), local });
   };
-  for (const entry of live) add(entry);
+  for (const entry of live) add(entry, true);
   for (const record of snapshots) {
     const { card, storyboard, folder } = record;
     if (seen.has(card.id)) continue;
     const script = postedScript(storyboard, record.script, cardScriptFacts(card), animated);
-    add({ card, storyboard, script, hasScene: record.scene !== null, folder });
+    add({ card: { ...card, title: storyboard.title }, storyboard, script, hasScene: record.scene !== null, folder }, false);
   }
   // A stable sort keeps live entries ahead of snapshots that ended at the same time.
   entries.sort((a, b) => b.card.endedAt - a.card.endedAt);

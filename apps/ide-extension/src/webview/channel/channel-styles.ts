@@ -86,7 +86,7 @@ export const playerPageStyle: CSSProperties = {
   boxSizing: "border-box",
   background: "var(--vscode-editor-background)",
 };
-/** The fullscreen fallback: the player covers the whole (maximized) panel. */
+/** The fullscreen fallback: the player covers the whole panel while the host keeps Zen mode on. */
 export const theaterStyle: CSSProperties = {
   ...playerPageStyle,
   position: "fixed",

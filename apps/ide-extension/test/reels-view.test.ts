@@ -49,6 +49,20 @@ describe("ReelsViewProvider", () => {
     expect(fake.posts).toEqual([{ type: "stories", stories: [] }]);
   });
 
+  it("shows the new-short count as the view badge and re-applies it to a resolved view", () => {
+    provider.setBadge(2);
+    const first = resolveFakeView(REELS_VIEW_ID, false);
+    const badgeOf = (view: unknown) => (view as { badge?: unknown }).badge;
+    expect(badgeOf(first.view)).toEqual({ value: 2, tooltip: "2 new shorts" });
+    provider.setBadge(1);
+    expect(badgeOf(first.view)).toEqual({ value: 1, tooltip: "1 new short" });
+    provider.setBadge(0);
+    expect(badgeOf(first.view)).toBeUndefined();
+    provider.setBadge(3);
+    const second = resolveFakeView(REELS_VIEW_ID);
+    expect(badgeOf(second.view)).toEqual({ value: 3, tooltip: "3 new shorts" });
+  });
+
   it("tracks visibility and forgets a disposed view", async () => {
     const fake = resolveFakeView(REELS_VIEW_ID, false);
     expect(provider.isVisible).toBe(false);

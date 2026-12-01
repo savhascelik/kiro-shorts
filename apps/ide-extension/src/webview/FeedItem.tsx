@@ -1,7 +1,8 @@
 // One story of the feed: a top bar (history, title, the top file chip, the
-// writing chip and a notice), the short in a player sized to the stage, the
-// scrubber and the action rail. Without a short it shows a poster with
-// "Make short". Only titles, counts and workspace-relative paths appear.
+// writing chip, Open channel and Settings) and a notice, the short in a player
+// sized to the stage, the scrubber and the action rail. Without a short it
+// shows a poster with "Make short" (for a story of this window). Only titles,
+// counts and workspace-relative paths appear.
 import { useMemo, useRef, useState, type RefObject } from "react";
 import type { Persona } from "@kiro-shorts/core-parser";
 import { PERSONA_STYLES, type PlayerRef } from "@kiro-shorts/reel-player";
@@ -22,9 +23,11 @@ import {
   noticeStyle,
   posterStyle,
   primaryButtonStyle,
+  COMPACT_STAGE_HEIGHT,
   stageStyle,
   titleStyle,
   topBarStyle,
+  topIconButtonStyle,
 } from "./styles";
 import { usePlayerSize } from "./use-player-size";
 import { postToHost } from "./vscode-api";
@@ -40,12 +43,14 @@ export interface FeedItemProps {
   settings: Settings;
   /** Restricted Mode disables Narrate in Kiro chat. */
   restricted: boolean;
+  /** The story is one of this window's (false for a channel short of another window); default true. */
+  local?: boolean;
   player: RefObject<PlayerRef | null>;
   muted: boolean;
   onMute: () => void;
   /** Toggles the history drawer; null hides the History button. */
   onHistory: (() => void) | null;
-  /** The rail's Open channel button; null hides it. */
+  /** The top bar's Open channel button; null hides it (inside the channel page). */
   onChannel: (() => void) | null;
   onSettings: () => void;
   /** The short played to its end. */
@@ -68,8 +73,10 @@ interface TopBarProps {
   writing: boolean;
   settings: Settings;
   onHistory: (() => void) | null;
+  onChannel: (() => void) | null;
+  onSettings: () => void;
 }
-function TopBar({ card, writing, settings, onHistory }: TopBarProps) {
+function TopBar({ card, writing, settings, onHistory, onChannel, onSettings }: TopBarProps) {
   const top = card.files[0];
   const more = (card.totals?.files ?? card.files.length) - 1;
   return (
@@ -94,11 +101,20 @@ function TopBar({ card, writing, settings, onHistory }: TopBarProps) {
           Writing the short with {modelName(settings.model)}
         </span>
       ) : null}
+      {onChannel === null ? null : (
+        <button type="button" style={topIconButtonStyle} aria-label="Open channel" title="Open channel" onClick={onChannel}>
+          <Codicon name="play-circle" />
+        </button>
+      )}
+      <button type="button" style={topIconButtonStyle} aria-label="Settings" title="Settings" onClick={onSettings}>
+        <Codicon name="gear" />
+      </button>
     </header>
   );
 }
 export function FeedItem(props: FeedItemProps) {
   const { card, entry, settings, player, muted, onMute, onHistory } = props;
+  const local = props.local ?? true;
   const stage = useRef<HTMLDivElement>(null);
   const size = usePlayerSize(stage);
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -117,7 +133,14 @@ export function FeedItem(props: FeedItemProps) {
   const makeLabel = card.narrator === "ai" ? "Rewrite short" : "Make short";
   return (
     <article style={feedItemStyle} aria-label={card.title}>
-      <TopBar card={card} writing={writing} settings={settings} onHistory={onHistory} />
+      <TopBar
+        card={card}
+        writing={writing}
+        settings={settings}
+        onHistory={onHistory}
+        onChannel={props.onChannel}
+        onSettings={props.onSettings}
+      />
       {card.notice === null ? null : <div style={noticeStyle}>{card.notice}</div>}
       <div ref={stage} style={stageStyle}>
         {short !== null && storyboard !== null && timeline !== null ? (
@@ -137,17 +160,19 @@ export function FeedItem(props: FeedItemProps) {
             <strong>{card.title}</strong>
             {entry === undefined ? (
               <span style={mutedStyle}>Loading the short…</span>
-            ) : (
+            ) : local ? (
               <button type="button" style={primaryButtonStyle} disabled={writing} onClick={make}>
                 {writing ? "Writing the short…" : "Make short"}
               </button>
-            )}
+            ) : null}
           </div>
         )}
         <ActionRail
           player={player}
           playerKey={timeline}
           hasShort={timeline !== null}
+          compact={size.stageHeight < COMPACT_STAGE_HEIGHT}
+          local={local}
           muted={muted}
           onMute={onMute}
           personaLabel={storyboard === null ? null : PERSONA_STYLES[storyboard.persona].label}
@@ -159,8 +184,6 @@ export function FeedItem(props: FeedItemProps) {
           onMake={make}
           restricted={props.restricted}
           onNarrateInChat={() => postToHost({ type: "narrateInChat", id: card.id })}
-          onChannel={props.onChannel}
-          onSettings={props.onSettings}
         />
       </div>
       {timeline === null ? null : <ProgressBar player={player} durationInFrames={timeline.durationInFrames} />}

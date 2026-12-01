@@ -5,13 +5,17 @@ export interface PlayerSize {
   width: number;
   height: number;
 }
+/** The fitted player and the height of the stage it sits in. */
+export interface StageSize extends PlayerSize {
+  stageHeight: number;
+}
 /** The largest 9:16 box that fits `width` x `height`. */
 export function fitPlayer(width: number, height: number): PlayerSize {
   const fitted = Math.max(0, Math.floor(Math.min(width, (height * 9) / 16)));
   return { width: fitted, height: Math.round((fitted * 16) / 9) };
 }
-/** The fitted player size for the element behind `ref`. */
-export function usePlayerSize(ref: RefObject<HTMLElement | null>): PlayerSize {
+/** The fitted player size for the element behind `ref`, and that element's height. */
+export function usePlayerSize(ref: RefObject<HTMLElement | null>): StageSize {
   const [box, setBox] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const element = ref.current;
@@ -27,5 +31,5 @@ export function usePlayerSize(ref: RefObject<HTMLElement | null>): PlayerSize {
       window.removeEventListener("resize", measure);
     };
   }, [ref]);
-  return fitPlayer(box.width, box.height);
+  return { ...fitPlayer(box.width, box.height), stageHeight: box.height };
 }
