@@ -1,4 +1,5 @@
-// The timeline of a story short: one entry per storyboard beat, long enough
+// The timeline of a story short: one entry per storyboard beat (the code
+// beat is dropped when the short has no scene), long enough
 // for the persona to speak its narration, with the karaoke word spans of
 // that narration. Pure and deterministic: identical input, identical timeline.
 import type { Persona } from "@kiro-shorts/core-parser";
@@ -18,6 +19,8 @@ export const MAX_BEAT_FRAMES = 300;
 export const MIN_CODE_FRAMES = 180;
 export interface StoryEntry {
   kind: BeatKind;
+  /** Index of the beat in `storyboard.beats`, and of its shot in the scene script. */
+  beat: number;
   /** First frame of the entry in the short. */
   from: number;
   durationInFrames: number;
@@ -43,11 +46,12 @@ export function beatFrames(narration: string, persona: Persona, kind: BeatKind):
 export function buildStoryTimeline(storyboard: Storyboard, hasScene: boolean): StoryTimeline {
   const entries: StoryEntry[] = [];
   let from = 0;
-  for (const beat of storyboard.beats) {
+  for (const [index, beat] of storyboard.beats.entries()) {
     if (beat.kind === "code" && !hasScene) continue;
     const durationInFrames = beatFrames(beat.narration, storyboard.persona, beat.kind);
     entries.push({
       kind: beat.kind,
+      beat: index,
       from,
       durationInFrames,
       narration: beat.narration,

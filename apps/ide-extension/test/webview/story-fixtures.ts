@@ -63,3 +63,5 @@ export const SCENE: Scene = {
   before: { code: ["export const TEST = 1;"], startLine: 12 },
   after: { code: ["export const TEST_COMMAND = /vitest/;"], startLine: 12 },
 };
+/** The deterministic (fallback) scene script of STORYBOARD and CARD. */
+export const SCRIPT: SceneScript = scriptFor(STORYBOARD, CARD);

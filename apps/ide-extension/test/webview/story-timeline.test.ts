@@ -7,7 +7,7 @@ import {
   MIN_BEAT_FRAMES,
   MIN_CODE_FRAMES,
 } from "../../src/webview/reel/story-timeline";
-import { STORYBOARD } from "./story-fixtures";
+import { SCRIPT, STORYBOARD } from "./story-fixtures";
 describe("beatFrames", () => {
   it("is the speaking time at the persona's pace plus 30 frames", () => {
     const line = Array.from({ length: 12 }, () => "word").join(" ");
@@ -36,6 +36,13 @@ describe("buildStoryTimeline", () => {
   it("drops the code beat when the short has no scene", () => {
     const timeline = buildStoryTimeline(STORYBOARD, false);
     expect(timeline.entries.map((entry) => entry.kind)).toEqual(["hook", "work", "result"]);
+  });
+  it("keeps the storyboard beat index of each entry, so the result picks the result shot", () => {
+    expect(buildStoryTimeline(STORYBOARD, true).entries.map((entry) => entry.beat)).toEqual([0, 1, 2, 3]);
+    const entries = buildStoryTimeline(STORYBOARD, false).entries;
+    expect(entries.map((entry) => entry.beat)).toEqual([0, 1, 3]);
+    for (const entry of entries) expect(SCRIPT.shots[entry.beat]).toBeDefined();
+    expect(SCRIPT.shots[3]?.props.some((prop) => prop.kind === "test-tube")).toBe(true);
   });
   it("is deterministic", () => {
     expect(buildStoryTimeline(STORYBOARD, true)).toEqual(buildStoryTimeline(STORYBOARD, true));

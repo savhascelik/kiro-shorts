@@ -54,7 +54,7 @@ export function ShortPlayer({ player, card, short, storyboard, timeline, setting
     <Player
       ref={player}
       component={StoryComposition}
-      inputProps={{ timeline, storyboard, card, scene: short.scene, code }}
+      inputProps={{ timeline, storyboard, card, script: short.script, scene: short.scene, code }}
       compositionWidth={REEL_WIDTH}
       compositionHeight={REEL_HEIGHT}
       fps={REEL_FPS}

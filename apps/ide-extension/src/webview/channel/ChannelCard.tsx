@@ -9,7 +9,7 @@ import { StoryComposition, type StoryInputProps } from "../reel/StoryComposition
 import { buildStoryTimeline } from "../reel/story-timeline";
 import { mutedStyle } from "../styles";
 import { badgeRowStyle, badgeStyle, cardStyle, cardTitleStyle, thumbnailStyle } from "./channel-styles";
-/** The frame a thumbnail shows: inside the hook beat, after its title appears. */
+/** The frame a thumbnail shows: the animated hook shot, after its title and narrator are in. */
 export const THUMBNAIL_FRAME = 45;
 /** `frames` at REEL_FPS as m:ss. */
 export function formatDuration(frames: number): string {
@@ -31,11 +31,11 @@ export interface ChannelCardProps {
   onPlay: () => void;
 }
 export function ChannelCard({ entry, showFolder, onPlay }: ChannelCardProps) {
-  const { card, storyboard, hasScene } = entry;
+  const { card, storyboard, script, hasScene } = entry;
   const timeline = useMemo(() => buildStoryTimeline(storyboard, hasScene), [storyboard, hasScene]);
   const inputProps = useMemo<StoryInputProps>(
-    () => ({ timeline, storyboard, card, scene: null, code: null }),
-    [timeline, storyboard, card],
+    () => ({ timeline, storyboard, card, script, scene: null, code: null }),
+    [timeline, storyboard, card, script],
   );
   const ai = storyboard.source === "ai";
   return (

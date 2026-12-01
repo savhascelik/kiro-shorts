@@ -136,6 +136,9 @@ importers:
       '@kiro-shorts/core-parser':
         specifier: workspace:*
         version: link:../core-parser
+      '@kiro-shorts/scene-script':
+        specifier: workspace:*
+        version: link:../scene-script
       '@shikijs/magic-move':
         specifier: 4.6.0
         version: 4.6.0(react@19.3.1)(shiki@4.6.0)

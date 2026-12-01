@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@kiro-shorts/core-parser": "workspace:*",
+    "@kiro-shorts/scene-script": "workspace:*",
     "@shikijs/magic-move": "4.6.0",
     "react": "19.3.1",
     "shiki": "4.6.0"
