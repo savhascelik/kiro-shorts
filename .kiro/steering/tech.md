@@ -108,7 +108,7 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 | @types/vscode | `1.100.0` | ide-extension devDependency |
 | @vscode/vsce | `3.9.2` | ide-extension devDependency |
 | react, react-dom | `19.3.1` | ide-extension dependency (same as web-studio) |
-| shiki, @shikijs/magic-move | `4.6.0` | ide-extension dependency (same as web-studio) |
+| shiki, @shikijs/magic-move | `4.6.0` | bundled through `@kiro-shorts/reel-player` (no direct dependency) |
 | @vscode/codicons | `0.0.45` | ide-extension dependency (CC-BY-4.0 font and CSS, copied into `dist/webview/`) |
 | vite | `8.4.0` | ide-extension devDependency |
 | @vitejs/plugin-react | `6.3.0` | ide-extension devDependency |
@@ -128,3 +128,9 @@ The one exception is `node <file>.js`, allowed only to run a package's own compi
 | Package the `.vsix` (after a build) | `pnpm --filter @kiro-shorts/ide-extension package:vsix` |
 
 The `.vsix` is written to `dist/ide-extension/kiro-shorts-<version>.vsix` at the repository root. It is build output: never commit it, and never publish it from an agent session.
+
+### Narration and audio in the extension (v0.2)
+
+- AI narration runs the user's own Kiro CLI (`kiro-cli chat --no-interactive`) as a child process of the extension host, with the user's login and credits. The extension bundles no LLM, telemetry or AI SDK package and never calls a model API itself; `test/source-guard.test.ts` rejects such package names and network APIs in `src/`.
+- Speech uses the webview's `speechSynthesis` with local OS voices only. Music and sound effects are generated in code with the Web Audio API (oscillators and seeded noise in `src/webview/audio/`); the `.vsix` ships no audio files.
+- v0.2 added no dependency. A neural voice engine (WebAssembly or native ONNX runtime) is out of scope: the webview CSP forbids `wasm-unsafe-eval`, and the models are 80+ MB.

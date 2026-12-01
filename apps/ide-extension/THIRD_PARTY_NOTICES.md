@@ -2,6 +2,8 @@
 
 The Kiro Shorts extension's own code, including `@kiro-shorts/core-parser` and `@kiro-shorts/reel-player` (the reel player and compositions), is licensed under MIT (see `LICENSE`). The `.vsix` bundles the third-party packages below into `dist/webview/` (the Reels view). They keep their own licenses. The host bundle (`dist/host/extension.cjs`) and the recorder (`dist/recorder/recorder.mjs`) bundle no third-party code.
 
+Version 0.2.0 adds no bundled package. The music bed and the sound effects are generated in code with the Web Audio API, so the extension ships no audio files. Narration speech uses the voices installed in the operating system through the webview's `speechSynthesis`; no voice or model is bundled. AI narration runs the user's own Kiro CLI, which is not part of the extension.
+
 This list comes from the webview bundle's source maps (the main bundle and the lazy Shiki theme and grammar chunks) at the pinned versions, plus the codicon font and stylesheet that the webview build copies into `dist/webview/`. Update it when a bundled dependency changes.
 
 | Package | Version | License | Copyright |

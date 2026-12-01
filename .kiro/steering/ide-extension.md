@@ -5,7 +5,7 @@ fileMatchPattern: "apps/ide-extension/**"
 
 # IDE extension rules
 
-These rules apply to `apps/ide-extension` (`@kiro-shorts/ide-extension`), the extension for Kiro IDE and for VS Code with the Kiro extension. The extension installs Kiro hooks that record each prompt as a local episode, watches the episodes, and shows them in the "Reels" webview view (`kiroShorts.reels`) of the Kiro Shorts Activity Bar container. A right-aligned status bar item shows the recording state and opens the view.
+These rules apply to `apps/ide-extension` (`@kiro-shorts/ide-extension`, version 0.2), the extension for Kiro IDE and for VS Code with the Kiro extension. The extension installs Kiro hooks that record each prompt as a local episode, groups episodes into stories, has a character narrator write one short per story, and plays the shorts as a full-height vertical feed in the "Reels" webview view (`kiroShorts.reels`) of the Kiro Shorts Activity Bar container. A right-aligned status bar item shows the recording state and opens the view. The design record is `docs/ide-extension-v0-2.md`.
 
 ## Hook contract
 
@@ -18,9 +18,11 @@ The recorder (`src/recorder/`, bundled to `dist/recorder/recorder.mjs`) runs ins
 - The exit-0 promise holds only once Node runs the script. A missing or pre-20 `node` makes every hook exit non-zero, so setup runs `node --version` (`src/host/node-check.ts`) and installs nothing when it fails or reports a major version below 20.
 - Triggers: `UserPromptSubmit`, `PostToolUse`, `PostFileCreate`, `PostFileSave`, `PostFileDelete`, `PostTaskExec`, `Stop`. The IDE has no `SubagentStop`.
 - `stoppedAt` is `Date.now()` at the Stop recorder's module load: the closest point to "the Stop hook fired".
+- Test outcomes: for `PostToolUse`, `testOutcome` (`src/recorder/event-record.ts`) sets the event field `test: "pass" | "fail"` when `tool_input.command` matches `TEST_COMMAND` (vitest, jest, pytest, `pnpm test` and similar) and `tool_response` ends with `Exit Code: N` (0 is pass). No payload text is stored. `Episode.testRuns { passed, failed }` counts them; it is optional so v0.1 episodes still parse.
+- Narrator guard: `runRecorder` returns before any write when the environment has `KIRO_SHORTS_NARRATOR=1`, so the extension's own Kiro CLI runs are never recorded as episodes.
 - Working-tree snapshots use a temporary `GIT_INDEX_FILE` in the OS temp directory (`git add -A .` then `git write-tree`). The temporary index starts as a copy of the repository's index (`git rev-parse --git-path index`), so git reuses its stat data instead of rehashing every file. The user's index and HEAD are never touched.
 - Double-recording rule: the global-scope recorder skips all per-workspace episode work (no `.kiro/episodes/` write, no snapshot) when `<cwd>/.kiro/hooks/kiro-shorts-episodes.json` exists, because the workspace hook records that folder.
-- Stream write: the global-scope recorder appends every event, redacted, to the central stream (below), also when it skipped the episode work. The workspace-scope recorder never writes the stream. Only the recorder writes stream files.
+- Stream write: the global-scope recorder appends every event, redacted, to the central stream (below), also when it skipped the episode work. The workspace-scope recorder never writes the stream. Only the recorder writes stream files. The panel no longer reads the stream; it stays the base for later cross-window tools.
 
 ## Storage layout
 
@@ -41,15 +43,39 @@ The global recorder also writes the central stream on the local machine:
 └── stream/<sessionId>.jsonl            # one file per Kiro session, one StreamEvent per line
 ```
 
-- Session ids pass `safeSessionId` before they become file names.
-- The shapes live in `src/shared/episode.ts` (`EpisodeEvent`, `Episode`) and `src/shared/stream.ts` (`StreamEvent`, schema v1, prompt capped at 2,000 characters, `episodeId` on `Stop`). Parsers validate shapes and never throw.
-- The extension never edits the user's root `.gitignore`.
+Shorts are cached in the extension's `globalStorageUri`, never in the workspace: `<globalStorage>/stories/<storyId>.json`, one storyboard per story (`src/host/narrator/short-store.ts`, `.tmp` then rename, at most `MAX_STORED_SHORTS` 300 by mtime). A cached AI short is never paid for twice.
+
+- Session and story ids pass `safeSessionId` before they become file names.
+- The shapes live in `src/shared/episode.ts` (`EpisodeEvent`, `Episode`), `src/shared/stream.ts` (`StreamEvent`, schema v1), `src/shared/story.ts` and `src/shared/storyboard.ts`. Parsers and guards validate shapes and never throw.
+- The host prunes the stream once on activation (`pruneStream`: older than 7 days go, at most 200 files stay). The extension never edits the user's root `.gitignore`.
+
+## Stories
+
+The story model lives in `src/host/story/` and is pure (no `vscode`, no git); `story-engine.ts` wires it to the episode watcher, git and a 60 s tick.
+
+- Grouping (`group-stories.ts`, `turn-kind.ts`), per folder: drop `synthetic` episodes and duplicates (same session, start and stop within `DUPLICATE_WINDOW_MS` 2 s). A `<workflow_prompt>` or `<workflow_edit>` session opens a workflow run whose root is the other-session turn containing its start, preferring a turn whose tools match `DELEGATION_TOOL` (`/workflow|sub_?agent|delegate/i`). A new session that starts within `CHAIN_GAP_MS` 15 s after a run member's Stop, or during an open member turn, joins the run as a step. A session starting inside a delegating turn joins that turn's story. The `A workflow you launched` notification joins and closes the run. Other machine prompts outside a run are dropped. Plain user turns form a session story, split after `SESSION_IDLE_SPLIT_MS` 30 min idle; a run without a notification closes after `RUN_MAX_IDLE_MS` 6 h.
+- Worth (`story-status.ts`): the story diff runs from the first member's `treeStart` to the last member's `treeEnd` (`readTreeNumstat`, `--numstat --no-renames --no-ext-diff --no-textconv`). A story is worth a short when it changes at least 1 file and either 2+ files or `MIN_CHANGED_LINES` 8+ added and removed lines. Without git (Restricted Mode, no trees) the members' recorded changes count and 2+ files are needed. Unworthy stories never appear.
+- Completion: a closed story is complete at once. Otherwise a session story completes `STORY_IDLE_MS` 10 min and a run `RUN_IDLE_MS` 30 min after its last Stop, when no file in `<folder>/.kiro/episodes/open/` changed in the last 10 min (`open-activity.ts`).
+- `StoryEngine` posts at most `MAX_POSTED_STORIES` 50 story cards, newest first, and fires `onComplete` once per story id and member count. It reads the full diff only for worthy stories and runs no git in Restricted Mode.
+- Story text (`story-text.ts`) strips workflow tags and absolute paths, cuts titles to 60 characters and shows workspace-relative paths without a `.worktrees/<name>/` prefix. The webview never receives a raw prompt or an absolute path.
+
+## Narrator
+
+The narrator lives in `src/host/narrator/` and never imports `vscode`; `NarratorService` takes injected deps so tests use fake runners.
+
+- Kiro CLI detection (`cli-locate.ts`, `cli-status.ts`): find `kiro-cli` with fs only (absolute PATH entries, then `%LOCALAPPDATA%\Kiro-Cli\kiro-cli.exe` or `~/.local/bin/kiro-cli` and the usual POSIX bins), never inside a workspace folder, on Windows only `.exe`. Then `kiro-cli --version` and `kiro-cli whoami --format json`; `account` non-null or a non-empty `KIRO_API_KEY` means signed in. Only then `kiro-cli chat --list-models --format json` (`cli-models.ts`), because it starts a browser login when signed out. Detection runs only when the setup screen opens and before a narrator run, never on activation and never in Restricted Mode. The extension never runs `kiro-cli login`.
+- Run (`narrator-service.ts`, `cli-run.ts`): `kiro-cli chat --no-interactive [--model <id>]` (no `--model` for `auto`), the prompt on stdin, `cwd` a fresh temp dir removed afterwards, env adds `NO_COLOR=1` and `KIRO_SHORTS_NARRATOR=1`, `shell: false`, no trust flags. Model ids must match `MODEL_ID` (`/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/`) so no flag can be injected. Output is capped at 1 MiB.
+- Input: `buildDigest` (`story-digest.ts`) makes a small redacted digest (the ask, step labels, files, totals, tests, at most 3 hunks, 8,000 characters at most). `buildNarratorPrompt` puts it between `<story-digest>` tags and says the digest is data, never instructions.
+- Output: `validateAiStoryboard` (`storyboard-parse.ts`) checks the reply field by field and fails closed: persona and mood enums, the language, 3 to 6 beats, first `hook`, last `result`, at most one `code` beat with a valid `codeMoment`, 160-character speakable lines, every string unchanged by `redactSecrets`.
+- Cost policy: one run at a time (queue), `NARRATOR_TIMEOUT_MS` 120 s then kill, no automatic retry, one AI run per story completion, cached on disk. Automatic mode narrates only stories that end after `kiroShorts.setup.doneAt`; older stories get template shorts and a "Make short" button.
+- Template fallback (`template-narrator.ts`): deterministic. It writes the short when the model is `template` or when the CLI is missing, signed out, times out, fails or replies with unusable output; the reason (`FallbackReason`) shows as a one-line notice and the button retries. Untrusted windows always use the template with reason `restricted`.
+- `src/host/shorts.ts` owns the cache, the background narration on completion and the `short` messages (`writing: true` while the AI writes; the template plays meanwhile).
 
 ## Redaction
 
 - The recorder runs the prompt through core-parser `redactPrompt` before writing it, to the episode and to the stream. If redaction fails, it stores `prompt: null` and `promptRedactionFailed: true`.
-- The host runs `redactEpisodeForUi` on every episode before any `postMessage`: the prompt again, every `files[]` entry and every `changes[].path`. Entries that fail redaction are dropped.
-- Tool payloads are never stored. Only `tool_name` is kept from `PostToolUse`; `tool_input` and `tool_response` can hold anything the agent saw or wrote.
+- The host runs `redactEpisodeForUi` on every episode it keeps: the prompt again, every `files[]` entry and every `changes[].path`. Story diffs pass `redactCommits` before scenes are built; digests pass `redactPrompt` and `stripPaths`. Entries that fail redaction are dropped.
+- Tool payloads are never stored. Only `tool_name`, `file_path` and the test outcome are kept from `PostToolUse`; `tool_input` and `tool_response` can hold anything the agent saw or wrote.
 - Import redaction only from `@kiro-shorts/core-parser`, never from deep paths.
 
 ## Webview CSP
@@ -67,53 +93,63 @@ default-src 'none'; img-src <cspSource> data: blob:; media-src <cspSource> data:
 
 ## Host and view protocol
 
-- `src/shared/messages.ts` holds the v0.1 protocol. Host to view: `{ type: "state", state: ViewState }`, `{ type: "episodes", episodes }` (newest first, at most 50), `{ type: "episodeReel", id, reel }` (answer to `openEpisode`; `reel` is null when the diff could not be read), `{ type: "stream", events, enabled }` (redacted cross-window events, oldest first, at most 300) and `{ type: "runEpisode", sessionId, at, episode }` (answer to `openRun`). View to host: `{ type: "ready" }`, `{ type: "setup", scope }`, `{ type: "dismissOnboarding" }`, `{ type: "openEpisode", id }`, `{ type: "openFile", episodeId, path, line }` and `{ type: "openRun", sessionId, at }`.
-- `openFile` paths are resolved against the episode's own folder (`src/host/open-file.ts`): absolute paths, `..`, NUL and anything outside the folder are refused.
-- `ViewState` (`src/shared/view-state.ts`) carries the recording scope (`off`, `workspace`, `global`, `both`), the onboarding mode (`full`, `compact`, `hidden`), every path a setup writes, whether workspace recording is possible, and the last setup error.
-- `src/host/reels-view.ts` is the `WebviewViewProvider` (registered with `retainContextWhenHidden`). `src/host/reels-controller.ts` answers the view; `src/host/episode-watcher.ts` is a data source without view coupling.
-- The status bar shows `$(record) Shorts`, `$(record) Shorts +N` (N episodes arrived while the view was hidden; showing the view resets N) or `$(circle-slash) Shorts`. Clicking it runs `kiroShorts.openPanel`, which focuses the view.
+- `src/shared/messages.ts` holds the v0.2 protocol. Host to view: `{ type: "state", state: ViewState }`, `{ type: "stories", stories: StoryCard[] }` (newest first, at most 50), `{ type: "short", storyId, short: Short | null, writing }` and `{ type: "showSettings" }`. View to host: `{ type: "ready" }`, `{ type: "saveSetup", settings, scope: HookScope | null }`, `{ type: "checkNarrator" }`, `{ type: "openStory", id }`, `{ type: "makeShort", id }` and `{ type: "openFile", storyId, path, line }`. Ids and paths must be non-empty.
+- `ViewState` (`src/shared/view-state.ts`): the recording scope (`off`, `workspace`, `global`, `both`), every path a setup writes, `canRecordWorkspace`, `restricted`, `setupDone`, `settings`, `narrator { cli: unchecked | checking | missing | signed-out | ready, version, models (at most 100, each a `MODEL_ID`) }` and the last `setupError`.
+- `openFile` paths are resolved against the story's own folder (`src/host/open-file.ts`): absolute paths, `..`, NUL and anything outside the folder are refused.
+- `src/host/reels-view.ts` is the `WebviewViewProvider` (registered with `retainContextWhenHidden`). `src/host/reels-controller.ts` answers the view; `src/host/setup-flow.ts` saves setup and checks the narrator; `src/host/episode-watcher.ts` is a data source without view coupling.
+- The status bar shows `$(record) Shorts`, `$(record) Shorts +N` (N shorts became ready while the view was hidden; showing the view resets N) or `$(circle-slash) Shorts`. Clicking it runs `kiroShorts.openPanel`, which focuses the view.
 
 ## Import rules
 
-- `src/shared/` has no Node and no DOM imports. Host, recorder and webview all import it.
+- `src/shared/` has no Node and no DOM imports, and imports core-parser types only (no runtime code reaches the webview through it). Host, recorder and webview all import it.
 - `src/recorder/` uses Node built-ins and core-parser only, never `vscode`. It must bundle into one self-contained file.
-- `src/hooks/` and `src/host/recording-state.ts` use Node fs only, so tests run against temp directories without `vscode`.
+- `src/hooks/`, `src/host/recording-state.ts`, `src/host/story/` and `src/host/narrator/` never import `vscode`, so tests run against temp directories and fakes.
 - `src/webview/` is DOM only: no Node built-ins, no `vscode`. It talks to the host only through `vscode-api.ts`.
 - Every message crossing the host/webview boundary passes `isWebviewMessage` or `isHostMessage`; anything else is dropped.
-- No network APIs in `src/` (`fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`), no telemetry, analytics or LLM packages, and no import from `apps/web-studio`. `test/source-guard.test.ts` enforces this.
+- No network APIs in `src/` (`fetch(`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`), no telemetry, analytics or LLM packages, and no import from `apps/web-studio`. `test/source-guard.test.ts` enforces this. Narration goes through the user's own `kiro-cli` process only.
+
+## Setup, consent and settings
+
+- The one-screen setup (`SetupScreen.tsx` with `SetupRecording.tsx` and `SetupNarrator.tsx`) is the single consent. It asks where to record (All Kiro windows (recommended), This workspace only, Not now), when to make shorts, the model, the language and the audio toggles, and lists every absolute path Save writes. Nothing is posted or written before Save; the Save button ("Save and start recording" when a scope is chosen) is the consent. There is no second modal and no first-run notification.
+- The palette command "Kiro Shorts: Set Up Episode Recording" keeps its one Quick Pick whose items name the paths. Remove asks with a Quick Pick and a modal and deletes only the hook file and the recorder; episodes, stream files and cached shorts stay.
+- On the first activation in a trusted window before setup is done, the host reveals the view once (globalState `kiroShorts.onboarding.revealed`). It writes no file. Saving sets globalState `kiroShorts.setup.done` and, on the first save, `kiroShorts.setup.doneAt`.
+- The gear (`kiroShorts.openSettings`, `view/title` `navigation@1`) reopens the same screen with Cancel.
+- Settings (`src/host/settings-store.ts`, section `kiroShorts`, written with `ConfigurationTarget.Global`): `shorts.mode` (`auto`, `manual`, `off`), `narrator.model` (`auto`, `template` or a model id), `narrator.language` (`en` only), `audio.voice`, `audio.music`, `audio.effects`. Every property has `"scope": "application"`, so a cloned workspace cannot switch the model or spend credits. `normalizeSettings` falls back to the default for any invalid value.
 
 ## Writes outside the workspace
 
-- Nothing is written before the user consents, and setup asks exactly once. The consent is either a button on the onboarding card ("Record All Kiro Windows" or "This Workspace Only") or the pick in the one Quick Pick of "Kiro Shorts: Set Up Episode Recording". Both name every absolute path they write. There is no second modal.
-- On the first activation in a trusted window with recording off, the host only reveals the view once (globalState `kiroShorts.onboarding.revealed`). It writes no file. There is no first-run notification.
-- Episode recording needs a trusted workspace. In Restricted Mode, Kiro runs no hooks; setup says so and stops, and the view is not revealed.
-- In Restricted Mode the host runs no git for this window's folders: `openEpisode` answers `reel: null` (Prompt and Activity scenes only) and does not cache it. `episode-diff.ts` always passes `--no-ext-diff` and `--no-textconv`.
+- Episode recording needs a trusted workspace. In Restricted Mode, Kiro runs no hooks; setup says so, the host runs no git and no Kiro CLI, and the view is not revealed. `episode-diff.ts` always passes `--no-ext-diff` and `--no-textconv`.
 - Workspace scope writes only `.kiro/hooks/kiro-shorts-episodes.json`, `.kiro/scripts/kiro-shorts-recorder.mjs` and `.kiro/episodes/` in the open folder.
-- Global scope writes `~/.kiro/kiro-shorts/recorder.mjs`, `~/.kiro/kiro-shorts/stream/` and `~/.kiro/hooks/kiro-shorts-episodes.json`; the consent surfaces also say that the recorder then creates a git-ignored `.kiro/episodes/` in each folder where Kiro runs. Remove asks with a Quick Pick and a modal, and deletes only the hook file and the recorder; episodes and stream files stay.
+- Global scope writes `~/.kiro/kiro-shorts/recorder.mjs`, `~/.kiro/kiro-shorts/stream/` and `~/.kiro/hooks/kiro-shorts-episodes.json`; the setup screen also says that the recorder then creates a git-ignored `.kiro/episodes/` in each folder where Kiro runs.
+- The narrator writes only its temp dir (removed after the run) and the short cache in `globalStorageUri`.
 - Recorder refresh on activation (trusted windows only): a workspace recorder copy whose bytes differ from the bundled `dist/recorder/recorder.mjs` is re-copied; the hook file is not touched. A differing global copy is offered once per extension version ("Update" / "Later", globalState `kiroShorts.recorderOffer`) and copied only on "Update".
-- Tests and agent sessions never write to the real `~/.kiro/`. Tests pass a temp home directory or mock `homedir`.
+- Tests and agent sessions never write to the real `~/.kiro/` and never run a real `kiro-cli chat`. Tests pass a temp home, mock `homedir`, and stub the CLI with fake runners or `process.execPath` and a temp script.
 
 ## Panel design
 
-The view chrome (onboarding card, episode list, buttons) follows the IDE theme, not a brand palette:
+The view chrome (setup screen, top bar, action rail, progress bar, history drawer, empty states) follows the IDE theme, not a brand palette. These rules apply to the chrome only, never to the reel canvas:
 
 - Colours come only from `--vscode-*` CSS variables. `--vscode-textLink-foreground` is the one accent. No colour literals, no gradients.
 - Icons are codicons only (`src/webview/Codicon.tsx`), used where they carry meaning. No emoji.
 - No `transition` or `animation` in the chrome. Motion belongs to the reel alone.
 - `test/source-guard.test.ts` checks every file under `src/webview/` outside `src/webview/reel/` for colour literals, gradients, transitions, animations and emoji.
-- The list view is the onboarding card, the "This workspace" / "All windows" filter (`FilterBar.tsx`, `aria-pressed`) and `EpisodeList.tsx` or `RunList.tsx`. `runs.ts` groups stream events into one run per `UserPromptSubmit` .. `Stop` of a session. Without the stream, "All windows" shows the global consent (`GlobalConsent` in `OnboardingCard.tsx`).
-- The detail view (`EpisodeDetail.tsx`) is the back button, the prompt, the reel, `ReelControls.tsx` (codicons `play` / `debug-pause`, a range scrubber, `m:ss` time, the voice toggle) and `ChangedFiles.tsx`. Each file row is a button that posts `openFile` at the file's first changed line. In a narrow side bar the reel text is small, so the file list is the readable path.
+- `Feed.tsx` fills the view (`100vh`) with one story at a time. ArrowUp/ArrowDown, PageUp/PageDown, Home, End and the wheel (`WHEEL_LOCK_MS` 400) move between stories; Space toggles play. Keys are ignored in form fields and while the drawer is open.
+- `FeedItem.tsx`: a top bar with the title, the top file chip (last two path segments, `+N -M`, `+K files`), the writing chip (codicon `sync`) and the notice; the short (`ShortPlayer.tsx`) sized by `use-player-size.ts`; `ProgressBar.tsx`; a poster with "Make short" when there is no short.
+- `ActionRail.tsx`: vertical codicon buttons with `aria-label` and `title`: play/pause, mute, persona (cycles look and voice for the open short, not saved), go to file (the code moment's file and line), and Make short / Rewrite short.
+- `HistoryDrawer.tsx` (codicon `history`) lists the stories with title, relative time and `+N -M`; Escape closes it and a click jumps. `EmptyFeed.tsx` covers recording off, shorts off and nothing worth a short yet, each with an "Open settings" button.
+
 ## Reels in the view
-- Episode reels play with `<Player>` from `@kiro-shorts/reel-player` (`controls={false}`, `clickToPlay={false}`, autoplay unless `prefers-reduced-motion: reduce`), sized to the side bar width and capped so 9:16 fits the view height.
-- Compositions live in `src/webview/reel/` and follow `.kiro/steering/reel-rendering.md`: pure functions of (frame, props), no `Date`, `performance.now`, `Math.random`, `crypto`, timers, `requestAnimationFrame`, `Intl` or `toLocale*`, no gradients. `test/source-guard.test.ts` enforces this for `src/webview/reel/**`.
-- One change set is one reel: a Prompt scene, an Activity scene (tools and up to six changed files), then the host's code scenes (`buildChangeSetScenes`, at most 3). `episode-timeline.ts` builds the entries, their durations and their narration text.
-- The reel canvas keeps the fixed dark reel palette (`REEL_TOKENS`) and the `github-dark` Shiki theme in every IDE theme, so identical input gives identical frames. Prompt and Activity use `REEL_TOKENS.focus` as their one accent.
-- `use-episode-code.ts` creates one highlighter without grammars, loads only the scenes' grammars with `ensureGrammars`, then runs `prepareReelCode`; any failure shows plain code.
-- The after-side gutter numbers of a code scene open that line: `EpisodeDetail` provides `CodeLineClickContext`, which posts `openFile`.
-## Narration voice
-- `src/webview/voice.ts` `pickVoice(voices, "en-US")` uses only voices with `localService === true`: an exact language match (case-insensitive, `_` read as `-`), else the same primary language, else none. Never the first voice in the list.
-- Without a match there is no speech, and the voice button is disabled with the tooltip "No local English voice on this machine". The reel's on-screen text carries the content.
-- The voice is off by default and remembered with the webview `setState`. `use-narration.ts` reads an entry's narration when playback enters it or starts in it, and cancels speech on pause, seek and unmount. Narration is plain text per scene with no catchphrase.
+
+- Shorts play with `<Player>` from `@kiro-shorts/reel-player` (`controls={false}`, `clickToPlay={false}`, autoplay unless `prefers-reduced-motion: reduce`), sized to fit the view's width and height at 9:16.
+- `src/webview/reel/StoryComposition.tsx` renders one `Sequence` per beat (`story-timeline.ts`: beat length from words and the persona's words per second, 3 to 10 s, code beats at least 6 s): `HookBeat` (title, persona label, mood), `WorkBeat` (files, line counts, steps or prompts, test runs), `CodeBeat` (the code moment scene with window chrome and accent glow) and `ResultBeat`, with a word-by-word `KaraokeCaption` over each beat.
+- The reel canvas is content and carries persona styling: the persona backdrop, accent, glow, a breathing radial gradient and window dots. Compositions follow `.kiro/steering/reel-rendering.md`: pure functions of (frame, props), no `Date`, `performance.now`, `Math.random`, `crypto`, timers, `requestAnimationFrame`, `Intl` or `toLocale*`. `test/source-guard.test.ts` enforces this for `src/webview/reel/**`.
+- One story is one short. Code comes from the story diff (`buildChangeSetScenes`, at most 3 scenes, one shown). The `github-dark` Shiki theme is fixed in every IDE theme. `use-story-code.ts` loads only the scene's grammar; any failure shows plain code.
+
+## Audio
+
+- Speech (`src/webview/audio/speech.ts`, `persona-voice.ts`) uses only voices with `localService === true` of the narration language (exact match, else the same primary language, else none; never the first voice in the list), with per-persona rate, pitch and name hints (table in `narrator-personas.md`). Without a voice there is no speech; the captions carry the content.
+- Music and effects are generated with the Web Audio API (`audio-engine.ts`, `music-bed.ts`, `sound-effects.ts`): an oscillator pad per mood, a seeded-noise whoosh on each beat, a chime on the code beat and a sting on the result. No audio files ship. The bed ducks to `DUCK_GAIN` while a line is spoken.
+- `use-story-audio.ts` starts on play, follows the beats, and stops speech and music on pause, seek and unmount. The settings `audio.voice`, `audio.music`, `audio.effects` and the rail mute switch each part.
 
 ## Packaging
 

@@ -38,3 +38,22 @@ Only these fields of `showcase/feed.json`, written to `showcase/storyboard.json`
 - `narration` on at most 2 scenes per reel.
 
 Everything else stays byte-for-byte the same: reel and scene order, ids, titles, code, durations, and every other field. The `@kiro-shorts/narrator-voice` structure check rejects any other change, and the voice tool sets `audioSrc` and durations later.
+
+## Story shorts in the IDE extension
+
+The IDE extension narrates one short per story (a workflow run or a session of Kiro work) with the same three personas and tones. The narrator is the user's Kiro CLI (`src/host/narrator/narrator-prompt.ts` holds the prompt) or, without AI, the template narrator (`src/host/narrator/template-narrator.ts`). Both write a storyboard that `src/shared/storyboard.ts` checks.
+
+- A short has 3 to 6 beats. Beat kinds: `hook` (first, the title and the ask), `work` (what was done: steps, prompts, files), `code` (at most one, only with a `codeMoment` index into the digest's code hunks), `result` (last: the outcome, lines in and out, tests).
+- Each narration is one or two short speakable sentences, at most 160 characters, English only in this release. The title is at most 60 characters. The narration rules above apply: facts from the story digest only, no code, paths, URLs, symbols or `[REDACTED]`.
+- Mood is one of `triumphant`, `eerie`, `playful`, `calm`; it picks the music bed.
+- The template narrator picks `crypt-keeper` when a test run failed, `ghost` when every changed file is Markdown, else `mad-scientist`.
+
+Speech uses local `speechSynthesis` voices of the narration language with per-persona prosody. This table must match `PERSONA_PROSODY` in `apps/ide-extension/src/webview/audio/persona-voice.ts`:
+
+| Persona | Rate | Pitch | Preferred voice names, in order | Words per second (beat length) |
+| --- | --- | --- | --- | --- |
+| `crypt-keeper` | 0.85 | 0.6 | David, George, Daniel, Mark, "male" | 2.3 |
+| `mad-scientist` | 1.12 | 1.35 | Mark, David, Guy, "male" | 2.9 |
+| `ghost` | 0.82 | 1.15 | Zira, Susan, Hazel, Aria, Jenny, "female" | 2.1 |
+
+A persona without a matching name takes the first local voice of the language; with no local voice of the language there is no speech. A beat lasts its word count divided by the persona's words per second, plus 1 s of pause (`BEAT_PAD_FRAMES` in `src/webview/reel/story-timeline.ts`), clamped to 3 to 10 s (code beats at least 6 s).

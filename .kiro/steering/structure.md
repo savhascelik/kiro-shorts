@@ -57,13 +57,17 @@ kiro-shorts/
         ├── build/            # Packaging CLI (pack-vsix.ts, shipping-manifest.ts), compiled with tsc
         ├── media/            # Activity Bar icon (kiro-shorts.svg)
         ├── src/
-        │   ├── extension.ts  # activate(): commands, Reels view, status bar, one-time reveal
-        │   ├── shared/       # Episode contract and host<->webview messages (no Node, no DOM)
+        │   ├── extension.ts  # activate(): commands, Reels view, story engine, shorts, status bar, one-time reveal
+        │   ├── shared/       # Episode, story, storyboard, settings contracts and host<->webview messages (no Node, no DOM)
         │   ├── hooks/        # Hook file content and install/remove per scope
         │   ├── recorder/     # Node hook recorder run by Kiro hooks
-        │   ├── host/         # vscode layer: Reels view, status bar, watcher, setup, redaction for the UI
-        │   └── webview/      # React webview app (DOM only)
-        └── test/             # Vitest tests; test/webview/ opts into jsdom
+        │   ├── host/         # vscode layer: Reels view, status bar, watcher, setup flow, settings, shorts, redaction for the UI
+        │   │   ├── story/    # Pure story model: grouping, completion, worth, story diff, story cards
+        │   │   └── narrator/ # Kiro CLI detection and runs, digest, prompt, storyboard checks, template narrator, short store
+        │   └── webview/      # React webview app (DOM only): setup screen, feed, rail, drawer
+        │       ├── reel/     # Story composition and beats (reel-rendering.md applies here)
+        │       └── audio/    # Speech with persona prosody, Web Audio music bed and sound effects
+        └── test/             # Vitest tests; test/webview/ opts into jsdom; test/fixtures/ holds synthetic episodes
 ```
 
 Key paths:
@@ -106,7 +110,7 @@ Key paths:
 
 `@kiro-shorts/web-studio` owns the browser studio and reel rendering in the browser.
 
-- The studio UI: choosing an input source (local repository or a pasted public GitHub repository URL), previewing, and controlling playback.
+- The studio UI: choosing an input source (this repository, the demo feed, or a feed file picked from disk), previewing, and controlling playback.
 - Reel rendering through `<Player>` and `<Thumbnail>` from `@kiro-shorts/reel-player`. The compositions live in that package, not in `apps/web-studio/src/`.
 - Consumes only redacted content produced by `core-parser`. Reel code never parses raw diffs or performs redaction itself.
 
@@ -114,9 +118,9 @@ Key paths:
 
 `@kiro-shorts/ide-extension` owns the IDE extension: the extension host code, the hook recorder that Kiro hooks run, and the Reels webview view in the Activity Bar.
 
-- The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, and posts episodes to the webview.
+- The extension host (`src/extension.ts`, `src/host/`) registers the commands, installs the episode hooks, watches `.kiro/episodes/`, groups episodes into stories (`src/host/story/`), has shorts narrated through the user's Kiro CLI or the template narrator (`src/host/narrator/`), and posts story cards and shorts to the webview.
 - The hook recorder (`src/recorder/`) is bundled into one Node script that the hooks copy into a workspace. It records episodes locally and prints nothing.
-- The webview (`src/webview/`) renders episodes and reels with the same libraries and versions as web-studio.
+- The webview (`src/webview/`) renders the setup screen, the story feed and the shorts with the same libraries and versions as web-studio; `src/webview/audio/` plays speech, music and effects.
 - Consumes only redacted content: prompt text and paths pass core-parser redaction in the recorder and again in the host before any `postMessage`.
 - Must not import from `apps/web-studio`, not even its build output. Reel reuse goes through `packages/reel-player`, which both apps depend on.
 
