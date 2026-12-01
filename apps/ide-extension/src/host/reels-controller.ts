@@ -30,6 +30,8 @@ interface Subscription {
 }
 /** The stories and their shorts, as the controller sees them. */
 export interface StoryFeed {
+  /** The first story pass finished, so `cards()` is meaningful. */
+  loaded(): boolean;
   cards(): StoryCard[];
   /** Workspace folder of a story. */
   root(id: string): string | undefined;
@@ -65,6 +67,7 @@ export interface ControllerDeps {
 /** The feed of `engine` with the shorts of `shorts`. */
 export function storyFeed(engine: StoryEngine, shorts: Shorts): StoryFeed {
   return {
+    loaded: () => engine.loaded,
     cards: () => engine.cards((known) => shorts.info(known)),
     root: (id) => engine.story(id)?.story.root,
     open: (id) => shorts.open(id),
@@ -181,7 +184,9 @@ export class ReelsController implements vscode.Disposable {
   }
   private async postStories(): Promise<void> {
     // `ready` posts the cards itself; before it the post would be dropped.
-    if (!this.deps.view.isReady) return;
+    // Before the first story pass the view shows that it is still reading;
+    // the pass's change event posts the cards.
+    if (!this.deps.view.isReady || !this.deps.feed.loaded()) return;
     await this.deps.view.post({ type: "stories", stories: this.deps.feed.cards() });
   }
   private shortReady(): void {

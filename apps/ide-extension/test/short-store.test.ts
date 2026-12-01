@@ -48,6 +48,14 @@ describe("ShortStore", () => {
     expect(store.get("d/e")).toBeNull();
     expect(store.get("a")?.storyId).toBe("a");
   });
+  it("lists every valid stored storyboard", () => {
+    const store = new ShortStore(dir);
+    expect(store.all()).toEqual([]);
+    store.put(board("a"));
+    store.put(board("b"));
+    writeFileSync(join(dir, "c.json"), "{ not json");
+    expect(store.all().map((entry) => entry.storyId).sort()).toEqual(["a", "b"]);
+  });
   it(`keeps at most ${MAX_STORED_SHORTS} files, removing the oldest`, () => {
     const store = new ShortStore(dir);
     store.put(board("first"));

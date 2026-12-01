@@ -2,6 +2,7 @@
 // workflow-run fixture.
 import { describe, expect, it, vi } from "vitest";
 import type { StoryEntry } from "../src/host/story/group-stories";
+import { MAX_POSTED_STORIES } from "../src/shared/messages";
 import { STORY_TICK_MS, StoryEngine, type StoryEngineDeps } from "../src/host/story/story-engine";
 import type { DiffStats } from "../src/shared/story";
 import { STORY_DIFF } from "./fixtures/story-diff";
@@ -100,6 +101,30 @@ describe("StoryEngine", () => {
     const cards = engine.cards(NO_INFO);
     expect(cards.map((card) => card.files.map((file) => file.path))).toEqual([["src/a.ts", "src/b.ts"]]);
     expect(cards[0]?.totals).toBeNull();
+  });
+  it("is loaded only after the first pass and forgets cached stats no current story uses", async () => {
+    const { engine, entries, numstat } = setup();
+    expect(engine.loaded).toBe(false);
+    await engine.start();
+    expect(engine.loaded).toBe(true);
+    expect(numstat).toHaveBeenCalledTimes(2);
+    const index = entries.findIndex(({ episode: item }) => item.id === LATER_TURN.id);
+    const removed = entries.splice(index, 1);
+    await engine.refresh();
+    entries.push(...removed);
+    await engine.refresh();
+    expect(numstat).toHaveBeenCalledTimes(3);
+  });
+  it("reads full diffs only for the stories that can be posted", async () => {
+    const tree = (n: number): string => n.toString(16).padStart(40, "0");
+    const many: StoryEntry[] = Array.from({ length: MAX_POSTED_STORIES + 2 }, (_, i) => ({
+      episode: episode({ session: `sess_${i}`, start: i * 1e7, stop: i * 1e7 + 1000, prompt: "Edit", treeStart: tree(2 * i + 1), treeEnd: tree(2 * i + 2) }),
+      root: "/r",
+    }));
+    const { engine, diff } = setup({ episodes: () => many });
+    await engine.start();
+    expect(engine.cards(NO_INFO)).toHaveLength(MAX_POSTED_STORIES);
+    expect(diff).toHaveBeenCalledTimes(MAX_POSTED_STORIES);
   });
   it("stops the tick on dispose", async () => {
     const { engine, ticks } = setup();

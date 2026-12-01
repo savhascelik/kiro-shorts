@@ -125,7 +125,11 @@ beforeEach(async () => {
   const stored = new Map<string, Storyboard>();
   const shorts = new Shorts({
     story: (id) => engine.story(id),
-    store: { get: (id) => stored.get(id) ?? null, put: (board) => (stored.set(board.storyId, board), true) },
+    store: {
+      get: (id) => stored.get(id) ?? null,
+      put: (board) => (stored.set(board.storyId, board), true),
+      all: () => [...stored.values()],
+    },
     narrator: new NarratorService({ detect, makeRunner: () => runner, makeTempDir: () => base, removeDir: () => undefined }),
     settings: () => settings,
     setupDone: () => setup.done(),

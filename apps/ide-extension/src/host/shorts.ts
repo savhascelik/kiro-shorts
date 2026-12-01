@@ -3,7 +3,8 @@
 // the settings); a story that completes after setup is narrated once in the
 // background in automatic mode. Cost rules (decision 6): one AI run per story
 // completion, stored on disk so it is never paid twice, no automatic retry,
-// and never in Restricted Mode. No vscode import.
+// never in Restricted Mode, and never for members an earlier paid short
+// covered (a story that lost its oldest members gets a new id). No vscode import.
 import type { HostMessage } from "../shared/messages";
 import { TEMPLATE_MODEL, type Settings } from "../shared/settings";
 import type { FallbackReason, Short, Storyboard } from "../shared/storyboard";
@@ -26,7 +27,7 @@ export const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string | null>> =
 const ATTEMPTED: readonly FallbackReason[] = ["cli-missing", "signed-out", "timeout", "failed", "invalid-output"];
 export interface ShortsDeps {
   story(id: string): KnownStory | undefined;
-  store: { get(storyId: string): Storyboard | null; put(storyboard: Storyboard): boolean };
+  store: { get(storyId: string): Storyboard | null; put(storyboard: Storyboard): boolean; all(): Storyboard[] };
   narrator: { narrate(job: NarrateJob): Promise<Storyboard> };
   settings(): Settings;
   setupDone(): boolean;
@@ -36,11 +37,15 @@ export interface ShortsDeps {
   post(message: HostMessage): Promise<unknown>;
 }
 type Listener = (id: string) => void;
+/** An AI run was made (or attempted) for the board's members. */
+const isPaid = (board: Storyboard): boolean => board.source === "ai" || ATTEMPTED.includes(board.fallbackReason ?? "no-ai");
 const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((id, i) => id === b[i]);
 export class Shorts {
   private readonly boards = new Map<string, Storyboard | null>();
   private readonly writing = new Set<string>();
+  /** Member episode ids of every paid board, loaded from the store on first use. */
+  private paid: Set<string> | null = null;
   private readonly changeListeners = new Set<Listener>();
   private readonly readyListeners = new Set<Listener>();
   constructor(private readonly deps: ShortsDeps) {}
@@ -81,8 +86,7 @@ export class Shorts {
     const doneAt = this.deps.setupDoneAt();
     if (doneAt === null || known.story.endedAt <= doneAt) return;
     const board = this.stored(known);
-    const paid = board !== null && (board.source === "ai" || ATTEMPTED.includes(board.fallbackReason ?? "no-ai"));
-    if (paid || (board !== null && settings.model === TEMPLATE_MODEL)) return;
+    if ((board !== null && (isPaid(board) || settings.model === TEMPLATE_MODEL)) || this.coveredByPaid(known)) return;
     await this.write(known);
   }
   /** Calls `listener` with a story id whose card changed (writing started or ended). */
@@ -132,9 +136,27 @@ export class Shorts {
     const board = this.boards.get(id) ?? null;
     return board !== null && sameMembers(board.memberIds, known.memberIds) ? board : null;
   }
+  private paidIds(): Set<string> {
+    if (this.paid === null) {
+      this.paid = new Set();
+      for (const board of this.deps.store.all()) this.markPaid(board);
+    }
+    return this.paid;
+  }
+  private markPaid(board: Storyboard): void {
+    if (!isPaid(board)) return;
+    const paid = this.paidIds();
+    for (const id of board.memberIds) paid.add(id);
+  }
+  /** Every member of `known` was in a story whose short was already paid for. */
+  private coveredByPaid(known: KnownStory): boolean {
+    const paid = this.paidIds();
+    return known.memberIds.length > 0 && known.memberIds.every((id) => paid.has(id));
+  }
   private persist(board: Storyboard): void {
     this.boards.set(board.storyId, board);
     this.deps.store.put(board);
+    this.markPaid(board);
   }
   private toShort(known: KnownStory, board: Storyboard): Short {
     const raw = board.codeMoment === null ? undefined : known.changes.scenes[board.codeMoment];

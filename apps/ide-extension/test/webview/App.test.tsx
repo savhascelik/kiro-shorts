@@ -83,12 +83,16 @@ describe("App", () => {
   });
   it("explains an empty feed and opens the settings from it", async () => {
     await hostSends({ type: "state", state: { ...READY_STATE, recording: "off" } });
+    await hostSends({ type: "stories", stories: [] });
     expect(container.textContent).toContain("Recording is off");
     await click("Open settings");
     expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
   });
-  it("says when shorts are off or nothing is worth a short yet", async () => {
+  it("says the stories are being read until the first cards, then when nothing is worth a short or shorts are off", async () => {
     await hostSends({ type: "state", state: READY_STATE });
+    expect(container.textContent).toContain("Reading your stories");
+    expect(container.textContent).not.toContain("Nothing worth a short yet");
+    await hostSends({ type: "stories", stories: [] });
     expect(container.textContent).toContain("Nothing worth a short yet");
     await hostSends({ type: "stories", stories: CARDS });
     await hostSends({ type: "state", state: { ...READY_STATE, settings: { ...READY_STATE.settings, shorts: "off" } } });
@@ -96,6 +100,7 @@ describe("App", () => {
   });
   it("ignores messages that fail the host-message guard", async () => {
     await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: [] });
     await hostSends({ type: "stories", stories: [{ id: "x" }] });
     await hostSends({ type: "episodes", episodes: [] });
     await hostSends({ type: "state", state: { ...READY_STATE, onboarding: "full", setupDone: "yes" } });

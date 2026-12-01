@@ -39,11 +39,11 @@ The output is interactive 9:16 vertical code stories: reels that animate code ch
 
 ### Deterministic Mode (default)
 
-Deterministic Mode is the default mode. It makes zero LLM calls. Identical inputs always produce identical reel output, so a reel can be regenerated and verified at any time.
+Deterministic Mode is the default mode of the web studio and CLI. It makes zero LLM calls. Identical inputs always produce identical reel output, so a reel can be regenerated and verified at any time. In the IDE extension, the template narrator is the deterministic path: it also makes zero LLM calls.
 
 ### Narrator (optional, opt-in)
 
-The Narrator is an optional, opt-in feature. It is off unless the user explicitly invokes it.
+The Narrator is an optional, opt-in feature. In the web studio it is off unless the user explicitly invokes it. In the IDE extension the user opts in on the one-screen setup: the screen preselects automatic AI narration with the `auto` model, states that AI narration uses the user's Kiro credits once per story, and nothing runs before the user presses Save. Choosing "No AI: template narration" keeps the extension on the template narrator.
 
 - The Narrator operates only on redacted content. Secrets are masked before any content reaches it.
 - The Narrator is the `reel-director` character. In the IDE extension it runs in the background through Kiro CLI headless mode (`kiro-cli chat --no-interactive`), once per story and never per prompt, with the model the user picked in setup, on a small redacted digest of the story. The narrated web studio showcase uses the native Kiro custom subagent defined by `.kiro/agents/reel-director.md`.

@@ -1,9 +1,15 @@
-// What the feed shows without a story to play: recording is off, shorts are
-// off, or nothing was worth a short yet. Each offers the settings.
+// What the feed shows without a story to play: the stories are still being
+// read, recording is off, shorts are off, or nothing was worth a short yet.
+// Each offers the settings.
 import { Codicon } from "./Codicon";
 import { headingStyle, linkButtonStyle, mutedStyle, rootStyle } from "./styles";
-export type EmptyReason = "recording-off" | "shorts-off" | "nothing-yet";
+export type EmptyReason = "loading" | "recording-off" | "shorts-off" | "nothing-yet";
 const TEXTS: Record<EmptyReason, { icon: string; title: string; body: string }> = {
+  loading: {
+    icon: "history",
+    title: "Reading your stories",
+    body: "Kiro Shorts is grouping the recorded work into stories.",
+  },
   "recording-off": {
     icon: "circle-slash",
     title: "Recording is off",

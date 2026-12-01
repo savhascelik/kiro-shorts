@@ -136,7 +136,7 @@ The view chrome (setup screen, top bar, action rail, progress bar, history drawe
 - `Feed.tsx` fills the view (`100vh`) with one story at a time. ArrowUp/ArrowDown, PageUp/PageDown, Home, End and the wheel (`WHEEL_LOCK_MS` 400) move between stories; Space toggles play. Keys are ignored in form fields and while the drawer is open.
 - `FeedItem.tsx`: a top bar with the title, the top file chip (last two path segments, `+N -M`, `+K files`), the writing chip (codicon `sync`) and the notice; the short (`ShortPlayer.tsx`) sized by `use-player-size.ts`; `ProgressBar.tsx`; a poster with "Make short" when there is no short.
 - `ActionRail.tsx`: vertical codicon buttons with `aria-label` and `title`: play/pause, mute, persona (cycles look and voice for the open short, not saved), go to file (the code moment's file and line), and Make short / Rewrite short.
-- `HistoryDrawer.tsx` (codicon `history`) lists the stories with title, relative time and `+N -M`; Escape closes it and a click jumps. `EmptyFeed.tsx` covers recording off, shorts off and nothing worth a short yet, each with an "Open settings" button.
+- `HistoryDrawer.tsx` (codicon `history`) lists the stories with title, relative time and `+N -M`; Escape closes it and a click jumps. `EmptyFeed.tsx` covers reading the stories (before the host posts the first cards, which it does only after the first story pass), recording off, shorts off and nothing worth a short yet, each with an "Open settings" button.
 
 ## Reels in the view
 

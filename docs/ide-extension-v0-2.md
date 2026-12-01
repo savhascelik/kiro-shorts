@@ -177,7 +177,10 @@ short with a "Writing the short" chip.
    the env guard keeps the run out of the episodes, and the id check stops
    flag injection.
 6. **Cost and timeout policy.** One run at a time, 120 s timeout, no
-   automatic retry, one AI run per story completion, cached on disk.
+   automatic retry, one AI run per story completion, cached on disk. A story
+   whose members were all covered by an earlier AI or attempted short (for
+   example after its oldest episodes left the 400-episode window and it got a
+   new id) is not narrated again.
    Automatic mode narrates only stories that complete after setup was saved;
    older stories get template shorts and a "Make short" button. Reason: the
    user's credits are spent only on new work, once per story, and never in a
@@ -232,6 +235,16 @@ short with a "Writing the short" chip.
   captions.
 - A story appears only after it is complete, up to 30 minutes after a run's
   last step when no notification arrives.
+- The narrator run cannot turn tools off. Kiro CLI documents
+  `--trust-all-tools` and `--trust-tools <list>`, but no option that trusts
+  no tools, so tools that the user's default agent or `permissions.yaml`
+  already trusts (such as file reads) stay usable. The prompt carries up to
+  three hunks of redacted diff text and tells the model to use no tools; the
+  run's `cwd` is an empty temp folder, and the reply passes the fail-closed
+  validator before it is stored.
+- The template narrator never speaks the prompt: its hook line is a persona
+  opener and a generic line, because prompts can be in any language and the
+  voice is English. The title derived from the prompt is shown on screen.
 
 ## Manual Kiro IDE checklist
 

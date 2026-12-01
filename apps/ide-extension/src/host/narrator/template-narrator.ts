@@ -1,6 +1,8 @@
 // The deterministic template narrator: writes a short from the digest alone
 // when Kiro CLI is not used, missing, signed out or fails. Same input, same
-// storyboard. Pure, no Node imports.
+// storyboard. The prompt-derived title is shown on screen but never spoken:
+// prompts can be in any language, and the narration voice is English. Pure,
+// no Node imports.
 import type { Persona } from "@kiro-shorts/core-parser";
 import type { NarrationLanguage } from "../../shared/settings";
 import {
@@ -43,16 +45,14 @@ function moodOf(digest: StoryDigest): Mood {
   return digest.kind === "workflow-run" ? "playful" : "calm";
 }
 const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-const asSentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
 function titleOf(digest: StoryDigest): string {
   const title = speakableText(storyTitle(digest.ask)).slice(0, MAX_TITLE_CHARS).trim();
   return title === "" ? FALLBACK_TITLE : title;
 }
-/** `opener` and the title as one line, the title cut first to fit. */
-function hookLine(opener: string, title: string): string {
-  const room = MAX_NARRATION_CHARS - opener.length - 2;
-  const fitted = title.length + 1 > room ? `${title.slice(0, Math.max(0, room - 1)).trim()}…` : asSentence(title);
-  return `${opener} ${fitted}`.slice(0, MAX_NARRATION_CHARS);
+/** `opener` and who did the work, without any prompt text. */
+function hookLine(opener: string, digest: StoryDigest): string {
+  const who = digest.kind === "workflow-run" ? "Here is what a Kiro workflow built." : "Here is what Kiro built with you.";
+  return `${opener} ${who}`.slice(0, MAX_NARRATION_CHARS);
 }
 function workLine(story: Story, digest: StoryDigest, files: number): string {
   const steps = story.members.filter(({ role }) => role === "step").length;
@@ -82,7 +82,7 @@ export function templateStoryboard(
   const added = digest.totals?.added ?? digest.files.reduce((sum, file) => sum + file.added, 0);
   const removed = digest.totals?.removed ?? digest.files.reduce((sum, file) => sum + file.removed, 0);
   const beats: Beat[] = [
-    { kind: "hook", narration: hookLine(opener, title) },
+    { kind: "hook", narration: hookLine(opener, digest) },
     { kind: "work", narration: workLine(story, digest, files) },
   ];
   const hunk = digest.hunks[0];

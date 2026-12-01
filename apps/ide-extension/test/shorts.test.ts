@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
 import type { Storyboard } from "../src/shared/storyboard";
 import { AI_REPLY } from "./fixtures/story-diff";
 import { CHANGES, STATS, sessionStory } from "./fixtures/narrator-story";
+import { episode } from "./fixtures/story-episodes";
 const SETUP_AT = 50_000;
 function known(story: Story, worthy = true): KnownStory {
   return { story, memberIds: story.members.map(({ episode }) => episode.id), stats: STATS, changes: CHANGES, worthy, complete: true };
@@ -22,9 +23,11 @@ interface Options {
   trusted?: boolean;
   cli?: CliStatus["cli"];
   stdout?: string;
+  /** Storyboards already on disk. */
+  stored?: Storyboard[];
 }
 function setup(stories: KnownStory[], options: Options = {}) {
-  const boards = new Map<string, Storyboard>();
+  const boards = new Map<string, Storyboard>((options.stored ?? []).map((board) => [board.storyId, board]));
   const posts: HostMessage[] = [];
   const runs: (readonly string[])[] = [];
   const runner: CliRunner = async (args) => {
@@ -39,6 +42,7 @@ function setup(stories: KnownStory[], options: Options = {}) {
     store: {
       get: (id) => boards.get(id) ?? null,
       put: (board) => (boards.set(board.storyId, board), true),
+      all: () => [...boards.values()],
     },
     narrator,
     settings: () => settings,
@@ -139,6 +143,30 @@ describe("Shorts.storyCompleted", () => {
     await shorts.open(STORY.story.id);
     await shorts.storyCompleted(STORY);
     expect(runs).toHaveLength(1);
+  });
+  it("does not pay again when the story's oldest member left the window and the story got a new id", async () => {
+    const first = episode({ session: "sess_long", start: 1000, stop: 30000, prompt: "Build the story feed." });
+    const second = episode({ session: "sess_long", start: 30500, stop: 61000, prompt: "Polish the feed." });
+    const full: Story = {
+      id: first.id,
+      root: "r",
+      kind: "session",
+      members: [{ episode: first, role: "turn" }, { episode: second, role: "turn" }],
+      startedAt: 1000,
+      endedAt: 61000,
+      closed: false,
+    };
+    const evicted = known({ ...full, id: second.id, members: [{ episode: second, role: "turn" }], startedAt: 30500 });
+    const live = setup([known(full), evicted]);
+    await live.shorts.storyCompleted(known(full));
+    await live.shorts.storyCompleted(evicted);
+    expect(live.runs).toHaveLength(1);
+    const reloaded = setup([evicted], { stored: [...live.boards.values()] });
+    await reloaded.shorts.storyCompleted(evicted);
+    expect(reloaded.runs).toEqual([]);
+    const grown = known({ ...evicted.story, members: [...evicted.story.members, { episode: episode({ session: "sess_long", start: 70000, stop: 80000, prompt: "More." }), role: "turn" }] });
+    await reloaded.shorts.storyCompleted(grown);
+    expect(reloaded.runs).toHaveLength(1);
   });
   it("runs nothing before setup, for backlog stories, unworthy stories, manual mode or Restricted Mode", async () => {
     const backlog = known({ ...STORY.story, id: "old", endedAt: SETUP_AT - 1 });

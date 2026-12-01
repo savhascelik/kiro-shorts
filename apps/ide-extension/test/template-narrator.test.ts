@@ -60,6 +60,20 @@ describe("templateStoryboard", () => {
     expectSpeakable(board);
     expect(board.beats[2]?.narration).toBe("The key moment is in the story group file.");
   });
+  it("shows the prompt title on screen but never speaks the prompt", () => {
+    const prompt = "sayfa tasarımı listeli çıktılar tıklanınca açılan short video şeklinde";
+    for (const story of [sessionStory(prompt), runStory()]) {
+      const board = templateStoryboard(story, buildDigest(story, CHANGES, STATS), ctx(story.id), "signed-out");
+      expectSpeakable(board);
+      const spoken = board.beats.map((beat) => beat.narration).join(" ");
+      expect(spoken).not.toContain(board.title.replace(/…$/, ""));
+      expect(spoken).not.toMatch(/[^\x20-\x7E]/);
+    }
+    const session = sessionStory(prompt);
+    const board = templateStoryboard(session, buildDigest(session, CHANGES, STATS), ctx(session.id), "no-ai");
+    expect(board.title.startsWith("sayfa tasarımı")).toBe(true);
+    expect(board.beats[0]?.narration.endsWith("Here is what Kiro built with you.")).toBe(true);
+  });
   it("is deterministic and uses persona lines without repeating one in every short", () => {
     const story = sessionStory("Add the story engine.");
     const digest = buildDigest(story, CHANGES, STATS);

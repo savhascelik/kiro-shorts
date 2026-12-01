@@ -1,8 +1,10 @@
 // Turns the watched episodes into stories and story cards. Regroups on every
 // refresh (a new episode, or the 60 s tick that notices idle completion),
-// caches diff stats per tree pair and the changes per story, and reports each
-// story once per member count when it turns complete. In Restricted Mode it
-// runs no git: a clone can ship episode files, a git.exe or diff drivers.
+// caches diff stats per tree pair and the changes per story (dropping pairs
+// no current story uses), reads full diffs only for stories that can be
+// posted, and reports each story once per member count when it turns
+// complete. In Restricted Mode it runs no git: a clone can ship episode
+// files, a git.exe or diff drivers.
 // No vscode import; every side effect is injected.
 import { MAX_POSTED_STORIES } from "../../shared/messages";
 import type { DiffStats, NarratorSource, ShortState, StoryCard, StoryFile, StoryFileStatus } from "../../shared/story";
@@ -69,6 +71,9 @@ export class StoryEngine {
   private readonly fired = new Set<string>();
   private readonly changeListeners = new Set<() => void>();
   private readonly completeListeners = new Set<(known: KnownStory) => void>();
+  /** Cache keys used by the current recompute. */
+  private used = new Set<string>();
+  private firstPassDone = false;
   private signature = "";
   private running: Promise<void> = Promise.resolve();
   private queued: Promise<void> | null = null;
@@ -100,6 +105,10 @@ export class StoryEngine {
         buildStoryCard(known.story, { stats: known.stats, files: known.changes.files, complete: known.complete, ...info(known) }),
       );
   }
+  /** True once the first grouping finished; before it `cards()` is not yet meaningful. */
+  get loaded(): boolean {
+    return this.firstPassDone;
+  }
   story(id: string): KnownStory | undefined {
     return this.known.get(id);
   }
@@ -121,6 +130,7 @@ export class StoryEngine {
   }
   private statsOf(root: string, trees: { from: string; to: string }): Promise<DiffStats | null> {
     const key = `${root}\0${trees.from}\0${trees.to}`;
+    this.used.add(key);
     let stats = this.statsCache.get(key);
     if (stats === undefined) {
       stats = this.deps.numstat(root, trees.from, trees.to).catch(() => null);
@@ -131,6 +141,7 @@ export class StoryEngine {
   private changesOf(story: Story, trees: { from: string; to: string }): Promise<StoryChanges | null> {
     const title = titleOf(story);
     const key = `${story.root}\0${trees.from}\0${trees.to}\0${title}`;
+    this.used.add(key);
     let changes = this.changesCache.get(key);
     if (changes === undefined) {
       changes = this.deps
@@ -141,13 +152,20 @@ export class StoryEngine {
     }
     return changes;
   }
-  private async describe(story: Story, trusted: boolean, now: number, active: Map<string, number | null>): Promise<KnownStory> {
+  /** `withDiff`: the story can still be posted, so its full diff is worth reading. */
+  private async describe(
+    story: Story,
+    trusted: boolean,
+    now: number,
+    active: Map<string, number | null>,
+    withDiff: boolean,
+  ): Promise<KnownStory> {
     const trees = trusted ? storyTrees(story) : null;
     const stats = trees === null ? null : await this.statsOf(story.root, trees);
     const recorded = recordedFiles(story);
     const worthy = isWorthy(stats, recorded.length);
     let changes: StoryChanges = { files: recorded, scenes: [] };
-    if (worthy && trees !== null && stats !== null) changes = (await this.changesOf(story, trees)) ?? changes;
+    if (withDiff && worthy && trees !== null && stats !== null) changes = (await this.changesOf(story, trees)) ?? changes;
     if (!active.has(story.root)) active.set(story.root, this.deps.activeAt(story.root));
     const complete = isComplete(story, now, active.get(story.root) ?? null);
     return { story, memberIds: story.members.map(({ episode }) => episode.id), stats, changes, worthy, complete };
@@ -158,12 +176,20 @@ export class StoryEngine {
     const active = new Map<string, number | null>();
     const known = new Map<string, KnownStory>();
     const order: string[] = [];
+    let worthyCount = 0;
+    this.used = new Set();
     for (const story of groupStories(this.deps.episodes())) {
-      known.set(story.id, await this.describe(story, trusted, now, active));
+      const entry = await this.describe(story, trusted, now, active, worthyCount < MAX_POSTED_STORIES);
+      if (entry.worthy) worthyCount += 1;
+      known.set(story.id, entry);
       order.push(story.id);
+    }
+    for (const cache of [this.statsCache, this.changesCache]) {
+      for (const key of [...cache.keys()]) if (!this.used.has(key)) cache.delete(key);
     }
     this.known = known;
     this.order = order;
+    this.firstPassDone = true;
     const signature = JSON.stringify(
       order.map((id) => {
         const entry = known.get(id);

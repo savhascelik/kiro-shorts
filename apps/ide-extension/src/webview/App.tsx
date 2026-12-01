@@ -1,7 +1,8 @@
 // Root of the Reels view. Posts `ready` once mounted. Shows the one-screen
 // setup until it was saved once or while the gear reopened it, else the
-// story feed (or why it is empty). Keeps the latest story cards and the
-// host's answer for each story's short.
+// story feed (or why it is empty, or that the stories are still being read
+// before the host posts the first cards). Keeps the latest story cards and
+// the host's answer for each story's short.
 import { useEffect, useRef, useState } from "react";
 import type { HostMessage } from "../shared/messages";
 import type { StoryCard } from "../shared/story";
@@ -11,14 +12,15 @@ import { Feed } from "./Feed";
 import type { ShortEntry } from "./FeedItem";
 import { SetupScreen } from "./SetupScreen";
 import { onHostMessage, postToHost } from "./vscode-api";
-function emptyReason(state: ViewState, stories: readonly StoryCard[]): EmptyReason | null {
+function emptyReason(state: ViewState, stories: readonly StoryCard[] | null): EmptyReason | null {
   if (state.settings.shorts === "off") return "shorts-off";
+  if (stories === null) return "loading";
   if (stories.length > 0) return null;
   return state.recording === "off" ? "recording-off" : "nothing-yet";
 }
 export function App() {
   const [state, setState] = useState<ViewState | null>(null);
-  const [stories, setStories] = useState<StoryCard[]>([]);
+  const [stories, setStories] = useState<StoryCard[] | null>(null);
   const [shorts, setShorts] = useState<ReadonlyMap<string, ShortEntry>>(new Map());
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** Save was pressed: the next state closes the screen unless it reports a setup error. */
@@ -63,6 +65,8 @@ export function App() {
     );
   }
   const reason = emptyReason(state, stories);
-  if (reason !== null) return <EmptyFeed reason={reason} onOpenSettings={() => setSettingsOpen(true)} />;
+  if (reason !== null || stories === null) {
+    return <EmptyFeed reason={reason ?? "loading"} onOpenSettings={() => setSettingsOpen(true)} />;
+  }
   return <Feed cards={stories} shorts={shorts} settings={state.settings} />;
 }

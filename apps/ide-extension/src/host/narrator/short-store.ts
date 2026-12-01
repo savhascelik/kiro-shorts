@@ -21,6 +21,25 @@ export class ShortStore {
       return null;
     }
   }
+  /** Every valid stored storyboard, in no particular order. */
+  all(): Storyboard[] {
+    let names: string[];
+    try {
+      names = readdirSync(this.dir).filter((name) => name.endsWith(SUFFIX));
+    } catch {
+      return [];
+    }
+    const boards: Storyboard[] = [];
+    for (const name of names) {
+      try {
+        const value: unknown = JSON.parse(readFileSync(join(this.dir, name), "utf8"));
+        if (isStoryboard(value)) boards.push(value);
+      } catch {
+        // An unreadable file is skipped, as `get` would.
+      }
+    }
+    return boards;
+  }
   /** Stores `storyboard`, replacing the story's previous one; false when the write failed. */
   put(storyboard: Storyboard): boolean {
     const file = this.fileOf(storyboard.storyId);
