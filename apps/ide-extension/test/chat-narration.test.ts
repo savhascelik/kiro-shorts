@@ -12,9 +12,10 @@ import {
   CHAT_UNKNOWN_TEXT,
   ChatNarration,
   copiedText,
+  expiredText,
   readBounded,
 } from "../src/host/chat/chat-narration";
-import { ChatRequests } from "../src/host/chat/chat-requests";
+import { CHAT_REQUEST_TTL_MS, ChatRequests } from "../src/host/chat/chat-requests";
 import { Shorts } from "../src/host/shorts";
 import { titleOf } from "../src/host/story/story-card";
 import type { KnownStory } from "../src/host/story/story-engine";
@@ -32,6 +33,7 @@ let records: Map<string, StoredShort>;
 let posts: HostMessage[];
 let chat: ChatNarration;
 let requests: ChatRequests;
+let clock: number;
 const hidden = new Set<string>();
 function shortsOf(stories: () => KnownStory[]): Shorts {
   return new Shorts({
@@ -61,9 +63,11 @@ beforeEach(() => {
   known = { story, memberIds: story.members.map(({ episode }) => episode.id), stats: STATS, changes: CHANGES, worthy: true, complete: true };
   records = new Map();
   posts = [];
+  clock = 1000;
   requests = new ChatRequests({
+    roots: () => [base],
     token: () => "0123456789abcdef",
-    now: () => 1000,
+    now: () => clock,
     timer: () => ({ dispose: () => undefined }),
     readFile: readBounded,
     exists: existsSync,
@@ -107,6 +111,16 @@ describe("ChatNarration", () => {
     requests.poll();
     await vi.waitFor(() => expect(shownWarnings).toEqual([CHAT_INVALID_TEXT]));
     expect([records.size, posts.length, existsSync(join(base, relPath))]).toEqual([0, 0, false]);
+  });
+  it("warns once with the story title when the request expires without a reply", async () => {
+    await chat.narrateInChat(known.story.id);
+    clock += CHAT_REQUEST_TTL_MS;
+    requests.poll();
+    requests.poll();
+    const text = expiredText(titleOf(known.story));
+    await vi.waitFor(() => expect(shownWarnings).toEqual([text]));
+    expect(text).toBe(`The Kiro chat request for "${titleOf(known.story)}" expired after 30 minutes, so the short was not changed.`);
+    expect([records.size, posts.length]).toEqual([0, 0]);
   });
   it("writes nothing in Restricted Mode or for a story this window does not know", async () => {
     workspace.isTrusted = false;

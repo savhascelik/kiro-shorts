@@ -2,7 +2,7 @@
 // the reply files are real files, Kiro chat itself is not involved.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CHAT_POLL_MS,
@@ -20,8 +20,10 @@ let clock: number;
 let tokens: string[];
 let timers: { ms: number; disposed: boolean }[];
 let results: { storyId: string; memberIds: readonly string[]; outcome: ChatOutcome }[];
+let roots: string[];
 function requests(): ChatRequests {
   const chat = new ChatRequests({
+    roots: () => roots,
     token: () => tokens.shift() ?? "ffffffffffffffff",
     now: () => clock,
     timer: (_callback, ms) => {
@@ -63,6 +65,7 @@ beforeEach(() => {
   tokens = ["0123456789abcdef", "00000000000000aa", "00000000000000bb"];
   timers = [];
   results = [];
+  roots = [base];
 });
 afterEach(() => rmSync(base, { recursive: true, force: true }));
 describe("ChatRequests", () => {
@@ -74,6 +77,7 @@ describe("ChatRequests", () => {
     expect(request.prompt.startsWith("<kiro_shorts_narration>")).toBe(true);
     expect(request.prompt).toContain(request.relPath);
     expect(request.prompt).not.toContain(base);
+    expect(request.prompt).toContain(`${request.relPath} inside the workspace folder ${JSON.stringify(basename(base))} with your file tool.`);
     expect(readFileSync(join(base, ".kiro", "episodes", ".gitignore"), "utf8")).toBe("*\n");
     expect(timers).toEqual([{ ms: CHAT_POLL_MS, disposed: false }]);
     chat.poll();
@@ -113,10 +117,11 @@ describe("ChatRequests", () => {
     const large = chat.create({ root: base, ...input, storyId: "s2" });
     writeFileSync(join(base, large.relPath), AI_REPLY + " ".repeat(70_000));
     chat.poll();
-    expect(results.map((result) => result.outcome)).toEqual([{ ok: false }, { ok: false }, { ok: false }, { ok: false }]);
+    const invalid = { ok: false, expired: false };
+    expect(results.map((result) => result.outcome)).toEqual([invalid, invalid, invalid, invalid]);
     for (const relPath of [...relPaths, large.relPath]) expect(existsSync(join(base, relPath))).toBe(false);
   });
-  it("ignores an expired token and a token it never issued, leaving their files alone", () => {
+  it("reports an expired request once and leaves its late file and a token it never issued alone", () => {
     const chat = requests();
     const request = chat.create({ root: base, ...input });
     const stray = join(base, ".kiro", "episodes", "narrations", "ffffffffffffffff.json");
@@ -127,8 +132,31 @@ describe("ChatRequests", () => {
     const late = join(base, request.relPath);
     writeFileSync(late, AI_REPLY);
     chat.poll();
-    expect(results).toEqual([]);
+    chat.poll();
+    expect(results).toEqual([{ storyId: "s1", memberIds: ["m1", "m2"], outcome: { ok: false, expired: true } }]);
     expect([existsSync(late), existsSync(stray), chat.size, timers[0]?.disposed]).toEqual([true, true, 0, true]);
+  });
+  it("finds a reply written under another workspace folder, the story folder first", () => {
+    const other = mkdtempSync(join(tmpdir(), "ks-chat-other-"));
+    try {
+      roots = [other, base];
+      const chat = requests();
+      const request = chat.create({ root: base, ...input });
+      mkdirSync(join(other, ".kiro", "episodes", "narrations"), { recursive: true });
+      const elsewhere = join(other, request.relPath);
+      writeFileSync(elsewhere, AI_REPLY);
+      chat.poll();
+      expect(results.map((result) => result.outcome.ok)).toEqual([true]);
+      expect(existsSync(elsewhere)).toBe(false);
+      const second = chat.create({ root: base, ...input, storyId: "s2" });
+      writeFileSync(join(other, second.relPath), "not json");
+      writeFileSync(join(base, second.relPath), AI_REPLY);
+      chat.poll();
+      expect(results.map((result) => result.outcome.ok)).toEqual([true, true]);
+      expect([existsSync(join(base, second.relPath)), existsSync(join(other, second.relPath))]).toEqual([false, true]);
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
   });
   it("asks for scenes with animated shorts on and merges the reply's shots", () => {
     const chat = requests();

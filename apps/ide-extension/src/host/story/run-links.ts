@@ -10,6 +10,8 @@ export const DUPLICATE_WINDOW_MS = 2000;
 export const CHAIN_GAP_MS = 15000;
 /** A run without its notification closes after this long without members. */
 export const RUN_MAX_IDLE_MS = 21600000;
+/** A delegating turn continues its session's open run only this soon after the run's last member (the run completion idle). */
+export const CONTINUE_GAP_MS = 1_800_000;
 /** A story being built, with the session of its root turn (runs only). */
 export interface Draft {
   story: Story;
@@ -81,12 +83,14 @@ export function delegatingStory(drafts: readonly Draft[], sessionId: string, at:
 }
 /**
  * The open run rooted in `episode`'s session that this user turn continues:
- * the turn delegates (runs or edits a workflow) or starts while a member runs.
+ * the turn delegates (runs or edits a workflow) at most CONTINUE_GAP_MS after
+ * the run's last member, or starts while a member runs.
  */
 export function continuedRun(drafts: readonly Draft[], episode: Episode, at: number): Draft | undefined {
   const own = openRuns(drafts).filter((run) => run.rootSession === episode.sessionId);
   if (own.length === 0) return undefined;
-  if (delegates(episode)) return latest(own);
+  const last = latest(own);
+  if (delegates(episode) && last !== undefined && at - last.story.endedAt <= CONTINUE_GAP_MS) return last;
   const chained = chainedRun(drafts, at);
   return chained !== undefined && own.includes(chained) ? chained : undefined;
 }

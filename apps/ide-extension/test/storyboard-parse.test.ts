@@ -104,11 +104,24 @@ describe("validateAiReply scenes", () => {
   it("keeps valid scenes, one per beat", () => {
     const result = validateAiReply({ ...REPLY, scenes: SHOTS }, CTX);
     expect(result.ok && result.shots).toEqual(SHOTS);
+    expect(result.ok && result.issues).toEqual([]);
+    const plain = validateAiReply(REPLY, CTX);
+    expect(plain.ok && [plain.shots, plain.issues]).toEqual([null, []]);
   });
-  it("turns one bad shot into a null entry and keeps the storyboard", () => {
+  it("turns one bad shot into a null entry, keeps the storyboard and names the issue", () => {
     const scenes = [SHOTS[0], { ...SHOTS[1], set: "beach" }, SHOTS[2], SHOTS[3]];
     const result = validateAiReply({ ...REPLY, scenes }, CTX);
     expect(result.ok && result.shots).toEqual([SHOTS[0], null, SHOTS[2], SHOTS[3]]);
+    expect(result.ok && result.issues).toEqual([expect.stringContaining("shots[1].set")]);
+  });
+  it("requires exactly one code window in the code beat's shot", () => {
+    const code = SHOTS[2]!;
+    expect(code.props.some((prop) => prop.kind === "code-window")).toBe(true);
+    const bare = { ...code, props: code.props.filter((prop) => prop.kind !== "code-window") };
+    const result = validateAiReply({ ...REPLY, scenes: [SHOTS[0], SHOTS[1], bare, SHOTS[3]] }, CTX);
+    expect(result.ok && result.shots).toEqual([SHOTS[0], SHOTS[1], null, SHOTS[3]]);
+    expect(result.ok && result.issues.length).toBeGreaterThan(0);
+    expect(result.ok && result.issues.every((issue) => issue.startsWith("shots[2]"))).toBe(true);
   });
   it("drops a shot whose label redaction would change", () => {
     const secret = { ...SHOTS[0]!, headline: "AKIAABCDEFGHIJKLMNOP" };
@@ -120,6 +133,7 @@ describe("validateAiReply scenes", () => {
       const result = validateAiReply({ ...REPLY, scenes }, CTX);
       expect(result.ok).toBe(true);
       expect(result.ok && result.shots).toBeNull();
+      expect(result.ok && result.issues[0]).toMatch(/^shots: must /);
     }
   });
 });

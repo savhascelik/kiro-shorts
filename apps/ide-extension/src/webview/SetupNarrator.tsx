@@ -133,12 +133,15 @@ export function SetupNarrator({ state, draft, onDraft }: SetupNarratorProps) {
           {lm}
         </p>
       )}
-      <p style={{ ...mutedStyle, margin: "2px 0" }}>{CREDITS_TEXT}</p>
       {draft.model.startsWith(LM_MODEL_PREFIX) ? (
         <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="lm-consent">
           {LM_CONSENT_TEXT}
         </p>
-      ) : null}
+      ) : draft.model === TEMPLATE_MODEL ? null : (
+        <p style={{ ...mutedStyle, margin: "2px 0" }} data-testid="credits-consent">
+          {CREDITS_TEXT}
+        </p>
+      )}
       <SetupAnimated draft={draft} onDraft={onDraft} />
       <label style={optionStyle}>
         <span>Language</span>

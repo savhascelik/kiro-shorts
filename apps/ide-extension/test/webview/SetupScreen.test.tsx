@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewState } from "../../src/shared/view-state";
 import { CREDITS_TEXT, LANGUAGE_TEXT, LM_CONSENT_TEXT, modelOptions, voiceLine } from "../../src/webview/SetupNarrator";
-import { ANIMATED_TEXT } from "../../src/webview/SetupAnimated";
+import { ANIMATED_LM_TEXT, ANIMATED_TEXT } from "../../src/webview/SetupAnimated";
 import { CHANNEL_TEXT } from "../../src/webview/SetupChannel";
 import { PER_FOLDER_EPISODES, RESTRICTED_TEXT } from "../../src/webview/SetupRecording";
 import { SetupScreen } from "../../src/webview/SetupScreen";
@@ -110,7 +110,7 @@ describe("SetupScreen", () => {
     expect(checkbox()?.checked).toBe(false);
     expect(consent()).toBe(ANIMATED_TEXT);
     expect(ANIMATED_TEXT).toBe(
-      "Directed scenes make each AI reply longer, so a short uses more Kiro credits. Still one call per story. When off, shorts use built-in scenes.",
+      "Directed scenes make each AI reply longer, so a short uses more Kiro credits. If the scenes come back unusable, Kiro Shorts asks once more for corrected scenes, so a story can take two calls. When off, shorts use built-in scenes.",
     );
     await act(async () => checkbox()?.click());
     expect(checkbox()?.checked).toBe(true);
@@ -119,6 +119,7 @@ describe("SetupScreen", () => {
     await select("Narrator model", "template");
     expect(checkbox()).toBeNull();
     expect(consent()).toBeUndefined();
+    expect(container.querySelector('[data-testid="credits-consent"]')).toBeNull();
   });
   it("shows the Kiro CLI status and keeps a saved model that the CLI does not list", async () => {
     await render({ ...STATE, narrator: { ...STATE.narrator, cli: "ready", version: "2.27.0", models: ["claude-sonnet-4.5"] } });
@@ -156,8 +157,16 @@ describe("SetupScreen", () => {
     const options = [...container.querySelectorAll<HTMLOptionElement>('select[aria-label="Narrator model"] option')];
     expect(options.map((o) => [o.value, o.textContent])).toContainEqual(["lm:copilot-gpt-4o", "copilot GPT-4o (IDE model)"]);
     expect(container.querySelector('[data-testid="lm-consent"]')).toBeNull();
+    expect(container.querySelector('[data-testid="credits-consent"]')?.textContent).toBe(CREDITS_TEXT);
+    expect(container.querySelector('[data-testid="animated-consent"]')?.textContent).toBe(ANIMATED_TEXT);
     await select("Narrator model", "lm:copilot-gpt-4o");
     expect(container.querySelector('[data-testid="lm-consent"]')?.textContent).toBe(LM_CONSENT_TEXT);
+    expect(container.textContent).not.toContain(CREDITS_TEXT);
+    expect(container.textContent).not.toContain("Kiro credits");
+    expect(container.querySelector('[data-testid="animated-consent"]')?.textContent).toBe(ANIMATED_LM_TEXT);
+    expect(ANIMATED_LM_TEXT).toBe(
+      "Directed scenes make each reply of the IDE model longer. If the scenes come back unusable, Kiro Shorts asks the model once more, so a story can take two requests. When off, shorts use built-in scenes.",
+    );
     await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Save"))?.click());
     expect(posted.at(-1)).toMatchObject({ type: "saveSetup", settings: { model: "lm:copilot-gpt-4o" } });
     expect(modelOptions([], "lm:copilot-gpt-4o", lm.models).map((o) => o.value)).toEqual(["auto", "lm:copilot-gpt-4o", "template"]);

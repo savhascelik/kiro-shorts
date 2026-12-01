@@ -138,7 +138,7 @@
         "kiroShorts.shorts.animated": {
           "type": "boolean",
           "default": false,
-          "description": "Let the narrator direct animated scenes (longer AI replies, still one call per story).",
+          "description": "Let the narrator direct animated scenes (longer AI replies; one extra call per story only when the scenes need a fix).",
           "scope": "application"
         },
         "kiroShorts.audio.voice": {

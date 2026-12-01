@@ -18,7 +18,7 @@ interface Manifest {
       title?: string;
       properties?: Record<
         string,
-        { scope?: string; default?: unknown; enum?: string[]; markdownDescription?: string } | undefined
+        { scope?: string; default?: unknown; enum?: string[]; description?: string; markdownDescription?: string } | undefined
       >;
     };
   };
@@ -136,5 +136,8 @@ describe("ide-extension manifest", () => {
     expect(properties["kiroShorts.narrator.language"]?.enum).toEqual(["en", "tr", "es"]);
     expect(properties["kiroShorts.channel.location"]?.enum).toEqual([...CHANNEL_LOCATIONS]);
     expect(properties["kiroShorts.narrator.model"]?.markdownDescription).toContain("kiro-cli chat --list-models");
+    expect(properties["kiroShorts.shorts.animated"]?.description).toBe(
+      "Let the narrator direct animated scenes (longer AI replies; one extra call per story only when the scenes need a fix).",
+    );
   });
 });

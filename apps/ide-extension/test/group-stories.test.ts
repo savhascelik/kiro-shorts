@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAIN_GAP_MS, dedupeEpisodes, groupStories, type Story } from "../src/host/story/group-stories";
+import { CHAIN_GAP_MS, CONTINUE_GAP_MS, dedupeEpisodes, groupStories, type Story } from "../src/host/story/group-stories";
 import { turnKind } from "../src/host/story/turn-kind";
 import type { Episode } from "../src/shared/episode";
 import {
@@ -118,6 +118,20 @@ describe("groupStories", () => {
     const later = episode({ session: "s_x", start: CREATOR.stoppedAt + 7 * 3_600_000, stop: CREATOR.stoppedAt + 7 * 3_600_000 + 1000, prompt: "later" });
     const run = groupStories(entries([ROOT_TURN, CREATOR, later])).find((story) => story.kind === "workflow-run");
     expect(run?.closed).toBe(true);
+  });
+  it("joins a delegating root-session turn to the open run only within 30 min of its last member", () => {
+    expect(CONTINUE_GAP_MS).toBe(1_800_000);
+    const turn = (after: number, prompt: string) =>
+      episode({ session: ROOT_TURN.sessionId, start: CREATOR.stoppedAt + after, stop: CREATOR.stoppedAt + after + 60_000, prompt, tools: ["invokeSubAgent"] });
+    const soon = turn(10 * 60_000, "Ask a subagent to check the step");
+    expect(groupStories(entries([ROOT_TURN, CREATOR, soon])).map(shape)).toEqual([
+      { kind: "workflow-run", closed: false, members: [[ROOT_TURN.id, "root"], [CREATOR.id, "step"], [soon.id, "turn"]] },
+    ]);
+    const late = turn(2 * 3_600_000, "Ask a subagent for something new");
+    expect(groupStories(entries([ROOT_TURN, CREATOR, late])).map(shape)).toEqual([
+      { kind: "session", closed: false, members: [[late.id, "turn"]] },
+      { kind: "workflow-run", closed: false, members: [[ROOT_TURN.id, "root"], [CREATOR.id, "step"]] },
+    ]);
   });
   it("keeps a continued run as one story: edit session, step notification, answer, converge, review and land", () => {
     const stories = groupStories(entries(continuationEpisodes()));

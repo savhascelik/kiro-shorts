@@ -144,7 +144,7 @@ export function activate(context: vscode.ExtensionContext): void {
     chat: () => chat,
     now: Date.now,
   });
-  const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests() });
+  const chat = new ChatNarration({ shorts, settings: readSettings, requests: createChatRequests(folderPaths) });
   const feed = storyFeed(engine, shorts);
   const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
   controller = new ReelsController({ rc, view, feed, setup, settings, status, actions, starred: () => starredIds(starred) });

@@ -1,16 +1,19 @@
 // "Narrate in Kiro chat" requests (decision 4). Each request gets an
 // unguessable token; Kiro chat writes its JSON to
-// <story folder>/.kiro/episodes/narrations/<token>.json. While a request is
-// pending (at most 30 minutes) the folder is polled every 3 s; a reply file is
-// read once (64 KiB cap), deleted, and checked exactly like a Kiro CLI reply
-// (fail closed). Files of tokens that are not pending are never touched.
+// <story folder>/.kiro/episodes/narrations/<token>.json. In a multi-root
+// workspace the file may land in another workspace folder, so every root is
+// looked at, the story folder first. While a request is pending (at most
+// 30 minutes) the folders are polled every 3 s; a reply file is read once
+// (64 KiB cap), deleted, and checked exactly like a Kiro CLI reply (fail
+// closed). An expired request is reported once. Files of tokens that are
+// not pending are never touched.
 // No vscode import; tokens, time, the timer and the file system are injected.
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { NarrationLanguage } from "../../shared/settings";
 import { buildNarratorPrompt } from "../narrator/narrator-prompt";
 import { replyScript, type NarrationResult, type ScriptFacts } from "../narrator/scene-scripts";
 import type { StoryDigest } from "../narrator/story-digest";
-import { extractJson, validateAiReply } from "../narrator/storyboard-parse";
+import { extractJson, isClean, validateAiReply } from "../narrator/storyboard-parse";
 /** A pending request expires after this long. */
 export const CHAT_REQUEST_TTL_MS = 1_800_000;
 /** Poll interval while a request is pending. */
@@ -22,6 +25,11 @@ export const CHAT_MODEL = "kiro-chat";
 /** Folder of the reply files, relative to the story folder. */
 export const NARRATIONS_DIR = ".kiro/episodes/narrations";
 const TOKEN = /^[0-9a-f]{16}$/;
+/** The story folder's name for the prompt, when redaction leaves it unchanged. */
+function folderName(root: string): string {
+  const name = basename(root);
+  return name !== "" && isClean(name) ? name : "workspace";
+}
 export interface ChatRequestsDeps {
   /** 16 random lower-case hex characters. */
   token(): string;
@@ -34,6 +42,8 @@ export interface ChatRequestsDeps {
   remove(path: string): void;
   /** Creates `<root>/.kiro/episodes/narrations/` (and the episodes `*` .gitignore). */
   ensureDir(root: string): void;
+  /** The workspace folder paths a reply file may be written under. */
+  roots(): readonly string[];
 }
 export interface ChatRequestInput {
   root: string;
@@ -53,11 +63,12 @@ export interface ChatRequest {
   relPath: string;
   prompt: string;
 }
-export type ChatOutcome = ({ ok: true } & NarrationResult) | { ok: false };
+/** A checked reply, an unusable one (`expired: false`), or a request that timed out without a reply. */
+export type ChatOutcome = ({ ok: true } & NarrationResult) | { ok: false; expired: boolean };
 export type ChatResultListener = (storyId: string, memberIds: readonly string[], outcome: ChatOutcome) => void;
 interface Pending {
   input: ChatRequestInput;
-  path: string;
+  relPath: string;
   expiresAt: number;
 }
 export class ChatRequests {
@@ -71,11 +82,10 @@ export class ChatRequests {
     if (!TOKEN.test(token)) throw new Error("Kiro Shorts: invalid chat request token");
     this.deps.ensureDir(input.root);
     const relPath = `${NARRATIONS_DIR}/${token}.json`;
-    const delivery = { kind: "file", path: relPath } as const;
+    const delivery = { kind: "file", path: relPath, folder: folderName(input.root) } as const;
     const prompt = buildNarratorPrompt(input.digest, input.language, { delivery, scenes: input.animated });
-    const path = join(input.root, ...relPath.split("/"));
     const copy = { ...input, memberIds: [...input.memberIds], facts: { ...input.facts } };
-    this.pending.set(token, { input: copy, path, expiresAt: this.deps.now() + CHAT_REQUEST_TTL_MS });
+    this.pending.set(token, { input: copy, relPath, expiresAt: this.deps.now() + CHAT_REQUEST_TTL_MS });
     this.timer ??= this.deps.timer(() => this.poll(), CHAT_POLL_MS);
     return { token, relPath, prompt };
   }
@@ -83,20 +93,16 @@ export class ChatRequests {
   get size(): number {
     return this.pending.size;
   }
-  /** Calls `listener` with every checked reply. */
+  /** Calls `listener` with every checked reply and every expired request. */
   onResult(listener: ChatResultListener): { dispose(): void } {
     this.listeners.add(listener);
     return { dispose: () => this.listeners.delete(listener) };
   }
-  /** Drops expired requests and adopts the reply files that appeared. */
+  /** Reports and drops expired requests, and adopts the reply files that appeared. */
   poll(): void {
     const now = this.deps.now();
     for (const [token, request] of [...this.pending]) {
-      if (now >= request.expiresAt) {
-        this.pending.delete(token);
-        continue;
-      }
-      const outcome = this.read(request);
+      const outcome: ChatOutcome | null = now >= request.expiresAt ? { ok: false, expired: true } : this.read(request);
       if (outcome === null) continue;
       this.pending.delete(token);
       for (const listener of [...this.listeners]) listener(request.input.storyId, request.input.memberIds, outcome);
@@ -112,27 +118,47 @@ export class ChatRequests {
     this.timer?.dispose();
     this.timer = null;
   }
+  /** The reply file under the story folder, else under another workspace folder; null when there is none yet. */
+  private find(request: Pending): string | null {
+    const { root } = request.input;
+    let others: readonly string[] = [];
+    try {
+      others = this.deps.roots().filter((other) => other !== root);
+    } catch {
+      // Without the folder list only the story folder is looked at.
+    }
+    for (const folder of [root, ...others]) {
+      const path = join(folder, ...request.relPath.split("/"));
+      try {
+        if (this.deps.exists(path)) return path;
+      } catch {
+        // An unreadable folder is skipped.
+      }
+    }
+    return null;
+  }
   /** The checked reply, or null while the file is missing or still empty. */
   private read(request: Pending): ChatOutcome | null {
+    const path = this.find(request);
+    if (path === null) return null;
     let bytes: Uint8Array;
     try {
-      if (!this.deps.exists(request.path)) return null;
-      bytes = this.deps.readFile(request.path, MAX_CHAT_REPLY_BYTES);
+      bytes = this.deps.readFile(path, MAX_CHAT_REPLY_BYTES);
     } catch {
       return null;
     }
     // A file that was just created may get its content a moment later.
     if (bytes.byteLength === 0) return null;
     try {
-      this.deps.remove(request.path);
+      this.deps.remove(path);
     } catch {
       // The token is dropped either way, so the file is never read again.
     }
-    if (bytes.byteLength > MAX_CHAT_REPLY_BYTES) return { ok: false };
+    if (bytes.byteLength > MAX_CHAT_REPLY_BYTES) return { ok: false, expired: false };
     const { storyId, memberIds, hunkCount, language, animated, facts } = request.input;
     const text = new TextDecoder().decode(bytes);
     const reply = validateAiReply(extractJson(text), { storyId, memberIds, hunkCount, language, model: CHAT_MODEL });
-    if (!reply.ok) return { ok: false };
+    if (!reply.ok) return { ok: false, expired: false };
     const script = replyScript(reply.storyboard, animated ? reply.shots : null, facts);
     return { ok: true, storyboard: reply.storyboard, script };
   }

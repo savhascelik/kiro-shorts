@@ -1,16 +1,19 @@
 // Writes story shorts: one Kiro CLI headless run (or, for an `lm:` model, one
-// request to the IDE's language model) per job, one job at a time, no
-// retries, and the template narrator whenever AI is off or fails
-// (decisions 5 and 6). No vscode import; every side effect is injected.
+// request to the IDE's language model) per job, one job at a time, and the
+// template narrator whenever AI is off or fails (decisions 5 and 6). With
+// animated shorts on, scenes that fail the check get exactly one repair call
+// on the same backend (decision 3 of v0.4), so a story takes at most two
+// calls. No vscode import; every side effect is injected.
 import { AUTO_MODEL, LM_MODEL_PREFIX, MODEL_ID, TEMPLATE_MODEL, type Settings } from "../../shared/settings";
 import type { FallbackReason } from "../../shared/storyboard";
 import type { Story } from "../story/group-stories";
 import type { CliRunner } from "./cli-run";
 import type { CliStatus } from "./cli-status";
 import { buildNarratorPrompt } from "./narrator-prompt";
+import { buildRepairPrompt, combineShots, needsRepair, parseRepair } from "./narrator-repair";
 import { replyScript, storyScriptFacts, type NarrationResult } from "./scene-scripts";
 import type { StoryDigest } from "./story-digest";
-import { extractJson, validateAiReply } from "./storyboard-parse";
+import { extractJson, SCENES_KEY, validateAiReply } from "./storyboard-parse";
 import { templateStoryboard } from "./template-narrator";
 export type { NarrationResult } from "./scene-scripts";
 /** A narrator run is killed after this long. */
@@ -39,6 +42,8 @@ export interface NarrateJob {
   settings: Settings;
   ctx: { storyId: string; memberIds: readonly string[]; hunkCount: number };
 }
+/** Outcome of one narrator call: its output, or why there is none. */
+export type CallResult = { ok: true; stdout: string } | { ok: false; reason: FallbackReason };
 const isLmModel = (model: string): boolean => model.startsWith(LM_MODEL_PREFIX);
 /** CLI arguments of one narrator run: no tool is trusted, and `--model` only for an explicit, valid Kiro CLI model id. */
 export function narratorArgs(model: string): string[] {
@@ -60,7 +65,7 @@ export class NarratorService {
     const key = `${job.ctx.storyId}\n${job.ctx.memberIds.join("\n")}`;
     const existing = this.jobs.get(key);
     if (existing !== undefined) return existing;
-    const run = this.tail.then(() => (isLmModel(job.settings.model) ? this.runLm(job) : this.run(job)));
+    const run = this.tail.then(() => this.run(job));
     this.tail = run;
     this.jobs.set(key, run);
     void run.then(() => {
@@ -73,53 +78,61 @@ export class NarratorService {
     const storyboard = templateStoryboard(job.story, job.digest, { storyId, memberIds, language: job.settings.language }, reason);
     return { storyboard, script: null };
   }
-  private prompt(job: NarrateJob): string {
-    return buildNarratorPrompt(job.digest, job.settings.language, { scenes: job.settings.animated });
-  }
-  /** The AI storyboard (and scenes, when asked for) in `stdout`, else the template with invalid-output. */
-  private reply(job: NarrateJob, stdout: string): NarrationResult {
-    const reply = validateAiReply(extractJson(stdout), {
-      ...job.ctx,
-      model: job.settings.model,
-      language: job.settings.language,
-    });
+  /** First call, reply check, and for scenes that need it one repair call; the storyboard never changes in the repair. */
+  private async run(job: NarrateJob): Promise<NarrationResult> {
+    const animated = job.settings.animated;
+    const first = await this.call(job, buildNarratorPrompt(job.digest, job.settings.language, { scenes: animated }));
+    if (!first.ok) return this.template(job, first.reason);
+    const value = extractJson(first.stdout);
+    const reply = validateAiReply(value, { ...job.ctx, model: job.settings.model, language: job.settings.language });
     if (!reply.ok) return this.template(job, "invalid-output");
-    const shots = job.settings.animated ? reply.shots : null;
-    return { storyboard: reply.storyboard, script: replyScript(reply.storyboard, shots, storyScriptFacts(job.story)) };
+    const { storyboard } = reply;
+    const facts = storyScriptFacts(job.story);
+    if (!animated) return { storyboard, script: null };
+    if (!needsRepair(animated, reply)) return { storyboard, script: replyScript(storyboard, reply.shots, facts) };
+    const beats = storyboard.beats.map((beat) => beat.kind);
+    const previous = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[SCENES_KEY] : undefined;
+    const repair = await this.call(job, buildRepairPrompt({ beats, issues: reply.issues, previous }));
+    const repaired = repair.ok ? parseRepair(repair.stdout, beats) : null;
+    return { storyboard, script: replyScript(storyboard, combineShots(reply.shots, repaired), facts) };
   }
-  private async runLm(job: NarrateJob): Promise<NarrationResult> {
+  /** One narrator call on the job's backend; never rejects. */
+  private call(job: NarrateJob, prompt: string): Promise<CallResult> {
+    return isLmModel(job.settings.model) ? this.callLm(job, prompt) : this.callCli(job, prompt);
+  }
+  private async callLm(job: NarrateJob, prompt: string): Promise<CallResult> {
     const lm = this.deps.lm;
-    if (lm === undefined) return this.template(job, "lm-missing");
+    if (lm === undefined) return { ok: false, reason: "lm-missing" };
     try {
-      const prompt = this.prompt(job);
       const id = job.settings.model.slice(LM_MODEL_PREFIX.length);
       const result = await lm(id, prompt, this.deps.timeoutMs ?? NARRATOR_TIMEOUT_MS);
-      if (result.missing) return this.template(job, "lm-missing");
-      if (result.timedOut) return this.template(job, "timeout");
-      if (result.failed) return this.template(job, "failed");
-      return this.reply(job, result.stdout);
+      if (result.missing) return { ok: false, reason: "lm-missing" };
+      if (result.timedOut) return { ok: false, reason: "timeout" };
+      if (result.failed) return { ok: false, reason: "failed" };
+      return { ok: true, stdout: result.stdout };
     } catch {
-      return this.template(job, "failed");
+      return { ok: false, reason: "failed" };
     }
   }
-  private async run(job: NarrateJob): Promise<NarrationResult> {
+  /** One headless run in a fresh temp folder, removed afterwards. */
+  private async callCli(job: NarrateJob, prompt: string): Promise<CallResult> {
     let dir: string | null = null;
     try {
       const status = await this.deps.detect();
-      if (status.cli === "signed-out") return this.template(job, "signed-out");
-      if (status.cli !== "ready" || status.path === null) return this.template(job, "cli-missing");
+      if (status.cli === "signed-out") return { ok: false, reason: "signed-out" };
+      if (status.cli !== "ready" || status.path === null) return { ok: false, reason: "cli-missing" };
       const runner = this.deps.makeRunner(status.path);
       dir = this.deps.makeTempDir();
       const result = await runner(narratorArgs(job.settings.model), {
-        stdin: this.prompt(job),
+        stdin: prompt,
         timeoutMs: this.deps.timeoutMs ?? NARRATOR_TIMEOUT_MS,
         cwd: dir,
       });
-      if (result.timedOut) return this.template(job, "timeout");
-      if (result.failed || result.code !== 0) return this.template(job, "failed");
-      return this.reply(job, result.stdout);
+      if (result.timedOut) return { ok: false, reason: "timeout" };
+      if (result.failed || result.code !== 0) return { ok: false, reason: "failed" };
+      return { ok: true, stdout: result.stdout };
     } catch {
-      return this.template(job, "failed");
+      return { ok: false, reason: "failed" };
     } finally {
       if (dir !== null) {
         try {

@@ -4,7 +4,7 @@
 // The scenes of an animated reply are checked shot by shot instead: a bad
 // shot is dropped, never the storyboard.
 import { redactSecrets, type Persona } from "@kiro-shorts/core-parser";
-import { validateShots, type Shot } from "@kiro-shorts/scene-script";
+import { shotIssues, validateShots, type Shot } from "@kiro-shorts/scene-script";
 import type { NarrationLanguage } from "../../shared/settings";
 import {
   BEAT_KINDS,
@@ -58,9 +58,10 @@ export interface ReplyContext {
 /**
  * A usable reply: the storyboard and its checked shots, one per beat (null
  * for an invalid shot), or `shots: null` when the reply has no scenes or
- * not exactly one per beat.
+ * not exactly one per beat. `issues` says what is wrong with the scenes it
+ * has (empty when they are all valid or there are none).
  */
-export type ReplyCheck = { ok: true; storyboard: Storyboard; shots: (Shot | null)[] | null } | { ok: false };
+export type ReplyCheck = { ok: true; storyboard: Storyboard; shots: (Shot | null)[] | null; issues: string[] } | { ok: false };
 type Json = Record<string, unknown>;
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,7 +74,7 @@ function isOneOf<T extends string>(values: readonly T[], value: unknown): value 
   return typeof value === "string" && (values as readonly string[]).includes(value);
 }
 /** `text` comes out of secret redaction unchanged. */
-function isClean(text: string): boolean {
+export function isClean(text: string): boolean {
   const result = redactSecrets(text);
   return result.ok && result.text === text;
 }
@@ -106,7 +107,8 @@ function codeMomentOf(value: unknown, hasCodeBeat: boolean, hunkCount: number): 
 /**
  * The storyboard and scene shots in a parsed narrator reply, or `{ ok: false }`
  * on any deviation of the storyboard. Shot labels and headlines must also
- * come out of secret redaction unchanged.
+ * come out of secret redaction unchanged, and the code beat's shot needs
+ * exactly one code window.
  */
 export function validateAiReply(value: unknown, ctx: ReplyContext): ReplyCheck {
   if (!isObject(value)) return { ok: false };
@@ -114,9 +116,11 @@ export function validateAiReply(value: unknown, ctx: ReplyContext): ReplyCheck {
   if (!hasKeys(value, scenes ? [...REPLY_KEYS, SCENES_KEY] : REPLY_KEYS)) return { ok: false };
   const storyboard = storyboardOf(value, ctx);
   if (storyboard === null) return { ok: false };
-  const beats = storyboard.beats.map((beat) => beat.kind);
-  const shots = scenes ? validateShots(value[SCENES_KEY], { beats, isSafeText: isClean }) : null;
-  return { ok: true, storyboard, shots };
+  if (!scenes) return { ok: true, storyboard, shots: null, issues: [] };
+  const shotsCtx = { beats: storyboard.beats.map((beat) => beat.kind), isSafeText: isClean, requireCode: true };
+  const shots = validateShots(value[SCENES_KEY], shotsCtx);
+  const issues = shots === null || shots.includes(null) ? shotIssues(value[SCENES_KEY], shotsCtx) : [];
+  return { ok: true, storyboard, shots, issues };
 }
 function storyboardOf(value: Json, ctx: ReplyContext): Storyboard | null {
   if (!isTitle(value.title) || value.language !== ctx.language) return null;

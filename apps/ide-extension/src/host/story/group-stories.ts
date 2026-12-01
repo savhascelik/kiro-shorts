@@ -17,7 +17,7 @@ import {
   type Draft,
 } from "./run-links";
 import { delegates, turnKind } from "./turn-kind";
-export { CHAIN_GAP_MS, DUPLICATE_WINDOW_MS, RUN_MAX_IDLE_MS, dedupeEpisodes } from "./run-links";
+export { CHAIN_GAP_MS, CONTINUE_GAP_MS, DUPLICATE_WINDOW_MS, RUN_MAX_IDLE_MS, dedupeEpisodes } from "./run-links";
 /** A session's user turn this long after its story's last Stop starts a new story. */
 export const SESSION_IDLE_SPLIT_MS = 1800000;
 export type MemberRole = "root" | "step" | "turn" | "notification";

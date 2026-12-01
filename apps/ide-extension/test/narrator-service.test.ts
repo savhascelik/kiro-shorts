@@ -33,7 +33,7 @@ interface Harness {
   removed: string[];
   detected: () => number;
 }
-function harness(answer: () => CliResult, status: CliStatus = READY, extra: Partial<NarratorDeps> = {}): Harness {
+function harness(answer: (call: number) => CliResult, status: CliStatus = READY, extra: Partial<NarratorDeps> = {}): Harness {
   const calls: Harness["calls"] = [];
   const removed: string[] = [];
   let active = 0;
@@ -46,7 +46,7 @@ function harness(answer: () => CliResult, status: CliStatus = READY, extra: Part
     peak = Math.max(peak, active);
     await new Promise((resolve) => setTimeout(resolve, 5));
     active -= 1;
-    return answer();
+    return answer(calls.length - 1);
   };
   const service = new NarratorService({
     detect: async () => {
@@ -190,6 +190,7 @@ describe("NarratorService scenes", () => {
     expect(result.storyboard.source).toBe("ai");
     expect(result.script).toEqual({ v: 1, seed: "s1", shots: own });
     expect(isSceneScript(result.script, [...beats])).toBe(true);
+    expect(h.calls).toHaveLength(1);
   });
   it("replaces one invalid shot by its fallback shot", async () => {
     const h = harness(() => done(withScenes([own[0], { ...own[1], camera: "zoom" }, own[2]])));
@@ -203,10 +204,13 @@ describe("NarratorService scenes", () => {
     expect((await wrong.service.narrate(job("s1", { animated: true }))).script).toBeNull();
     const missing = harness(() => done(REPLY));
     expect((await missing.service.narrate(job("s1", { animated: true }))).script).toBeNull();
+    // Each asked for the one repair, which repeated the unusable answer.
+    expect([wrong.calls.length, missing.calls.length]).toEqual([2, 2]);
     const off = harness(() => done(withScenes(own)));
     const plain = await off.service.narrate(job("s1"));
     expect([plain.storyboard.source, plain.script]).toEqual(["ai", null]);
     expect(off.calls[0]?.stdin).not.toContain("Scenes:");
+    expect(off.calls).toHaveLength(1);
     const template = harness(() => done(withScenes(own)));
     expect((await template.service.narrate(job("s1", { model: "template", animated: true }))).script).toBeNull();
   });
@@ -220,5 +224,76 @@ describe("NarratorService scenes", () => {
     const { script } = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o", animated: true }));
     expect(prompt).toContain("\nScenes:\n");
     expect(script?.shots).toEqual(own);
+  });
+});
+describe("NarratorService repair round", () => {
+  const beats = ["hook", "work", "result"] as const;
+  const ctx = { seed: "s1", narrator: "ghost", mood: "calm", beats: [...beats], workflow: false, testsPassed: 0, testsFailed: 0 } as const;
+  const own = fallbackSceneScript({ ...ctx, beats: [...beats], seed: "own", narrator: "crypt-keeper" }).shots;
+  const fixed = fallbackSceneScript({ ...ctx, beats: [...beats], seed: "fixed", narrator: "mad-scientist" }).shots;
+  const withScenes = (scenes: unknown): string => JSON.stringify({ ...JSON.parse(REPLY), scenes });
+  const broken = withScenes([own[0], { ...own[1], camera: "zoom" }, own[2]]);
+  const repairOf = (shots: unknown): string => JSON.stringify({ scenes: shots });
+  it("makes exactly two calls for an invalid shot and uses the repaired shot", async () => {
+    const h = harness((call) => done(call === 0 ? broken : repairOf([own[0], fixed[1], own[2]])));
+    const result = await h.service.narrate(job("s1", { animated: true }));
+    expect(h.calls).toHaveLength(2);
+    expect(result.script?.shots).toEqual([own[0], fixed[1], own[2]]);
+    expect(result.storyboard).toMatchObject({ source: "ai", fallbackReason: null, persona: "ghost", title: "Warmer narrator" });
+    const repair = h.calls[1]?.stdin ?? "";
+    expect(repair).not.toContain("<story-digest>");
+    expect(repair).not.toContain("Make the narrator voice a little warmer.");
+    expect(repair).toContain("shots[1].camera");
+    expect(repair).toContain('0: "hook", 1: "work", 2: "result"');
+    expect(h.calls[1]).toMatchObject({ args: ["chat", "--no-interactive", "--trust-tools="], cwd: "tmp-2" });
+    expect([h.removed, h.detected()]).toEqual([["tmp-1", "tmp-2"], 2]);
+  });
+  it("keeps the first valid shots and fills the rest with fallback when the repair fails or is invalid", async () => {
+    const merged = mergeShots([own[0] ?? null, null, own[2] ?? null], { ...ctx, beats: [...beats] }).shots;
+    const answers: CliResult[] = [
+      done("", 1),
+      { code: null, stdout: "", stderr: "", timedOut: true, failed: false },
+      done("No JSON, sorry."),
+      done(repairOf([own[0], { ...fixed[1], set: "beach" }, own[2]])),
+      done(broken),
+    ];
+    for (const second of answers) {
+      const h = harness((call) => (call === 0 ? done(broken) : second));
+      const result = await h.service.narrate(job("s1", { animated: true }));
+      expect(h.calls).toHaveLength(2);
+      expect(result.script?.shots).toEqual(merged);
+      expect(result.storyboard).toMatchObject({ source: "ai", fallbackReason: null, persona: "ghost" });
+    }
+  });
+  it("repairs missing scenes and keeps a repaired shot only where it is valid", async () => {
+    const h = harness((call) => done(call === 0 ? REPLY : repairOf([fixed[0], { ...fixed[1], camera: "zoom" }, fixed[2]])));
+    const { script } = await h.service.narrate(job("s1", { animated: true }));
+    const merged = mergeShots([fixed[0] ?? null, null, fixed[2] ?? null], { ...ctx, beats: [...beats] }).shots;
+    expect(h.calls).toHaveLength(2);
+    expect(h.calls[1]?.stdin).toContain("- scenes is missing");
+    expect(script?.shots).toEqual(merged);
+  });
+  it("never repairs an invalid storyboard, animated off, or the template", async () => {
+    const invalid = harness(() => done(withScenes(own).replace("One prompt warmed it up.", "It changed src/voice.ts.")));
+    expect((await invalid.service.narrate(job("s1", { animated: true }))).storyboard.fallbackReason).toBe("invalid-output");
+    const off = harness(() => done(broken));
+    expect((await off.service.narrate(job("s1"))).script).toBeNull();
+    const template = harness(() => done(broken));
+    await template.service.narrate(job("s1", { model: "template", animated: true }));
+    expect([invalid.calls.length, off.calls.length, template.calls.length]).toEqual([1, 1, 0]);
+  });
+  it("sends the repair to the same IDE model", async () => {
+    const prompts: string[] = [];
+    const lm = async (_id: string, text: string): Promise<LmResult> => {
+      prompts.push(text);
+      const stdout = prompts.length === 1 ? broken : repairOf([own[0], fixed[1], own[2]]);
+      return { stdout, failed: false, timedOut: false, missing: false };
+    };
+    const h = harness(() => done(REPLY), READY, { lm });
+    const { script } = await h.service.narrate(job("s1", { model: "lm:copilot-gpt-4o", animated: true }));
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).not.toContain("<story-digest>");
+    expect(script?.shots).toEqual([own[0], fixed[1], own[2]]);
+    expect([h.calls, h.detected()]).toEqual([[], 0]);
   });
 });

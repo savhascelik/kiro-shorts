@@ -19,6 +19,10 @@ export const CHAT_CHANGED_TEXT = "The story changed after the prompt was copied,
 export function copiedText(relPath: string): string {
   return `Narrator prompt copied. Paste it into Kiro chat; the short updates when Kiro writes ${relPath}.`;
 }
+/** The warning for a request of the story titled `title` that expired without a reply. */
+export function expiredText(title: string): string {
+  return `The Kiro chat request for "${title}" expired after 30 minutes, so the short was not changed.`;
+}
 export function adoptedText(title: string): string {
   return `Kiro chat narrated the short of "${title}".`;
 }
@@ -47,9 +51,10 @@ export function readBounded(path: string, maxBytes: number): Uint8Array {
     closeSync(fd);
   }
 }
-/** ChatRequests over the real file system, random tokens and an unref'd interval. */
-export function createChatRequests(): ChatRequests {
+/** ChatRequests over the real file system, random tokens, an unref'd interval and the workspace folders `roots` lists. */
+export function createChatRequests(roots: () => readonly string[]): ChatRequests {
   return new ChatRequests({
+    roots,
     token: () => randomBytes(8).toString("hex"),
     now: Date.now,
     timer: (callback, ms) => {
@@ -93,7 +98,8 @@ export class ChatNarration implements vscode.Disposable {
   }
   private async result(storyId: string, memberIds: readonly string[], outcome: ChatOutcome): Promise<void> {
     if (!outcome.ok) {
-      await vscode.window.showWarningMessage(CHAT_INVALID_TEXT);
+      const title = this.titles.get(storyId) ?? storyId;
+      await vscode.window.showWarningMessage(outcome.expired ? expiredText(title) : CHAT_INVALID_TEXT);
       return;
     }
     const adopted = await this.deps.shorts.adopt(storyId, memberIds, { storyboard: outcome.storyboard, script: outcome.script });
