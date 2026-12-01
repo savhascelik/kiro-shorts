@@ -21,7 +21,7 @@ import type { SceneViewProps } from "./scene-view-props";
  * PlainCode for the Highlighter-failed fallback. Without prepared code, the
  * Scene's own CodeSteps are shown as plain text.
  */
-function CodeScene({ scene, frame, code }: SceneViewProps) {
+function CodeScene({ scene, frame, code, look }: SceneViewProps) {
   const fallback = useMemo(
     () => (code === undefined ? preparePlainCodeScene(scene) : undefined),
     [scene, code],
@@ -29,9 +29,9 @@ function CodeScene({ scene, frame, code }: SceneViewProps) {
   const prepared = code ?? fallback;
   if (prepared === undefined) return null;
   return prepared.kind === "tokens" ? (
-    <CodeTransition scene={scene} frame={frame} code={prepared} />
+    <CodeTransition scene={scene} frame={frame} code={prepared} look={look} />
   ) : (
-    <PlainCode scene={scene} frame={frame} code={prepared} />
+    <PlainCode scene={scene} frame={frame} code={prepared} look={look} />
   );
 }
 

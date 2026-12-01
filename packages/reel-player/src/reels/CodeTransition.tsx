@@ -8,20 +8,23 @@ import { CODE_LINE_HEIGHT } from "./constants";
 import { CodeCard } from "./CodeCard";
 import { tokenFrameStates, transitionProgress } from "./code-frame";
 import type { PreparedCodeScene } from "./prepare-code";
+import type { CodeLook } from "./scene-view-props";
 
 export interface CodeTransitionProps {
   scene: Scene;
   /** Local frame inside the Scene's Sequence. */
   frame: number;
   code: PreparedCodeScene;
+  /** Optional card look (window chrome, glow). */
+  look?: CodeLook | undefined;
 }
 
 /** Renders the tokenized transition; holds `after` through the final third. */
-export function CodeTransition({ scene, frame, code }: CodeTransitionProps) {
+export function CodeTransition({ scene, frame, code, look }: CodeTransitionProps) {
   const progress = transitionProgress(frame, scene.durationInFrames);
   const states = tokenFrameStates(code.from, code.to, progress);
   return (
-    <CodeCard scene={scene} frame={frame} code={code} gutterProgress={progress}>
+    <CodeCard scene={scene} frame={frame} code={code} look={look} gutterProgress={progress}>
       <div data-testid="code-transition" data-progress={progress}>
         {states.map((state) =>
           // Invisible segments are skipped so the DOM text matches what is shown.

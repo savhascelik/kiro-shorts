@@ -107,7 +107,6 @@ describe("ide-extension sources", () => {
     const impure =
       /\bDate\b|\bperformance\s*\.\s*now\b|\bMath\s*\.\s*random\b|\bcrypto\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bIntl\b|\btoLocale\w*/;
     expect(reel.filter(({ text }) => impure.test(codeOf(text))).map((file) => file.key)).toEqual([]);
-    expect(reel.filter(({ text }) => /gradient\(/.test(codeOf(text))).map((file) => file.key)).toEqual([]);
   });
   it("imports and declares no analytics, telemetry, or LLM package", () => {
     const manifest = JSON.parse(readFileSync(join(APP_DIR, "package.json"), "utf8")) as {

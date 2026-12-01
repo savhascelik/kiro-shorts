@@ -10,11 +10,15 @@ import { codeFontSize } from "./code-font";
 import { CodeGutter, gutterColumns } from "./CodeGutter";
 import type { PreparedCodeScene } from "./prepare-code";
 import { eyebrowStyle, fadeIn, KIND_ACCENT, KIND_EYEBROW, titleStyle } from "./scene-styles";
+import type { CodeLook } from "./scene-view-props";
+import { WindowChrome } from "./WindowChrome";
 
 export interface CodeCardProps {
   scene: Scene;
   frame: number;
   code: PreparedCodeScene;
+  /** Optional look: window dots above the header, accent border and glow. */
+  look?: CodeLook | undefined;
   /** Progress used by the gutter crossfade, in [0, 1]. */
   gutterProgress: number;
   /** Code area contents (positioned token spans or a plain `<pre>`). */
@@ -76,7 +80,8 @@ function CardHeader({ path, lang }: { path: string | undefined; lang: string }) 
 }
 
 /** Root layout of a code Scene. */
-export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeCardProps) {
+export function CodeCard({ scene, frame, code, look, gutterProgress, children }: CodeCardProps) {
+  const glow = look?.glow === true ? look.accent : undefined;
   const columns = gutterColumns(code.before, code.after);
   const fontSize = codeFontSize(code.maxColumns, code.maxLines, columns);
   const opacity = fadeIn(frame);
@@ -116,12 +121,16 @@ export function CodeCard({ scene, frame, code, gutterProgress, children }: CodeC
           flex: "0 1 auto",
           overflow: "hidden",
           borderRadius: 28,
-          border: `2px solid ${REEL_TOKENS.border}`,
+          border: `2px solid ${glow ?? REEL_TOKENS.border}`,
           background: code.bg ?? REEL_TOKENS.codeBg,
-          boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)",
+          boxShadow:
+            glow === undefined
+              ? "0 24px 64px rgba(0, 0, 0, 0.5)"
+              : `0 0 80px ${glow}55, 0 24px 64px rgba(0, 0, 0, 0.5)`,
           opacity,
         }}
       >
+        {look?.windowChrome === true ? <WindowChrome /> : null}
         <CardHeader path={scene.path} lang={code.lang} />
         <div
           style={{

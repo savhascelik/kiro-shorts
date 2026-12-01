@@ -15,6 +15,10 @@ export interface PersonaStyle {
   fontWeight: number;
   textTransform: "none" | "uppercase";
   letterSpacing: string;
+  /** The accent with alpha, for glows behind the canvas and the caption. */
+  glow: string;
+  /** Canvas background of a story reel narrated by this persona. */
+  backdrop: string;
 }
 
 export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.freeze({
@@ -26,6 +30,8 @@ export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.fr
     fontWeight: 700,
     textTransform: "none",
     letterSpacing: "0.01em",
+    glow: "#ff8a3d66",
+    backdrop: "#1a0f08",
   },
   "mad-scientist": {
     label: "The Mad Scientist",
@@ -35,6 +41,8 @@ export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.fr
     fontWeight: 700,
     textTransform: "uppercase",
     letterSpacing: "0.02em",
+    glow: "#8cff6666",
+    backdrop: "#07160b",
   },
   ghost: {
     label: "Ghost of Commits Past",
@@ -44,6 +52,8 @@ export const PERSONA_STYLES: Readonly<Record<Persona, PersonaStyle>> = Object.fr
     fontWeight: 500,
     textTransform: "none",
     letterSpacing: "0.03em",
+    glow: "#b9c8ff66",
+    backdrop: "#0b1022",
   },
 });
 

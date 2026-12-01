@@ -1,6 +1,6 @@
 // Static checks over every Source_File under src/: size, naming, no network
 // APIs, no app or Remotion imports, and pure reel compositions (no time,
-// randomness, timers, locale APIs, or CSS gradients in src/reels/). Only
+// randomness, timers, or locale APIs in src/reels/). Only
 // src/player/ may use requestAnimationFrame and performance.now.
 // Comments are stripped before content checks, so a comment naming a
 // forbidden API does not count.
@@ -93,9 +93,5 @@ describe("reel-player sources", () => {
     const impure =
       /\bDate\b|\bperformance\s*\.\s*now\b|\bMath\s*\.\s*random\b|\bcrypto\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b|\bIntl\b|\btoLocale\w*/;
     expect(matching(REELS, impure)).toEqual([]);
-  });
-
-  it("draws no CSS gradients in reels", () => {
-    expect(matching(REELS, /gradient\(/)).toEqual([]);
   });
 });

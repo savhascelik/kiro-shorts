@@ -51,8 +51,9 @@ export const REEL_FPS = 30;
   `apps/ide-extension/src/webview/reel/` are pure functions of
   `(frame, inputProps)`. They must not fetch data, read files, or hold side
   effects; all data arrives already parsed and redacted via `inputProps`.
-- Reels use the fixed `REEL_TOKENS` palette, flat colours only: no CSS gradients
-  and no decorative elements (window dots, glows, ornamental icons).
+- The reel canvas is content: persona accents, gradients, glow and window chrome
+  are allowed. The 'theme colours only, no gradients, no emoji' rule applies to
+  panel chrome (ide-extension.md), never to the canvas.
 
 ```tsx
 <Player
@@ -159,5 +160,5 @@ masked output does not leak the length or type of the original value.
 - [ ] Shiki theme and grammars are fixed per reel and loaded up front.
 - [ ] All timing comes from the frame number and input data.
 - [ ] No wall-clock time, no `Math.random()`, no unseeded randomness.
-- [ ] Flat `REEL_TOKENS` colours: no gradients, no decorative elements.
+- [ ] Canvas colours come from `REEL_TOKENS` and persona styles; no theme variables on the canvas.
 - [ ] Input content is redacted by `core-parser` before it reaches the reel.

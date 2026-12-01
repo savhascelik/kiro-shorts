@@ -208,3 +208,37 @@ describe("SceneView: narration caption", () => {
     expect(el.querySelector('[data-testid="scene-caption"]')).toBeNull();
   });
 });
+
+describe("SceneView: code look", () => {
+  const code: Scene = {
+    kind: "code",
+    durationInFrames: 90,
+    path: "src/a.ts",
+    language: "typescript",
+    before: { code: ["const a = 1;"], startLine: 1 },
+    after: { code: ["const a = 2;"], startLine: 1 },
+  };
+
+  /** The rounded code card: the parent of the path header. */
+  function card(el: HTMLElement): HTMLElement | null {
+    return el.querySelector<HTMLElement>('[data-testid="code-path"]')?.parentElement?.parentElement ?? null;
+  }
+
+  it("draws no window chrome and the plain border without a look", () => {
+    const el = renderScene(code);
+    expect(el.querySelector('[data-testid="window-chrome"]')).toBeNull();
+    expect(card(el)?.style.border).toBe("2px solid rgb(48, 54, 61)");
+    expect(card(el)?.style.boxShadow).not.toContain("80px");
+  });
+
+  it("draws window chrome and an accent glow with a look", () => {
+    act(() => {
+      root.render(
+        <SceneView scene={code} frame={0} look={{ accent: "#8cff66", windowChrome: true, glow: true }} />,
+      );
+    });
+    expect(container.querySelectorAll('[data-testid="window-chrome"] span')).toHaveLength(3);
+    expect(card(container)?.style.border).toBe("2px solid rgb(140, 255, 102)");
+    expect(card(container)?.style.boxShadow).toContain("80px");
+  });
+});

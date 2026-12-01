@@ -32,13 +32,22 @@ export interface SpokenLine {
   lang: string;
   voice: VoiceLike | null;
 }
+/** A recorded utterance; tests call its handlers to play speech start and end. */
+export interface FakeUtteranceLike {
+  text: string;
+  rate?: number;
+  pitch?: number;
+  onstart?: (() => void) | null;
+  onend?: (() => void) | null;
+}
 export interface FakeSpeech {
   spoken: SpokenLine[];
   cancels: number;
+  utterances: FakeUtteranceLike[];
 }
 /** Installs a speech engine that lists `voices`; returns what it recorded. */
 export function installSpeech(voices: VoiceLike[]): FakeSpeech {
-  const fake: FakeSpeech = { spoken: [], cancels: 0 };
+  const fake: FakeSpeech = { spoken: [], cancels: 0, utterances: [] };
   class FakeUtterance {
     voice: VoiceLike | null = null;
     lang = "";
@@ -47,8 +56,10 @@ export function installSpeech(voices: VoiceLike[]): FakeSpeech {
   vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
   vi.stubGlobal("speechSynthesis", {
     getVoices: () => voices,
-    speak: (utterance: FakeUtterance) =>
-      fake.spoken.push({ text: utterance.text, lang: utterance.lang, voice: utterance.voice }),
+    speak: (utterance: FakeUtterance) => {
+      fake.utterances.push(utterance);
+      fake.spoken.push({ text: utterance.text, lang: utterance.lang, voice: utterance.voice });
+    },
     cancel: () => {
       fake.cancels += 1;
     },

@@ -7,22 +7,25 @@ import { REEL_TOKENS } from "./tokens";
 import { CodeCard } from "./CodeCard";
 import { transitionProgress } from "./code-frame";
 import type { PreparedCodeScene } from "./prepare-code";
+import type { CodeLook } from "./scene-view-props";
 
 export interface PlainCodeProps {
   scene: Scene;
   /** Local frame inside the Scene's Sequence. */
   frame: number;
   code: PreparedCodeScene;
+  /** Optional card look (window chrome, glow). */
+  look?: CodeLook | undefined;
 }
 
 /** Renders the current step as plain `<pre>` text with the shared gutter. */
-export function PlainCode({ scene, frame, code }: PlainCodeProps) {
+export function PlainCode({ scene, frame, code, look }: PlainCodeProps) {
   const progress = transitionProgress(frame, scene.durationInFrames);
   const showAfter = progress >= 0.5;
   const lines = showAfter ? code.after : code.before;
   return (
     // The gutter snaps with the text so numbers always match the shown lines.
-    <CodeCard scene={scene} frame={frame} code={code} gutterProgress={showAfter ? 1 : 0}>
+    <CodeCard scene={scene} frame={frame} code={code} look={look} gutterProgress={showAfter ? 1 : 0}>
       <pre
         data-testid="plain-code"
         data-step={showAfter ? "after" : "before"}
