@@ -1,0 +1,115 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 228,
+      "endMs": 357
+    },
+    {
+      "word": "workflow",
+      "startMs": 337,
+      "endMs": 844
+    },
+    {
+      "word": "opened",
+      "startMs": 824,
+      "endMs": 1161
+    },
+    {
+      "word": "a",
+      "startMs": 1141,
+      "endMs": 1281
+    },
+    {
+      "word": "separate",
+      "startMs": 1261,
+      "endMs": 1780
+    },
+    {
+      "word": "worktree",
+      "startMs": 1760,
+      "endMs": 2154
+    },
+    {
+      "word": "first.",
+      "startMs": 2134,
+      "endMs": 2793
+    },
+    {
+      "word": "Then",
+      "startMs": 2773,
+      "endMs": 3008
+    },
+    {
+      "word": "it",
+      "startMs": 2988,
+      "endMs": 3214
+    },
+    {
+      "word": "chased",
+      "startMs": 3194,
+      "endMs": 3495
+    },
+    {
+      "word": "the",
+      "startMs": 3475,
+      "endMs": 3593
+    },
+    {
+      "word": "story",
+      "startMs": 3573,
+      "endMs": 3909
+    },
+    {
+      "word": "bug",
+      "startMs": 3889,
+      "endMs": 4211
+    },
+    {
+      "word": "and",
+      "startMs": 4191,
+      "endMs": 4340
+    },
+    {
+      "word": "brought",
+      "startMs": 4320,
+      "endMs": 4632
+    },
+    {
+      "word": "in",
+      "startMs": 4612,
+      "endMs": 4776
+    },
+    {
+      "word": "stored",
+      "startMs": 4756,
+      "endMs": 5154
+    },
+    {
+      "word": "shorts",
+      "startMs": 5134,
+      "endMs": 5543
+    },
+    {
+      "word": "and",
+      "startMs": 5523,
+      "endMs": 5636
+    },
+    {
+      "word": "the",
+      "startMs": 5616,
+      "endMs": 5730
+    },
+    {
+      "word": "Narrate",
+      "startMs": 5710,
+      "endMs": 6089
+    },
+    {
+      "word": "feature.",
+      "startMs": 6069,
+      "endMs": 7277
+    }
+  ]
+}

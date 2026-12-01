@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "shorts": [
+    {
+      "storyId": "cli-status-ghost",
+      "file": "shorts/cli-status-ghost.json",
+      "curated": true
+    },
+    {
+      "storyId": "land-branch-crypt",
+      "file": "shorts/land-branch-crypt.json",
+      "curated": true
+    },
+    {
+      "storyId": "channel-workflow-lab",
+      "file": "shorts/channel-workflow-lab.json",
+      "curated": true
+    },
+    {
+      "storyId": "stashed-merge-ghost",
+      "file": "shorts/stashed-merge-ghost.json",
+      "curated": true
+    },
+    {
+      "storyId": "headtts-spike-lab",
+      "file": "shorts/headtts-spike-lab.json",
+      "curated": true
+    },
+    {
+      "storyId": "languages-crypt",
+      "file": "shorts/languages-crypt.json",
+      "curated": true
+    }
+  ]
+}

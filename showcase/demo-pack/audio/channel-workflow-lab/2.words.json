@@ -1,0 +1,100 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Here",
+      "startMs": 235,
+      "endMs": 463
+    },
+    {
+      "word": "the",
+      "startMs": 443,
+      "endMs": 561
+    },
+    {
+      "word": "extension",
+      "startMs": 541,
+      "endMs": 1143
+    },
+    {
+      "word": "builds",
+      "startMs": 1123,
+      "endMs": 1473
+    },
+    {
+      "word": "the",
+      "startMs": 1453,
+      "endMs": 1585
+    },
+    {
+      "word": "new",
+      "startMs": 1565,
+      "endMs": 1775
+    },
+    {
+      "word": "channel",
+      "startMs": 1755,
+      "endMs": 2109
+    },
+    {
+      "word": "panel.",
+      "startMs": 2089,
+      "endMs": 2724
+    },
+    {
+      "word": "Watched,",
+      "startMs": 2704,
+      "endMs": 3245
+    },
+    {
+      "word": "starred",
+      "startMs": 3225,
+      "endMs": 3616
+    },
+    {
+      "word": "and",
+      "startMs": 3596,
+      "endMs": 3729
+    },
+    {
+      "word": "hidden",
+      "startMs": 3709,
+      "endMs": 4024
+    },
+    {
+      "word": "shorts",
+      "startMs": 4004,
+      "endMs": 4358
+    },
+    {
+      "word": "are",
+      "startMs": 4338,
+      "endMs": 4571
+    },
+    {
+      "word": "each",
+      "startMs": 4551,
+      "endMs": 4823
+    },
+    {
+      "word": "stored",
+      "startMs": 4803,
+      "endMs": 5095
+    },
+    {
+      "word": "on",
+      "startMs": 5075,
+      "endMs": 5256
+    },
+    {
+      "word": "their",
+      "startMs": 5236,
+      "endMs": 5451
+    },
+    {
+      "word": "own.",
+      "startMs": 5431,
+      "endMs": 6423
+    }
+  ]
+}

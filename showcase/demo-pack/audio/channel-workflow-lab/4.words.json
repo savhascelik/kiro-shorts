@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "37",
+      "startMs": 234,
+      "endMs": 935
+    },
+    {
+      "word": "tests",
+      "startMs": 915,
+      "endMs": 1326
+    },
+    {
+      "word": "passed",
+      "startMs": 1306,
+      "endMs": 1779
+    },
+    {
+      "word": "and",
+      "startMs": 1759,
+      "endMs": 1960
+    },
+    {
+      "word": "4",
+      "startMs": 1940,
+      "endMs": 2249
+    },
+    {
+      "word": "still",
+      "startMs": 2229,
+      "endMs": 2509
+    },
+    {
+      "word": "misbehave.",
+      "startMs": 2489,
+      "endMs": 3368
+    },
+    {
+      "word": "The",
+      "startMs": 3348,
+      "endMs": 3489
+    },
+    {
+      "word": "channel",
+      "startMs": 3469,
+      "endMs": 3841
+    },
+    {
+      "word": "is",
+      "startMs": 3821,
+      "endMs": 4027
+    },
+    {
+      "word": "open,",
+      "startMs": 4007,
+      "endMs": 4442
+    },
+    {
+      "word": "but",
+      "startMs": 4422,
+      "endMs": 4569
+    },
+    {
+      "word": "the",
+      "startMs": 4549,
+      "endMs": 4672
+    },
+    {
+      "word": "experiment",
+      "startMs": 4652,
+      "endMs": 5293
+    },
+    {
+      "word": "is",
+      "startMs": 5273,
+      "endMs": 5475
+    },
+    {
+      "word": "not",
+      "startMs": 5455,
+      "endMs": 5722
+    },
+    {
+      "word": "finished.",
+      "startMs": 5702,
+      "endMs": 6833
+    }
+  ]
+}

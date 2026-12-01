@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { arg, PERSONAS, SPANISH_VOICE, VOICES } from "./config.mjs";
-import { spellNumbers } from "./spell-numbers.mjs";
+import { prepare } from "./prepare-text.mjs";
 import { startHeadTTS } from "./tts.mjs";
 
 const out = arg("out", join(import.meta.dirname, "..", "..", "dist", "tts-spike"));
@@ -45,16 +45,6 @@ const SPANISH_IPA = [
   "θjˈento oʧˈenta i sˈejs aɾʧˈiβos enkontɾˈaɾon su luɣˈaɾ.",
   "el wˈoɾktɾi ja estˈa en silˈenθjo. deskˈansa en pˈaθ, mˈeɾʧ.",
 ];
-
-// Text preparation an integration would do before HeadTTS: spell numbers
-// (see spell-numbers.mjs) and fix "Kiro", which the rule-based fallback
-// reads as "kai-ro" (kIɹO), with a phonetic item for "kee-roh" (kˈiɹO).
-function prepare(line) {
-  return spellNumbers(line)
-    .split(/\b(Kiro)\b/)
-    .filter(Boolean)
-    .map((part) => (part === "Kiro" ? { type: "phonetic", value: "kˈiɹO", subtitles: "Kiro" } : part));
-}
 
 const tts = startHeadTTS({ dtype, device, voices: VOICES });
 await tts.ready;

@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Here",
+      "startMs": 340,
+      "endMs": 872
+    },
+    {
+      "word": "the",
+      "startMs": 852,
+      "endMs": 1003
+    },
+    {
+      "word": "extension",
+      "startMs": 983,
+      "endMs": 2163
+    },
+    {
+      "word": "sets",
+      "startMs": 2143,
+      "endMs": 2471
+    },
+    {
+      "word": "up",
+      "startMs": 2451,
+      "endMs": 2734
+    },
+    {
+      "word": "the",
+      "startMs": 2714,
+      "endMs": 2875
+    },
+    {
+      "word": "channel",
+      "startMs": 2855,
+      "endMs": 3307
+    },
+    {
+      "word": "panel.",
+      "startMs": 3287,
+      "endMs": 5299
+    },
+    {
+      "word": "It",
+      "startMs": 5279,
+      "endMs": 5773
+    },
+    {
+      "word": "also",
+      "startMs": 5753,
+      "endMs": 6572
+    },
+    {
+      "word": "shares",
+      "startMs": 6552,
+      "endMs": 7009
+    },
+    {
+      "word": "the",
+      "startMs": 6989,
+      "endMs": 7186
+    },
+    {
+      "word": "short",
+      "startMs": 7166,
+      "endMs": 7550
+    },
+    {
+      "word": "store",
+      "startMs": 7530,
+      "endMs": 8418
+    },
+    {
+      "word": "between",
+      "startMs": 8398,
+      "endMs": 8917
+    },
+    {
+      "word": "two",
+      "startMs": 8897,
+      "endMs": 9228
+    },
+    {
+      "word": "surfaces.",
+      "startMs": 9208,
+      "endMs": 10575
+    }
+  ]
+}

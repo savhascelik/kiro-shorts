@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Three",
+      "startMs": 347,
+      "endMs": 712
+    },
+    {
+      "word": "files,",
+      "startMs": 692,
+      "endMs": 1888
+    },
+    {
+      "word": "33",
+      "startMs": 1868,
+      "endMs": 2802
+    },
+    {
+      "word": "new",
+      "startMs": 2782,
+      "endMs": 2998
+    },
+    {
+      "word": "lines.",
+      "startMs": 2978,
+      "endMs": 4701
+    },
+    {
+      "word": "The",
+      "startMs": 4681,
+      "endMs": 4862
+    },
+    {
+      "word": "user",
+      "startMs": 4842,
+      "endMs": 5485
+    },
+    {
+      "word": "shows",
+      "startMs": 5465,
+      "endMs": 5795
+    },
+    {
+      "word": "up",
+      "startMs": 5775,
+      "endMs": 6011
+    },
+    {
+      "word": "now.",
+      "startMs": 5991,
+      "endMs": 7636
+    },
+    {
+      "word": "The",
+      "startMs": 7616,
+      "endMs": 7802
+    },
+    {
+      "word": "only",
+      "startMs": 7782,
+      "endMs": 8272
+    },
+    {
+      "word": "ghost",
+      "startMs": 8252,
+      "endMs": 8888
+    },
+    {
+      "word": "left",
+      "startMs": 8868,
+      "endMs": 9322
+    },
+    {
+      "word": "here",
+      "startMs": 9302,
+      "endMs": 9766
+    },
+    {
+      "word": "is",
+      "startMs": 9746,
+      "endMs": 10010
+    },
+    {
+      "word": "me.",
+      "startMs": 9990,
+      "endMs": 10875
+    }
+  ]
+}

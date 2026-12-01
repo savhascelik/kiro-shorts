@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "One",
+      "startMs": 343,
+      "endMs": 678
+    },
+    {
+      "word": "prompt,",
+      "startMs": 658,
+      "endMs": 1437
+    },
+    {
+      "word": "17",
+      "startMs": 1417,
+      "endMs": 2139
+    },
+    {
+      "word": "files",
+      "startMs": 2119,
+      "endMs": 2677
+    },
+    {
+      "word": "changed.",
+      "startMs": 2657,
+      "endMs": 3737
+    },
+    {
+      "word": "Turkish",
+      "startMs": 3717,
+      "endMs": 4283
+    },
+    {
+      "word": "and",
+      "startMs": 4263,
+      "endMs": 4468
+    },
+    {
+      "word": "Spanish",
+      "startMs": 4448,
+      "endMs": 5096
+    },
+    {
+      "word": "now",
+      "startMs": 5076,
+      "endMs": 5374
+    },
+    {
+      "word": "join",
+      "startMs": 5354,
+      "endMs": 5758
+    },
+    {
+      "word": "English",
+      "startMs": 5738,
+      "endMs": 6255
+    },
+    {
+      "word": "as",
+      "startMs": 6235,
+      "endMs": 6569
+    },
+    {
+      "word": "narration",
+      "startMs": 6549,
+      "endMs": 7200
+    },
+    {
+      "word": "languages.",
+      "startMs": 7180,
+      "endMs": 8225
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "But",
+      "startMs": 323,
+      "endMs": 596
+    },
+    {
+      "word": "one",
+      "startMs": 576,
+      "endMs": 887
+    },
+    {
+      "word": "test",
+      "startMs": 867,
+      "endMs": 1312
+    },
+    {
+      "word": "failed,",
+      "startMs": 1292,
+      "endMs": 1959
+    },
+    {
+      "word": "and",
+      "startMs": 1939,
+      "endMs": 2100
+    },
+    {
+      "word": "none",
+      "startMs": 2080,
+      "endMs": 2401
+    },
+    {
+      "word": "passed.",
+      "startMs": 2381,
+      "endMs": 3332
+    },
+    {
+      "word": "The",
+      "startMs": 3312,
+      "endMs": 3468
+    },
+    {
+      "word": "curse",
+      "startMs": 3448,
+      "endMs": 3864
+    },
+    {
+      "word": "is",
+      "startMs": 3844,
+      "endMs": 4076
+    },
+    {
+      "word": "not",
+      "startMs": 4056,
+      "endMs": 4381
+    },
+    {
+      "word": "lifted",
+      "startMs": 4361,
+      "endMs": 4896
+    },
+    {
+      "word": "yet.",
+      "startMs": 4876,
+      "endMs": 5625
+    },
+    {
+      "word": "The",
+      "startMs": 5605,
+      "endMs": 5779
+    },
+    {
+      "word": "spirits",
+      "startMs": 5759,
+      "endMs": 6327
+    },
+    {
+      "word": "wait",
+      "startMs": 6307,
+      "endMs": 6622
+    },
+    {
+      "word": "one",
+      "startMs": 6602,
+      "endMs": 6878
+    },
+    {
+      "word": "more",
+      "startMs": 6858,
+      "endMs": 7143
+    },
+    {
+      "word": "round.",
+      "startMs": 7123,
+      "endMs": 7800
+    }
+  ]
+}

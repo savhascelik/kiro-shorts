@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Listen,",
+      "startMs": 346,
+      "endMs": 885
+    },
+    {
+      "word": "if",
+      "startMs": 865,
+      "endMs": 1095
+    },
+    {
+      "word": "you",
+      "startMs": 1075,
+      "endMs": 1326
+    },
+    {
+      "word": "dare.",
+      "startMs": 1306,
+      "endMs": 2122
+    },
+    {
+      "word": "One",
+      "startMs": 2102,
+      "endMs": 2387
+    },
+    {
+      "word": "prompt",
+      "startMs": 2367,
+      "endMs": 2822
+    },
+    {
+      "word": "asked",
+      "startMs": 2802,
+      "endMs": 3193
+    },
+    {
+      "word": "Kiro",
+      "startMs": 3173,
+      "endMs": 3534
+    },
+    {
+      "word": "to",
+      "startMs": 3514,
+      "endMs": 3900
+    },
+    {
+      "word": "teach",
+      "startMs": 3880,
+      "endMs": 4401
+    },
+    {
+      "word": "the",
+      "startMs": 4381,
+      "endMs": 4529
+    },
+    {
+      "word": "crypt",
+      "startMs": 4509,
+      "endMs": 4895
+    },
+    {
+      "word": "more",
+      "startMs": 4875,
+      "endMs": 5137
+    },
+    {
+      "word": "languages.",
+      "startMs": 5117,
+      "endMs": 6175
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "17",
+      "startMs": 273,
+      "endMs": 865
+    },
+    {
+      "word": "files",
+      "startMs": 845,
+      "endMs": 1297
+    },
+    {
+      "word": "and",
+      "startMs": 1277,
+      "endMs": 1413
+    },
+    {
+      "word": "1640",
+      "startMs": 1393,
+      "endMs": 2786
+    },
+    {
+      "word": "lines",
+      "startMs": 2766,
+      "endMs": 3223
+    },
+    {
+      "word": "went",
+      "startMs": 3203,
+      "endMs": 3387
+    },
+    {
+      "word": "into",
+      "startMs": 3367,
+      "endMs": 3570
+    },
+    {
+      "word": "the",
+      "startMs": 3550,
+      "endMs": 3681
+    },
+    {
+      "word": "spike",
+      "startMs": 3661,
+      "endMs": 4033
+    },
+    {
+      "word": "folder.",
+      "startMs": 4013,
+      "endMs": 4779
+    },
+    {
+      "word": "Not",
+      "startMs": 4759,
+      "endMs": 4984
+    },
+    {
+      "word": "a",
+      "startMs": 4964,
+      "endMs": 5109
+    },
+    {
+      "word": "single",
+      "startMs": 5089,
+      "endMs": 5448
+    },
+    {
+      "word": "line",
+      "startMs": 5428,
+      "endMs": 5761
+    },
+    {
+      "word": "was",
+      "startMs": 5741,
+      "endMs": 6076
+    },
+    {
+      "word": "deleted.",
+      "startMs": 6056,
+      "endMs": 7317
+    }
+  ]
+}

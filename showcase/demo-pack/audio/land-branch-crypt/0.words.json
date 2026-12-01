@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "A",
+      "startMs": 336,
+      "endMs": 469
+    },
+    {
+      "word": "branch",
+      "startMs": 449,
+      "endMs": 942
+    },
+    {
+      "word": "waited",
+      "startMs": 922,
+      "endMs": 1346
+    },
+    {
+      "word": "quietly",
+      "startMs": 1326,
+      "endMs": 1967
+    },
+    {
+      "word": "in",
+      "startMs": 1947,
+      "endMs": 2088
+    },
+    {
+      "word": "its",
+      "startMs": 2068,
+      "endMs": 2359
+    },
+    {
+      "word": "worktree.",
+      "startMs": 2339,
+      "endMs": 3210
+    },
+    {
+      "word": "Tonight",
+      "startMs": 3190,
+      "endMs": 3701
+    },
+    {
+      "word": "it",
+      "startMs": 3681,
+      "endMs": 3971
+    },
+    {
+      "word": "would",
+      "startMs": 3951,
+      "endMs": 4198
+    },
+    {
+      "word": "land",
+      "startMs": 4178,
+      "endMs": 4543
+    },
+    {
+      "word": "on",
+      "startMs": 4523,
+      "endMs": 4762
+    },
+    {
+      "word": "master.",
+      "startMs": 4742,
+      "endMs": 5732
+    },
+    {
+      "word": "Hehehe.",
+      "startMs": 5712,
+      "endMs": 6625
+    }
+  ]
+}

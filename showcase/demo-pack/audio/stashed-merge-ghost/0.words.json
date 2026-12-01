@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "A",
+      "startMs": 337,
+      "endMs": 490
+    },
+    {
+      "word": "merge",
+      "startMs": 470,
+      "endMs": 984
+    },
+    {
+      "word": "was",
+      "startMs": 964,
+      "endMs": 1438
+    },
+    {
+      "word": "left",
+      "startMs": 1418,
+      "endMs": 1815
+    },
+    {
+      "word": "half",
+      "startMs": 1795,
+      "endMs": 2119
+    },
+    {
+      "word": "done,",
+      "startMs": 2099,
+      "endMs": 3468
+    },
+    {
+      "word": "and",
+      "startMs": 3448,
+      "endMs": 3607
+    },
+    {
+      "word": "there",
+      "startMs": 3587,
+      "endMs": 3870
+    },
+    {
+      "word": "were",
+      "startMs": 3850,
+      "endMs": 4217
+    },
+    {
+      "word": "changes",
+      "startMs": 4197,
+      "endMs": 5269
+    },
+    {
+      "word": "nobody",
+      "startMs": 5249,
+      "endMs": 5891
+    },
+    {
+      "word": "owned.",
+      "startMs": 5871,
+      "endMs": 7870
+    },
+    {
+      "word": "You",
+      "startMs": 7850,
+      "endMs": 8089
+    },
+    {
+      "word": "had",
+      "startMs": 8069,
+      "endMs": 8350
+    },
+    {
+      "word": "not",
+      "startMs": 8330,
+      "endMs": 8636
+    },
+    {
+      "word": "made",
+      "startMs": 8616,
+      "endMs": 8991
+    },
+    {
+      "word": "them.",
+      "startMs": 8971,
+      "endMs": 9800
+    }
+  ]
+}

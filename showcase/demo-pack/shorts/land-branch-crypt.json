@@ -1,0 +1,385 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "land-branch-crypt",
+    "memberIds": [
+      "land-branch-crypt"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "A branch at the gates of master",
+    "language": "en",
+    "persona": "crypt-keeper",
+    "mood": "eerie",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "A branch waited quietly in its worktree. Tonight it would land on master. Hehehe."
+      },
+      {
+        "kind": "work",
+        "narration": "134 files moved. Two new sets rose from the grave: a pumpkin patch and a haunted hall."
+      },
+      {
+        "kind": "code",
+        "narration": "Here the channel list now skips hidden shorts. A deleted video does not come back to haunt you."
+      },
+      {
+        "kind": "work",
+        "narration": "New tests cover deleting shorts and repairing the narrator's scenes. Scene validation got a fresh pass too."
+      },
+      {
+        "kind": "result",
+        "narration": "But one test failed, and none passed. The curse is not lifted yet. The spirits wait one more round."
+      }
+    ],
+    "codeMoment": 2,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "land-branch-crypt",
+    "kind": "session",
+    "title": "A branch at the gates of master",
+    "startedAt": 1796147601961,
+    "endedAt": 1796147706928,
+    "turns": 1,
+    "steps": 0,
+    "complete": true,
+    "files": [
+      {
+        "status": "A",
+        "path": "docs/ide-extension-v0-4.md",
+        "line": 1,
+        "added": 294,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "packages/scene-script/src/validate.ts",
+        "line": 4,
+        "added": 101,
+        "removed": 88
+      },
+      {
+        "status": "A",
+        "path": "packages/scene-script/src/validate-cues.ts",
+        "line": 1,
+        "added": 150,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "packages/scene-script/src/fallback.ts",
+        "line": 3,
+        "added": 98,
+        "removed": 41
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/channel-controller.test.ts",
+        "line": 7,
+        "added": 102,
+        "removed": 30
+      },
+      {
+        "status": "A",
+        "path": "packages/reel-player/src/reels/animated/sets/PumpkinPatchSet.tsx",
+        "line": 1,
+        "added": 106,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "packages/reel-player/src/reels/animated/sets/HauntedHallSet.tsx",
+        "line": 1,
+        "added": 105,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/webview/ChannelApp.test.tsx",
+        "line": 8,
+        "added": 99,
+        "removed": 4
+      }
+    ],
+    "totals": {
+      "files": 134,
+      "added": 4575,
+      "removed": 758
+    },
+    "testRuns": {
+      "passed": 0,
+      "failed": 1
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 156,
+    "title": "export interface ChannelInput {",
+    "path": "apps/ide-extension/src/host/channel/channel-entries.ts",
+    "language": "typescript",
+    "before": {
+      "code": [
+        "  max: number;",
+        "}",
+        "/** Live entries, then snapshots not already live; newest `endedAt` first, at most `max`. */",
+        "export function buildChannelEntries({ live, snapshots, watched, hereKeys, animated, max }: ChannelInput): ChannelEntry[] {",
+        "  const seen = new Set<string>();",
+        "  const entries: ChannelEntry[] = [];",
+        "  const add = (entry: LiveEntry): void => {",
+        "    const { card, storyboard, script, hasScene, folder } = entry;",
+        "    if (seen.has(card.id)) return;",
+        "    seen.add(card.id);",
+        "    entries.push({ card, storyboard, script, hasScene, folder: folder.name, here: hereKeys.has(folder.key), watched: watched.has(card.id) });",
+        "  };",
+        "  for (const entry of live) add(entry);",
+        "  for (const record of snapshots) {",
+        "    const { card, storyboard, folder } = record;",
+        "    if (seen.has(card.id)) continue;",
+        "    const script = postedScript(storyboard, record.script, cardScriptFacts(card), animated);",
+        "    add({ card, storyboard, script, hasScene: record.scene !== null, folder });",
+        "  }",
+        "  // A stable sort keeps live entries ahead of snapshots that ended at the same time.",
+        "  entries.sort((a, b) => b.card.endedAt - a.card.endedAt);"
+      ],
+      "startLine": 29
+    },
+    "after": {
+      "code": [
+        "  max: number;",
+        "}",
+        "/** Live entries, then snapshots not already live; newest `endedAt` first, at most `max`. */",
+        "export function buildChannelEntries({ live, snapshots, watched, hidden, hereKeys, animated, max }: ChannelInput): ChannelEntry[] {",
+        "  const seen = new Set<string>();",
+        "  const entries: ChannelEntry[] = [];",
+        "  const add = (entry: LiveEntry, local: boolean): void => {",
+        "    const { card, storyboard, script, hasScene, folder } = entry;",
+        "    if (seen.has(card.id) || hidden.has(card.id)) return;",
+        "    seen.add(card.id);",
+        "    const here = hereKeys.has(folder.key);",
+        "    entries.push({ card, storyboard, script, hasScene, folder: folder.name, here, watched: watched.has(card.id), local });",
+        "  };",
+        "  for (const entry of live) add(entry, true);",
+        "  for (const record of snapshots) {",
+        "    const { card, storyboard, folder } = record;",
+        "    if (seen.has(card.id)) continue;",
+        "    const script = postedScript(storyboard, record.script, cardScriptFacts(card), animated);",
+        "    add({ card: { ...card, title: storyboard.title }, storyboard, script, hasScene: record.scene !== null, folder }, false);",
+        "  }",
+        "  // A stable sort keeps live entries ahead of snapshots that ended at the same time.",
+        "  entries.sort((a, b) => b.card.endedAt - a.card.endedAt);"
+      ],
+      "startLine": 33
+    }
+  },
+  "file": {
+    "status": "M",
+    "path": "apps/ide-extension/src/host/channel/channel-entries.ts",
+    "line": 2,
+    "added": 13,
+    "removed": 8
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796148376567,
+  "script": {
+    "v": 1,
+    "seed": "land-branch-crypt",
+    "shots": [
+      {
+        "set": "crypt",
+        "camera": {
+          "move": "push-in",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "center",
+            "enter": "rise",
+            "action": "talk",
+            "expression": "spooky",
+            "from": 0
+          }
+        ],
+        "props": [],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "At the gates of master"
+      },
+      {
+        "set": "pumpkin-patch",
+        "camera": {
+          "move": "pan-right",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "left",
+            "enter": "none",
+            "action": "dig",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "center",
+            "from": 9,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "pumpkin",
+            "at": "right",
+            "from": 19,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "bats",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "haunted-hall",
+        "camera": {
+          "move": "static",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "right",
+            "enter": "none",
+            "action": "point",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "library",
+        "camera": {
+          "move": "pan-left",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "center",
+            "enter": "none",
+            "action": "read",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "scroll",
+            "at": "left",
+            "from": 10,
+            "stat": null,
+            "label": "New tests"
+          },
+          {
+            "kind": "stat-counter",
+            "at": "right",
+            "from": 20,
+            "stat": "removed",
+            "label": null
+          }
+        ],
+        "effects": [],
+        "headline": null
+      },
+      {
+        "set": "graveyard",
+        "camera": {
+          "move": "shake",
+          "from": 0,
+          "durationInFrames": 60
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "center",
+            "enter": "none",
+            "action": "shrug",
+            "expression": "worried",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "tombstone",
+            "at": "left",
+            "from": 7,
+            "stat": "tests-failed",
+            "label": null
+          },
+          {
+            "kind": "bug",
+            "at": "right",
+            "from": 17,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "lightning",
+            "from": 5,
+            "durationInFrames": 40
+          },
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "The curse goes on"
+      }
+    ]
+  }
+}

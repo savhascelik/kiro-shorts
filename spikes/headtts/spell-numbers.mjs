@@ -1,4 +1,4 @@
-// Spells whole numbers as English words before text reaches HeadTTS.
+﻿// Spells whole numbers as English words before text reaches HeadTTS.
 // HeadTTS 1.4.0's en-us G2P reads 100-999 digit by digit ("186" becomes
 // "one eight six") and 1001-1999 like years ("1235" becomes "twelve
 // thirty-five"), and its `number` input item throws. Narration counts files,
@@ -21,7 +21,7 @@ function belowThousand(n) {
     n %= 100;
   }
   if (n >= 20) {
-    words.push(n % 10 ? `${TENS[Math.floor(n / 10)]}-${ONES[n % 10]}` : TENS[n / 10]);
+    words.push(n % 10 ? `${TENS[Math.floor(n / 10)]} ${ONES[n % 10]}` : TENS[n / 10]);
   } else if (n > 0 || words.length === 0) {
     words.push(ONES[n]);
   }

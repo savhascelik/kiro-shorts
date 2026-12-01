@@ -1,0 +1,105 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 221,
+      "endMs": 373
+    },
+    {
+      "word": "Kiro",
+      "startMs": 353,
+      "endMs": 693
+    },
+    {
+      "word": "Shorts",
+      "startMs": 673,
+      "endMs": 1041
+    },
+    {
+      "word": "extension",
+      "startMs": 1021,
+      "endMs": 1648
+    },
+    {
+      "word": "woke",
+      "startMs": 1628,
+      "endMs": 1864
+    },
+    {
+      "word": "up",
+      "startMs": 1844,
+      "endMs": 2089
+    },
+    {
+      "word": "in",
+      "startMs": 2069,
+      "endMs": 2178
+    },
+    {
+      "word": "a",
+      "startMs": 2158,
+      "endMs": 2280
+    },
+    {
+      "word": "new",
+      "startMs": 2260,
+      "endMs": 2496
+    },
+    {
+      "word": "version.",
+      "startMs": 2476,
+      "endMs": 3190
+    },
+    {
+      "word": "Four",
+      "startMs": 3170,
+      "endMs": 3434
+    },
+    {
+      "word": "features",
+      "startMs": 3414,
+      "endMs": 3893
+    },
+    {
+      "word": "were",
+      "startMs": 3873,
+      "endMs": 4083
+    },
+    {
+      "word": "waiting",
+      "startMs": 4063,
+      "endMs": 4385
+    },
+    {
+      "word": "in",
+      "startMs": 4365,
+      "endMs": 4461
+    },
+    {
+      "word": "the",
+      "startMs": 4441,
+      "endMs": 4561
+    },
+    {
+      "word": "lab",
+      "startMs": 4541,
+      "endMs": 4946
+    },
+    {
+      "word": "for",
+      "startMs": 4926,
+      "endMs": 5177
+    },
+    {
+      "word": "their",
+      "startMs": 5157,
+      "endMs": 5403
+    },
+    {
+      "word": "turn.",
+      "startMs": 5383,
+      "endMs": 6454
+    }
+  ]
+}

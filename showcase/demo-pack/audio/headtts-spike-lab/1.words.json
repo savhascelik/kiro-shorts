@@ -1,0 +1,120 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Each",
+      "startMs": 245,
+      "endMs": 536
+    },
+    {
+      "word": "ran",
+      "startMs": 516,
+      "endMs": 825
+    },
+    {
+      "word": "in",
+      "startMs": 805,
+      "endMs": 903
+    },
+    {
+      "word": "its",
+      "startMs": 883,
+      "endMs": 1112
+    },
+    {
+      "word": "own",
+      "startMs": 1092,
+      "endMs": 1330
+    },
+    {
+      "word": "worktree.",
+      "startMs": 1310,
+      "endMs": 2014
+    },
+    {
+      "word": "A",
+      "startMs": 1994,
+      "endMs": 2115
+    },
+    {
+      "word": "plan",
+      "startMs": 2095,
+      "endMs": 2435
+    },
+    {
+      "word": "was",
+      "startMs": 2415,
+      "endMs": 2730
+    },
+    {
+      "word": "written,",
+      "startMs": 2710,
+      "endMs": 3125
+    },
+    {
+      "word": "the",
+      "startMs": 3105,
+      "endMs": 3257
+    },
+    {
+      "word": "first",
+      "startMs": 3237,
+      "endMs": 3549
+    },
+    {
+      "word": "feature",
+      "startMs": 3529,
+      "endMs": 3924
+    },
+    {
+      "word": "was",
+      "startMs": 3904,
+      "endMs": 4159
+    },
+    {
+      "word": "committed,",
+      "startMs": 4139,
+      "endMs": 4698
+    },
+    {
+      "word": "and",
+      "startMs": 4678,
+      "endMs": 4789
+    },
+    {
+      "word": "the",
+      "startMs": 4769,
+      "endMs": 4882
+    },
+    {
+      "word": "voice",
+      "startMs": 4862,
+      "endMs": 5176
+    },
+    {
+      "word": "trial",
+      "startMs": 5156,
+      "endMs": 5531
+    },
+    {
+      "word": "went",
+      "startMs": 5511,
+      "endMs": 5682
+    },
+    {
+      "word": "off",
+      "startMs": 5662,
+      "endMs": 5923
+    },
+    {
+      "word": "to",
+      "startMs": 5903,
+      "endMs": 6113
+    },
+    {
+      "word": "review.",
+      "startMs": 6093,
+      "endMs": 7375
+    }
+  ]
+}

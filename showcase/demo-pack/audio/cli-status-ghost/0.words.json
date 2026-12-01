@@ -1,0 +1,115 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "A",
+      "startMs": 347,
+      "endMs": 494
+    },
+    {
+      "word": "user",
+      "startMs": 474,
+      "endMs": 992
+    },
+    {
+      "word": "was",
+      "startMs": 972,
+      "endMs": 1425
+    },
+    {
+      "word": "signed",
+      "startMs": 1405,
+      "endMs": 1888
+    },
+    {
+      "word": "in,",
+      "startMs": 1868,
+      "endMs": 3233
+    },
+    {
+      "word": "but",
+      "startMs": 3213,
+      "endMs": 3395
+    },
+    {
+      "word": "the",
+      "startMs": 3375,
+      "endMs": 3521
+    },
+    {
+      "word": "extension",
+      "startMs": 3501,
+      "endMs": 4355
+    },
+    {
+      "word": "thought",
+      "startMs": 4335,
+      "endMs": 5014
+    },
+    {
+      "word": "they",
+      "startMs": 4994,
+      "endMs": 5301
+    },
+    {
+      "word": "were",
+      "startMs": 5281,
+      "endMs": 5662
+    },
+    {
+      "word": "signed",
+      "startMs": 5642,
+      "endMs": 6038
+    },
+    {
+      "word": "out.",
+      "startMs": 6018,
+      "endMs": 7905
+    },
+    {
+      "word": "Every",
+      "startMs": 7885,
+      "endMs": 8407
+    },
+    {
+      "word": "short",
+      "startMs": 8387,
+      "endMs": 9307
+    },
+    {
+      "word": "quietly",
+      "startMs": 9287,
+      "endMs": 10007
+    },
+    {
+      "word": "fell",
+      "startMs": 9987,
+      "endMs": 10305
+    },
+    {
+      "word": "back",
+      "startMs": 10285,
+      "endMs": 10779
+    },
+    {
+      "word": "to",
+      "startMs": 10759,
+      "endMs": 11144
+    },
+    {
+      "word": "the",
+      "startMs": 11124,
+      "endMs": 11271
+    },
+    {
+      "word": "template",
+      "startMs": 11251,
+      "endMs": 11747
+    },
+    {
+      "word": "narrator.",
+      "startMs": 11727,
+      "endMs": 12875
+    }
+  ]
+}

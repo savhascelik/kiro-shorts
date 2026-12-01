@@ -1,0 +1,105 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 326,
+      "endMs": 465
+    },
+    {
+      "word": "CLI",
+      "startMs": 445,
+      "endMs": 710
+    },
+    {
+      "word": "status",
+      "startMs": 690,
+      "endMs": 1276
+    },
+    {
+      "word": "module",
+      "startMs": 1256,
+      "endMs": 2204
+    },
+    {
+      "word": "now",
+      "startMs": 2184,
+      "endMs": 2597
+    },
+    {
+      "word": "reads",
+      "startMs": 2577,
+      "endMs": 3061
+    },
+    {
+      "word": "the",
+      "startMs": 3041,
+      "endMs": 3187
+    },
+    {
+      "word": "account",
+      "startMs": 3167,
+      "endMs": 3664
+    },
+    {
+      "word": "type,",
+      "startMs": 3644,
+      "endMs": 4699
+    },
+    {
+      "word": "provider",
+      "startMs": 4679,
+      "endMs": 6127
+    },
+    {
+      "word": "and",
+      "startMs": 6107,
+      "endMs": 6269
+    },
+    {
+      "word": "email",
+      "startMs": 6249,
+      "endMs": 6740
+    },
+    {
+      "word": "fields.",
+      "startMs": 6720,
+      "endMs": 9053
+    },
+    {
+      "word": "It",
+      "startMs": 9033,
+      "endMs": 9661
+    },
+    {
+      "word": "still",
+      "startMs": 9641,
+      "endMs": 10210
+    },
+    {
+      "word": "accepts",
+      "startMs": 10190,
+      "endMs": 10925
+    },
+    {
+      "word": "the",
+      "startMs": 10905,
+      "endMs": 11088
+    },
+    {
+      "word": "old",
+      "startMs": 11068,
+      "endMs": 11503
+    },
+    {
+      "word": "shape",
+      "startMs": 11483,
+      "endMs": 11883
+    },
+    {
+      "word": "too.",
+      "startMs": 11863,
+      "endMs": 12575
+    }
+  ]
+}

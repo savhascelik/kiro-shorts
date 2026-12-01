@@ -1,0 +1,373 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "cli-status-ghost",
+    "memberIds": [
+      "cli-status-ghost"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "The ghost who looked signed out",
+    "language": "en",
+    "persona": "ghost",
+    "mood": "eerie",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "A user was signed in, but the extension thought they were signed out. Every short quietly fell back to the template narrator."
+      },
+      {
+        "kind": "work",
+        "narration": "The cause was simple. The new Kiro CLI printed the account details at the top level of the whoami output, not inside an account object."
+      },
+      {
+        "kind": "code",
+        "narration": "The CLI status module now reads the account type, provider and email fields. It still accepts the old shape too."
+      },
+      {
+        "kind": "work",
+        "narration": "A new test came with it. A filled identity counts as ready, an empty one counts as signed out."
+      },
+      {
+        "kind": "work",
+        "narration": "One lesson was carved into the steering file as well. Look at the real CLI output, not at the shape you guessed."
+      },
+      {
+        "kind": "result",
+        "narration": "Three files, 33 new lines. The user shows up now. The only ghost left here is me."
+      }
+    ],
+    "codeMoment": 0,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "cli-status-ghost",
+    "kind": "session",
+    "title": "The ghost who looked signed out",
+    "startedAt": 1796127790079,
+    "endedAt": 1796127925965,
+    "turns": 1,
+    "steps": 0,
+    "complete": true,
+    "files": [
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/host/narrator/cli-status.ts",
+        "line": 21,
+        "added": 11,
+        "removed": 3
+      },
+      {
+        "status": "M",
+        "path": ".kiro/steering/lessons-learned.md",
+        "line": 65,
+        "added": 13,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/cli-status.test.ts",
+        "line": 33,
+        "added": 9,
+        "removed": 0
+      }
+    ],
+    "totals": {
+      "files": 3,
+      "added": 33,
+      "removed": 3
+    },
+    "testRuns": {
+      "passed": 0,
+      "failed": 0
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 150,
+    "title": "function versionOf(stdout: string): string | null {",
+    "path": "apps/ide-extension/src/host/narrator/cli-status.ts",
+    "language": "typescript",
+    "before": {
+      "code": [
+        "  const line = stdout.replace(/\\x1b\\[[0-9;?]*[A-Za-z]/g, \"\").split(/\\r?\\n/).find((entry) => entry.trim() !== \"\");",
+        "  return line === undefined ? null : line.trim().slice(0, MAX_VERSION_CHARS);",
+        "}",
+        "function hasAccount(stdout: string): boolean {",
+        "  const value = extractJson(stdout);",
+        "  if (typeof value !== \"object\" || value === null || Array.isArray(value)) return false;",
+        "  const account = (value as Record<string, unknown>).account;",
+        "  if (typeof account === \"string\") return account.trim() !== \"\";",
+        "  return typeof account === \"object\" && account !== null;",
+        "}",
+        "/**",
+        " * Status of the Kiro CLI found by `locate`. A non-empty `KIRO_API_KEY` counts"
+      ],
+      "startLine": 18
+    },
+    "after": {
+      "code": [
+        "  const line = stdout.replace(/\\x1b\\[[0-9;?]*[A-Za-z]/g, \"\").split(/\\r?\\n/).find((entry) => entry.trim() !== \"\");",
+        "  return line === undefined ? null : line.trim().slice(0, MAX_VERSION_CHARS);",
+        "}",
+        "/** Top-level identity fields of `whoami` in Kiro CLI 2.27 (observed 2026-12-01). */",
+        "const IDENTITY_KEYS = [\"accountType\", \"email\", \"provider\"];",
+        "const nonEmpty = (value: unknown): boolean => typeof value === \"string\" && value.trim() !== \"\";",
+        "function hasAccount(stdout: string): boolean {",
+        "  const value = extractJson(stdout);",
+        "  if (typeof value !== \"object\" || value === null || Array.isArray(value)) return false;",
+        "  const record = value as Record<string, unknown>;",
+        "  if (\"account\" in record) {",
+        "    const account = record.account;",
+        "    if (typeof account === \"string\") return account.trim() !== \"\";",
+        "    return typeof account === \"object\" && account !== null;",
+        "  }",
+        "  // 2.27 prints {\"accountType\":\"SocialGoogle\",\"provider\":\"Google\",\"email\":\"...\"}.",
+        "  return IDENTITY_KEYS.some((key) => nonEmpty(record[key]));",
+        "}",
+        "/**",
+        " * Status of the Kiro CLI found by `locate`. A non-empty `KIRO_API_KEY` counts"
+      ],
+      "startLine": 18
+    }
+  },
+  "file": {
+    "status": "M",
+    "path": "apps/ide-extension/src/host/narrator/cli-status.ts",
+    "line": 21,
+    "added": 11,
+    "removed": 3
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796138054299,
+  "script": {
+    "v": 1,
+    "seed": "cli-status-ghost",
+    "shots": [
+      {
+        "set": "crypt",
+        "camera": {
+          "move": "push-in",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "center",
+            "enter": "fade",
+            "action": "float",
+            "expression": "worried",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "bug",
+            "at": "right",
+            "from": 20,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "Signed out?"
+      },
+      {
+        "set": "server-room",
+        "camera": {
+          "move": "pan-left",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "left",
+            "enter": "none",
+            "action": "read",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "terminal",
+            "at": "center",
+            "from": 10,
+            "stat": null,
+            "label": "whoami"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 10,
+            "durationInFrames": 290
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "lab",
+        "camera": {
+          "move": "static",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "right",
+            "enter": "none",
+            "action": "point",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "haunted-hall",
+        "camera": {
+          "move": "pan-right",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "left",
+            "enter": "none",
+            "action": "type",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "checkmark",
+            "at": "right",
+            "from": 15,
+            "stat": null,
+            "label": "New test"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "bubbles",
+            "from": 10,
+            "durationInFrames": 290
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "library",
+        "camera": {
+          "move": "tilt-up",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "center",
+            "enter": "none",
+            "action": "read",
+            "expression": "spooky",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "scroll",
+            "at": "right",
+            "from": 12,
+            "stat": null,
+            "label": "Lesson"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "Look at real output"
+      },
+      {
+        "set": "graveyard",
+        "camera": {
+          "move": "pull-out",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "center",
+            "enter": "none",
+            "action": "cheer",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "left",
+            "from": 7,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "stat-counter",
+            "at": "right",
+            "from": 17,
+            "stat": "added",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "sparks",
+            "from": 7,
+            "durationInFrames": 293
+          }
+        ],
+        "headline": "The user shows up"
+      }
+    ]
+  }
+}

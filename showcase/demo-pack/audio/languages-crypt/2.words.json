@@ -1,0 +1,100 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 327,
+      "endMs": 479
+    },
+    {
+      "word": "heart",
+      "startMs": 459,
+      "endMs": 747
+    },
+    {
+      "word": "of",
+      "startMs": 727,
+      "endMs": 978
+    },
+    {
+      "word": "it",
+      "startMs": 958,
+      "endMs": 1604
+    },
+    {
+      "word": "is",
+      "startMs": 1584,
+      "endMs": 1814
+    },
+    {
+      "word": "the",
+      "startMs": 1794,
+      "endMs": 1959
+    },
+    {
+      "word": "template",
+      "startMs": 1939,
+      "endMs": 2471
+    },
+    {
+      "word": "i18n",
+      "startMs": 2451,
+      "endMs": 3347
+    },
+    {
+      "word": "file,",
+      "startMs": 3327,
+      "endMs": 4233
+    },
+    {
+      "word": "where",
+      "startMs": 4213,
+      "endMs": 4383
+    },
+    {
+      "word": "the",
+      "startMs": 4363,
+      "endMs": 4502
+    },
+    {
+      "word": "template",
+      "startMs": 4482,
+      "endMs": 4965
+    },
+    {
+      "word": "narrator",
+      "startMs": 4945,
+      "endMs": 5717
+    },
+    {
+      "word": "keeps",
+      "startMs": 5697,
+      "endMs": 6071
+    },
+    {
+      "word": "its",
+      "startMs": 6051,
+      "endMs": 6348
+    },
+    {
+      "word": "lines",
+      "startMs": 6328,
+      "endMs": 6921
+    },
+    {
+      "word": "for",
+      "startMs": 6901,
+      "endMs": 7343
+    },
+    {
+      "word": "each",
+      "startMs": 7323,
+      "endMs": 7646
+    },
+    {
+      "word": "language.",
+      "startMs": 7626,
+      "endMs": 8475
+    }
+  ]
+}

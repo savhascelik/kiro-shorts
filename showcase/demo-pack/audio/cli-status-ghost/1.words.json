@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 324,
+      "endMs": 506
+    },
+    {
+      "word": "cause",
+      "startMs": 486,
+      "endMs": 1181
+    },
+    {
+      "word": "was",
+      "startMs": 1161,
+      "endMs": 1584
+    },
+    {
+      "word": "simple.",
+      "startMs": 1564,
+      "endMs": 3699
+    },
+    {
+      "word": "The",
+      "startMs": 3679,
+      "endMs": 3861
+    },
+    {
+      "word": "new",
+      "startMs": 3841,
+      "endMs": 4143
+    },
+    {
+      "word": "Kiro",
+      "startMs": 4123,
+      "endMs": 5140
+    },
+    {
+      "word": "CLI",
+      "startMs": 5120,
+      "endMs": 5516
+    },
+    {
+      "word": "printed",
+      "startMs": 5496,
+      "endMs": 5987
+    },
+    {
+      "word": "the",
+      "startMs": 5967,
+      "endMs": 6106
+    },
+    {
+      "word": "account",
+      "startMs": 6086,
+      "endMs": 6580
+    },
+    {
+      "word": "details",
+      "startMs": 6560,
+      "endMs": 8013
+    },
+    {
+      "word": "at",
+      "startMs": 7993,
+      "endMs": 8214
+    },
+    {
+      "word": "the",
+      "startMs": 8194,
+      "endMs": 8359
+    },
+    {
+      "word": "top",
+      "startMs": 8339,
+      "endMs": 8730
+    },
+    {
+      "word": "level",
+      "startMs": 8710,
+      "endMs": 9282
+    },
+    {
+      "word": "of",
+      "startMs": 9262,
+      "endMs": 9493
+    },
+    {
+      "word": "the",
+      "startMs": 9473,
+      "endMs": 9640
+    },
+    {
+      "word": "whoami",
+      "startMs": 9620,
+      "endMs": 10079
+    },
+    {
+      "word": "output,",
+      "startMs": 10059,
+      "endMs": 11836
+    },
+    {
+      "word": "not",
+      "startMs": 11816,
+      "endMs": 12107
+    },
+    {
+      "word": "inside",
+      "startMs": 12087,
+      "endMs": 13457
+    },
+    {
+      "word": "an",
+      "startMs": 13437,
+      "endMs": 13698
+    },
+    {
+      "word": "account",
+      "startMs": 13678,
+      "endMs": 14217
+    },
+    {
+      "word": "object.",
+      "startMs": 14197,
+      "endMs": 15425
+    }
+  ]
+}

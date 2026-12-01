@@ -1,0 +1,392 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "stashed-merge-ghost",
+    "memberIds": [
+      "stashed-merge-ghost"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "The merge that found peace",
+    "language": "en",
+    "persona": "ghost",
+    "mood": "calm",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "A merge was left half done, and there were changes nobody owned. You had not made them."
+      },
+      {
+        "kind": "work",
+        "narration": "Those changes went into the stash, the merge was completed and the worktree was cleaned up. It all took three turns."
+      },
+      {
+        "kind": "work",
+        "narration": "The merge brought the IDE extension a channel page, a channel controller and a check for scene scripts."
+      },
+      {
+        "kind": "code",
+        "narration": "Here the extension sets up the channel panel. It also shares the short store between two surfaces."
+      },
+      {
+        "kind": "result",
+        "narration": "186 files changed and thousands of lines were added. The merge is in the past now, at peace."
+      }
+    ],
+    "codeMoment": 0,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "stashed-merge-ghost",
+    "kind": "session",
+    "title": "The merge that found peace",
+    "startedAt": 1796137462488,
+    "endedAt": 1796139193907,
+    "turns": 3,
+    "steps": 0,
+    "complete": true,
+    "files": [
+      {
+        "status": "A",
+        "path": "docs/ide-extension-v0-3.md",
+        "line": 1,
+        "added": 311,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/host/shorts.ts",
+        "line": 7,
+        "added": 122,
+        "removed": 67
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/vscode-stub.ts",
+        "line": 72,
+        "added": 176,
+        "removed": 1
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/test/channel-controller.test.ts",
+        "line": 1,
+        "added": 171,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": ".kiro/steering/ide-extension.md",
+        "line": 8,
+        "added": 83,
+        "removed": 85
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/test/chat-requests.test.ts",
+        "line": 1,
+        "added": 156,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/test/webview/ChannelApp.test.tsx",
+        "line": 1,
+        "added": 152,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/src/host/chat/chat-requests.ts",
+        "line": 1,
+        "added": 139,
+        "removed": 0
+      }
+    ],
+    "totals": {
+      "files": 186,
+      "added": 8677,
+      "removed": 979
+    },
+    "testRuns": {
+      "passed": 0,
+      "failed": 0
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 174,
+    "title": "export function activate(context: vscode.ExtensionContext): void {",
+    "path": "apps/ide-extension/src/extension.ts",
+    "language": "typescript",
+    "before": {
+      "code": [
+        "    changed: () => void controller?.refresh(),",
+        "  });",
+        "  const shorts = new Shorts({",
+        "    story: (id) => engine.story(id),",
+        "    store: new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, \"stories\").fsPath),",
+        "    narrator: narratorService(detect),",
+        "    settings: readSettings,",
+        "    setupDone: () => setup.done(),",
+        "    setupDoneAt: () => setup.doneAt(),",
+        "    trusted: () => vscode.workspace.isTrusted,",
+        "    post: (message) => view.post(message),",
+        "  });",
+        "  controller = new ReelsController({",
+        "    rc,",
+        "    view,",
+        "    feed: storyFeed(engine, shorts),",
+        "    setup,",
+        "    settings: { read: readSettings, onChange: (listener) => onSettingsChange(() => listener()) },",
+        "    status,",
+        "  });"
+      ],
+      "startLine": 102
+    },
+    "after": {
+      "code": [
+        "    checkLm: () => checkLanguageModels(),",
+        "    changed: () => void controller?.refresh(),",
+        "  });",
+        "  const panel = new ChannelPanel(context.extensionUri);",
+        "  const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, \"stories\").fsPath);",
+        "  const shorts = new Shorts({",
+        "    story: (id) => engine.story(id),",
+        "    store,",
+        "    narrator: narratorService(detect),",
+        "    settings: readSettings,",
+        "    setupDone: () => setup.done(),",
+        "    setupDoneAt: () => setup.doneAt(),",
+        "    trusted: () => vscode.workspace.isTrusted,",
+        "    folder: storedFolder,",
+        "    now: Date.now,",
+        "    // Both surfaces keep the latest short of every story they asked for.",
+        "    post: (message) => Promise.all([view.post(message), panel.post(message)]),",
+        "  });",
+        "  const watched = new WatchedStore(vscode.Uri.joinPath(context.globalStorageUri, \"channel\").fsPath);",
+        "  const actions: ViewActions = {",
+        "    markWatched: (id) => {",
+        "      watched.mark(id, Date.now());",
+        "      void channel.postEntries();",
+        "    },",
+        "    openChannel: () => Promise.resolve(vscode.commands.executeCommand(\"kiroShorts.openChannel\")),",
+        "    openSettings: () => Promise.resolve(vscode.commands.executeCommand(\"kiroShorts.openSettings\")),",
+        "    narrateInChat: (id) => chat.narrateInChat(id),",
+        "  };"
+      ],
+      "startLine": 111
+    }
+  },
+  "file": {
+    "status": "M",
+    "path": "apps/ide-extension/src/extension.ts",
+    "line": 2,
+    "added": 40,
+    "removed": 12
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796139965307,
+  "script": {
+    "v": 1,
+    "seed": "stashed-merge-ghost",
+    "shots": [
+      {
+        "set": "library",
+        "camera": {
+          "move": "drift",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "center",
+            "enter": "fade",
+            "action": "float",
+            "expression": "worried",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "scroll",
+            "at": "right",
+            "from": 15,
+            "stat": null,
+            "label": "Stash"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "Whose changes?"
+      },
+      {
+        "set": "server-room",
+        "camera": {
+          "move": "pan-right",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "left",
+            "enter": "none",
+            "action": "type",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "terminal",
+            "at": "center",
+            "from": 10,
+            "stat": null,
+            "label": "merge"
+          },
+          {
+            "kind": "checkmark",
+            "at": "right",
+            "from": 25,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 10,
+            "durationInFrames": 290
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "crypt",
+        "camera": {
+          "move": "tilt-up",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "right",
+            "enter": "none",
+            "action": "read",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "left",
+            "from": 8,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "stat-counter",
+            "at": "center",
+            "from": 18,
+            "stat": "added",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "library",
+        "camera": {
+          "move": "static",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "left",
+            "enter": "none",
+            "action": "point",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "bell-tower",
+        "camera": {
+          "move": "pull-out",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "ghost",
+            "at": "center",
+            "enter": "none",
+            "action": "wave",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "checkmark",
+            "at": "right",
+            "from": 12,
+            "stat": null,
+            "label": "Merged"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "sparks",
+            "from": 5,
+            "durationInFrames": 295
+          }
+        ],
+        "headline": "At peace"
+      }
+    ]
+  }
+}

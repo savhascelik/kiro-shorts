@@ -1,0 +1,336 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "languages-crypt",
+    "memberIds": [
+      "languages-crypt"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "The crypt learns new languages",
+    "language": "en",
+    "persona": "crypt-keeper",
+    "mood": "triumphant",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "Listen, if you dare. One prompt asked Kiro to teach the crypt more languages."
+      },
+      {
+        "kind": "work",
+        "narration": "One prompt, 17 files changed. Turkish and Spanish now join English as narration languages."
+      },
+      {
+        "kind": "code",
+        "narration": "The heart of it is the template i18n file, where the template narrator keeps its lines for each language."
+      },
+      {
+        "kind": "result",
+        "narration": "216 lines added, 43 removed. One test run failed and two passed. The crypt is quiet for now."
+      }
+    ],
+    "codeMoment": 0,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "languages-crypt",
+    "kind": "session",
+    "title": "The crypt learns new languages",
+    "startedAt": 1796125352938,
+    "endedAt": 1796125733632,
+    "turns": 1,
+    "steps": 0,
+    "complete": true,
+    "files": [
+      {
+        "status": "A",
+        "path": "apps/ide-extension/src/host/narrator/template-i18n.ts",
+        "line": 1,
+        "added": 86,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/host/narrator/template-narrator.ts",
+        "line": 3,
+        "added": 21,
+        "removed": 20
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/webview/SetupNarrator.tsx",
+        "line": 4,
+        "added": 37,
+        "removed": 4
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/template-narrator.test.ts",
+        "line": 4,
+        "added": 29,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/webview/audio/persona-voice.ts",
+        "line": 12,
+        "added": 6,
+        "removed": 3
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/package.json",
+        "line": 115,
+        "added": 6,
+        "removed": 2
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/shared/settings.ts",
+        "line": 6,
+        "added": 7,
+        "removed": 1
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/settings.test.ts",
+        "line": 9,
+        "added": 5,
+        "removed": 2
+      }
+    ],
+    "totals": {
+      "files": 17,
+      "added": 216,
+      "removed": 43
+    },
+    "testRuns": {
+      "passed": 2,
+      "failed": 1
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 174,
+    "path": "apps/ide-extension/src/host/narrator/template-i18n.ts",
+    "language": "typescript",
+    "before": {
+      "code": [],
+      "startLine": 0
+    },
+    "after": {
+      "code": [
+        "// Sentences of the template narrator in each narration language, plus the",
+        "// persona openers and closers for Turkish and Spanish (English ones live in",
+        "// template-lines.ts). Every line is speakable: no symbols, paths or URLs.",
+        "// Pure, no Node imports.",
+        "import type { Persona } from \"@kiro-shorts/core-parser\";",
+        "import type { NarrationLanguage } from \"../../shared/settings\";",
+        "import { TEMPLATE_LINES, type PersonaLines } from \"./template-lines\";",
+        "export interface TemplatePhrases {",
+        "  /** Who did the work, said after the opener. */",
+        "  who: (workflow: boolean) => string;",
+        "  /** `steps` workflow steps or `prompts` prompts changed `files` files. */",
+        "  work: (workflow: boolean, count: number, files: number) => string;",
+        "  /** The code beat, `words` being the file name as words. */",
+        "  code: (words: string) => string;",
+        "  lines: (added: number, removed: number) => string;",
+        "  failed: (runs: number) => string;",
+        "  passed: string;",
+        "}",
+        "const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;",
+        "const EN: TemplatePhrases = {",
+        "  who: (workflow) => (workflow ? \"Here is what a Kiro workflow built.\" : \"Here is what Kiro built with you.\"),",
+        "  work: (workflow, count, files) =>",
+        "    `${workflow ? plural(count, \"workflow step\", \"workflow steps\") : plural(count, \"prompt\", \"prompts\")} changed ${plural(files, \"file\", \"files\")}.`,",
+        "  code: (words) => `The key moment is in the ${words} file.`,",
+        "  lines: (added, removed) => `${plural(added, \"line\", \"lines\")} in, ${removed} out.`,",
+        "  failed: (runs) => `${plural(runs, \"test run\", \"test runs\")} failed.`,",
+        "  passed: \"The tests passed.\",",
+        "};"
+      ],
+      "startLine": 1
+    }
+  },
+  "file": {
+    "status": "A",
+    "path": "apps/ide-extension/src/host/narrator/template-i18n.ts",
+    "line": 1,
+    "added": 86,
+    "removed": 0
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796137688401,
+  "script": {
+    "v": 1,
+    "seed": "languages-crypt",
+    "shots": [
+      {
+        "set": "crypt",
+        "camera": {
+          "move": "push-in",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "center",
+            "enter": "rise",
+            "action": "talk",
+            "expression": "spooky",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "scroll",
+            "at": "right",
+            "from": 15,
+            "stat": null,
+            "label": "More languages"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          },
+          {
+            "kind": "iris",
+            "from": 0,
+            "durationInFrames": 20
+          }
+        ],
+        "headline": "Teach the crypt"
+      },
+      {
+        "set": "library",
+        "camera": {
+          "move": "pan-right",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "left",
+            "enter": "none",
+            "action": "read",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "center",
+            "from": 9,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "stat-counter",
+            "at": "right",
+            "from": 19,
+            "stat": "added",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "bats",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "bell-tower",
+        "camera": {
+          "move": "drift",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "right",
+            "enter": "none",
+            "action": "point",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "graveyard",
+        "camera": {
+          "move": "pull-out",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "crypt-keeper",
+            "at": "center",
+            "enter": "none",
+            "action": "shrug",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "test-tube",
+            "at": "left",
+            "from": 7,
+            "stat": "tests-passed",
+            "label": null
+          },
+          {
+            "kind": "tombstone",
+            "at": "right",
+            "from": 17,
+            "stat": "tests-failed",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "fog",
+            "from": 0,
+            "durationInFrames": 300
+          }
+        ],
+        "headline": "Quiet for now"
+      }
+    ]
+  }
+}

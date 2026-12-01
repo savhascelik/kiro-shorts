@@ -1,4 +1,4 @@
-// Shared constants of the spike: model id, pinned revision, file hashes,
+﻿// Shared constants of the spike: model id, pinned revision, file hashes,
 // persona voices and a tiny command-line option reader.
 import { join } from "node:path";
 
@@ -28,7 +28,7 @@ export const DEFAULT_MODEL_ROOT = join(import.meta.dirname, "node_modules", ".he
 export const PERSONAS = {
   "crypt-keeper": { voice: "bm_george", speed: 0.9, alternate: { voice: "am_fenrir", speed: 0.9 } },
   "mad-scientist": { voice: "am_puck", speed: 1.1, alternate: { voice: "am_michael", speed: 1.15 } },
-  ghost: { voice: "af_nicole", speed: 0.85, alternate: { voice: "af_heart", speed: 0.85 } },
+  ghost: { voice: "af_nicole", speed: 0.92, alternate: { voice: "af_heart", speed: 0.85 } },
 };
 export const SPANISH_VOICE = "ef_dora";
 export const VOICES = [

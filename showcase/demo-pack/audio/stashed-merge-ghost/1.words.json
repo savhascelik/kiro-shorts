@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Those",
+      "startMs": 361,
+      "endMs": 861
+    },
+    {
+      "word": "changes",
+      "startMs": 841,
+      "endMs": 1514
+    },
+    {
+      "word": "went",
+      "startMs": 1494,
+      "endMs": 1703
+    },
+    {
+      "word": "into",
+      "startMs": 1683,
+      "endMs": 1932
+    },
+    {
+      "word": "the",
+      "startMs": 1912,
+      "endMs": 2075
+    },
+    {
+      "word": "stash,",
+      "startMs": 2055,
+      "endMs": 3644
+    },
+    {
+      "word": "the",
+      "startMs": 3624,
+      "endMs": 3778
+    },
+    {
+      "word": "merge",
+      "startMs": 3758,
+      "endMs": 4190
+    },
+    {
+      "word": "was",
+      "startMs": 4170,
+      "endMs": 4626
+    },
+    {
+      "word": "completed",
+      "startMs": 4606,
+      "endMs": 5975
+    },
+    {
+      "word": "and",
+      "startMs": 5955,
+      "endMs": 6086
+    },
+    {
+      "word": "the",
+      "startMs": 6066,
+      "endMs": 6201
+    },
+    {
+      "word": "worktree",
+      "startMs": 6181,
+      "endMs": 6657
+    },
+    {
+      "word": "was",
+      "startMs": 6637,
+      "endMs": 7171
+    },
+    {
+      "word": "cleaned",
+      "startMs": 7151,
+      "endMs": 7583
+    },
+    {
+      "word": "up.",
+      "startMs": 7563,
+      "endMs": 9610
+    },
+    {
+      "word": "It",
+      "startMs": 9590,
+      "endMs": 10334
+    },
+    {
+      "word": "all",
+      "startMs": 10314,
+      "endMs": 10783
+    },
+    {
+      "word": "took",
+      "startMs": 10763,
+      "endMs": 11183
+    },
+    {
+      "word": "three",
+      "startMs": 11163,
+      "endMs": 11526
+    },
+    {
+      "word": "turns.",
+      "startMs": 11506,
+      "endMs": 12675
+    }
+  ]
+}

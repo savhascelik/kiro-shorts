@@ -1,0 +1,95 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "Here",
+      "startMs": 330,
+      "endMs": 586
+    },
+    {
+      "word": "the",
+      "startMs": 566,
+      "endMs": 745
+    },
+    {
+      "word": "channel",
+      "startMs": 725,
+      "endMs": 1176
+    },
+    {
+      "word": "list",
+      "startMs": 1156,
+      "endMs": 1822
+    },
+    {
+      "word": "now",
+      "startMs": 1802,
+      "endMs": 2141
+    },
+    {
+      "word": "skips",
+      "startMs": 2121,
+      "endMs": 2556
+    },
+    {
+      "word": "hidden",
+      "startMs": 2536,
+      "endMs": 2999
+    },
+    {
+      "word": "shorts.",
+      "startMs": 2979,
+      "endMs": 4003
+    },
+    {
+      "word": "A",
+      "startMs": 3983,
+      "endMs": 4101
+    },
+    {
+      "word": "deleted",
+      "startMs": 4081,
+      "endMs": 4652
+    },
+    {
+      "word": "video",
+      "startMs": 4632,
+      "endMs": 5224
+    },
+    {
+      "word": "does",
+      "startMs": 5204,
+      "endMs": 5466
+    },
+    {
+      "word": "not",
+      "startMs": 5446,
+      "endMs": 5728
+    },
+    {
+      "word": "come",
+      "startMs": 5708,
+      "endMs": 5985
+    },
+    {
+      "word": "back",
+      "startMs": 5965,
+      "endMs": 6344
+    },
+    {
+      "word": "to",
+      "startMs": 6324,
+      "endMs": 6607
+    },
+    {
+      "word": "haunt",
+      "startMs": 6587,
+      "endMs": 6964
+    },
+    {
+      "word": "you.",
+      "startMs": 6944,
+      "endMs": 7500
+    }
+  ]
+}

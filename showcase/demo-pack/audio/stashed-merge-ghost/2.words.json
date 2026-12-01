@@ -1,0 +1,95 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "The",
+      "startMs": 325,
+      "endMs": 484
+    },
+    {
+      "word": "merge",
+      "startMs": 464,
+      "endMs": 1051
+    },
+    {
+      "word": "brought",
+      "startMs": 1031,
+      "endMs": 1378
+    },
+    {
+      "word": "the",
+      "startMs": 1358,
+      "endMs": 1554
+    },
+    {
+      "word": "IDE",
+      "startMs": 1534,
+      "endMs": 1875
+    },
+    {
+      "word": "extension",
+      "startMs": 1855,
+      "endMs": 2934
+    },
+    {
+      "word": "a",
+      "startMs": 2914,
+      "endMs": 3071
+    },
+    {
+      "word": "channel",
+      "startMs": 3051,
+      "endMs": 3506
+    },
+    {
+      "word": "page,",
+      "startMs": 3486,
+      "endMs": 5336
+    },
+    {
+      "word": "a",
+      "startMs": 5316,
+      "endMs": 5482
+    },
+    {
+      "word": "channel",
+      "startMs": 5462,
+      "endMs": 5925
+    },
+    {
+      "word": "controller",
+      "startMs": 5905,
+      "endMs": 7569
+    },
+    {
+      "word": "and",
+      "startMs": 7549,
+      "endMs": 7692
+    },
+    {
+      "word": "a",
+      "startMs": 7672,
+      "endMs": 7837
+    },
+    {
+      "word": "check",
+      "startMs": 7817,
+      "endMs": 8295
+    },
+    {
+      "word": "for",
+      "startMs": 8275,
+      "endMs": 8658
+    },
+    {
+      "word": "scene",
+      "startMs": 8638,
+      "endMs": 9041
+    },
+    {
+      "word": "scripts.",
+      "startMs": 9021,
+      "endMs": 10225
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "186",
+      "startMs": 329,
+      "endMs": 1744
+    },
+    {
+      "word": "files",
+      "startMs": 1724,
+      "endMs": 2352
+    },
+    {
+      "word": "changed",
+      "startMs": 2332,
+      "endMs": 4122
+    },
+    {
+      "word": "and",
+      "startMs": 4102,
+      "endMs": 4330
+    },
+    {
+      "word": "thousands",
+      "startMs": 4310,
+      "endMs": 5146
+    },
+    {
+      "word": "of",
+      "startMs": 5126,
+      "endMs": 5368
+    },
+    {
+      "word": "lines",
+      "startMs": 5348,
+      "endMs": 6013
+    },
+    {
+      "word": "were",
+      "startMs": 5993,
+      "endMs": 6255
+    },
+    {
+      "word": "added.",
+      "startMs": 6235,
+      "endMs": 8269
+    },
+    {
+      "word": "The",
+      "startMs": 8249,
+      "endMs": 8434
+    },
+    {
+      "word": "merge",
+      "startMs": 8414,
+      "endMs": 9102
+    },
+    {
+      "word": "is",
+      "startMs": 9082,
+      "endMs": 9540
+    },
+    {
+      "word": "in",
+      "startMs": 9520,
+      "endMs": 9643
+    },
+    {
+      "word": "the",
+      "startMs": 9623,
+      "endMs": 9771
+    },
+    {
+      "word": "past",
+      "startMs": 9751,
+      "endMs": 10313
+    },
+    {
+      "word": "now,",
+      "startMs": 10293,
+      "endMs": 11447
+    },
+    {
+      "word": "at",
+      "startMs": 11427,
+      "endMs": 11735
+    },
+    {
+      "word": "peace.",
+      "startMs": 11715,
+      "endMs": 12750
+    }
+  ]
+}

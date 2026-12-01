@@ -1,0 +1,115 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "One",
+      "startMs": 344,
+      "endMs": 666
+    },
+    {
+      "word": "lesson",
+      "startMs": 646,
+      "endMs": 1463
+    },
+    {
+      "word": "was",
+      "startMs": 1443,
+      "endMs": 1841
+    },
+    {
+      "word": "carved",
+      "startMs": 1821,
+      "endMs": 2495
+    },
+    {
+      "word": "into",
+      "startMs": 2475,
+      "endMs": 2717
+    },
+    {
+      "word": "the",
+      "startMs": 2697,
+      "endMs": 2869
+    },
+    {
+      "word": "steering",
+      "startMs": 2849,
+      "endMs": 3391
+    },
+    {
+      "word": "file",
+      "startMs": 3371,
+      "endMs": 4208
+    },
+    {
+      "word": "as",
+      "startMs": 4188,
+      "endMs": 4522
+    },
+    {
+      "word": "well.",
+      "startMs": 4502,
+      "endMs": 6481
+    },
+    {
+      "word": "Look",
+      "startMs": 6461,
+      "endMs": 6726
+    },
+    {
+      "word": "at",
+      "startMs": 6706,
+      "endMs": 7124
+    },
+    {
+      "word": "the",
+      "startMs": 7104,
+      "endMs": 7295
+    },
+    {
+      "word": "real",
+      "startMs": 7275,
+      "endMs": 7755
+    },
+    {
+      "word": "CLI",
+      "startMs": 7735,
+      "endMs": 8017
+    },
+    {
+      "word": "output,",
+      "startMs": 7997,
+      "endMs": 9537
+    },
+    {
+      "word": "not",
+      "startMs": 9517,
+      "endMs": 9809
+    },
+    {
+      "word": "at",
+      "startMs": 9789,
+      "endMs": 10005
+    },
+    {
+      "word": "the",
+      "startMs": 9985,
+      "endMs": 10171
+    },
+    {
+      "word": "shape",
+      "startMs": 10151,
+      "endMs": 10496
+    },
+    {
+      "word": "you",
+      "startMs": 10476,
+      "endMs": 10692
+    },
+    {
+      "word": "guessed.",
+      "startMs": 10672,
+      "endMs": 11775
+    }
+  ]
+}

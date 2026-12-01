@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "words": [
+    {
+      "word": "New",
+      "startMs": 355,
+      "endMs": 661
+    },
+    {
+      "word": "tests",
+      "startMs": 641,
+      "endMs": 1250
+    },
+    {
+      "word": "cover",
+      "startMs": 1230,
+      "endMs": 1621
+    },
+    {
+      "word": "deleting",
+      "startMs": 1601,
+      "endMs": 2246
+    },
+    {
+      "word": "shorts",
+      "startMs": 2226,
+      "endMs": 3070
+    },
+    {
+      "word": "and",
+      "startMs": 3050,
+      "endMs": 3209
+    },
+    {
+      "word": "repairing",
+      "startMs": 3189,
+      "endMs": 3773
+    },
+    {
+      "word": "the",
+      "startMs": 3753,
+      "endMs": 3893
+    },
+    {
+      "word": "narrator's",
+      "startMs": 3873,
+      "endMs": 4589
+    },
+    {
+      "word": "scenes.",
+      "startMs": 4569,
+      "endMs": 5716
+    },
+    {
+      "word": "Scene",
+      "startMs": 5696,
+      "endMs": 6043
+    },
+    {
+      "word": "validation",
+      "startMs": 6023,
+      "endMs": 6916
+    },
+    {
+      "word": "got",
+      "startMs": 6896,
+      "endMs": 7125
+    },
+    {
+      "word": "a",
+      "startMs": 7105,
+      "endMs": 7264
+    },
+    {
+      "word": "fresh",
+      "startMs": 7244,
+      "endMs": 7651
+    },
+    {
+      "word": "pass",
+      "startMs": 7631,
+      "endMs": 8101
+    },
+    {
+      "word": "too.",
+      "startMs": 8081,
+      "endMs": 8625
+    }
+  ]
+}

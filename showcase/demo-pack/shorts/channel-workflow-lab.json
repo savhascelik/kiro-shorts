@@ -1,0 +1,403 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "channel-workflow-lab",
+    "memberIds": [
+      "channel-workflow-lab"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "Four features and a new channel",
+    "language": "en",
+    "persona": "mad-scientist",
+    "mood": "playful",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "The Kiro Shorts extension woke up in a new version. Four features were waiting in the lab for their turn."
+      },
+      {
+        "kind": "work",
+        "narration": "The workflow opened a separate worktree first. Then it chased the story bug and brought in stored shorts and the Narrate feature."
+      },
+      {
+        "kind": "code",
+        "narration": "Here the extension builds the new channel panel. Watched, starred and hidden shorts are each stored on their own."
+      },
+      {
+        "kind": "work",
+        "narration": "240 files moved and more than 14000 lines were added. Over a thousand more were quietly buried."
+      },
+      {
+        "kind": "result",
+        "narration": "37 tests passed and 4 still misbehave. The channel is open, but the experiment is not finished."
+      }
+    ],
+    "codeMoment": 0,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "channel-workflow-lab",
+    "kind": "workflow-run",
+    "title": "Four features and a new channel",
+    "startedAt": 1796128792641,
+    "endedAt": 1796147744887,
+    "turns": 3,
+    "steps": 13,
+    "complete": true,
+    "files": [
+      {
+        "status": "A",
+        "path": "spikes/headtts/pnpm-lock.yaml",
+        "line": null,
+        "added": 644,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "docs/ide-extension-v0-3.md",
+        "line": 1,
+        "added": 311,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "docs/ide-extension-v0-4.md",
+        "line": 1,
+        "added": 294,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "docs/tts-spike-headtts.md",
+        "line": 1,
+        "added": 277,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/test/webview/ChannelApp.test.tsx",
+        "line": 1,
+        "added": 247,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "apps/ide-extension/test/channel-controller.test.ts",
+        "line": 1,
+        "added": 243,
+        "removed": 0
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/src/host/shorts.ts",
+        "line": 7,
+        "added": 146,
+        "removed": 80
+      },
+      {
+        "status": "M",
+        "path": "apps/ide-extension/test/shorts.test.ts",
+        "line": 16,
+        "added": 210,
+        "removed": 6
+      }
+    ],
+    "totals": {
+      "files": 240,
+      "added": 14265,
+      "removed": 1096
+    },
+    "testRuns": {
+      "passed": 37,
+      "failed": 4
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 174,
+    "title": "export function activate(context: vscode.ExtensionContext): void {",
+    "path": "apps/ide-extension/src/extension.ts",
+    "language": "typescript",
+    "before": {
+      "code": [
+        "    changed: () => void controller?.refresh(),",
+        "  });",
+        "  const shorts = new Shorts({",
+        "    story: (id) => engine.story(id),",
+        "    store: new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, \"stories\").fsPath),",
+        "    narrator: narratorService(detect),",
+        "    settings: readSettings,",
+        "    setupDone: () => setup.done(),",
+        "    setupDoneAt: () => setup.doneAt(),",
+        "    trusted: () => vscode.workspace.isTrusted,",
+        "    post: (message) => view.post(message),",
+        "  });",
+        "  controller = new ReelsController({",
+        "    rc,",
+        "    view,",
+        "    feed: storyFeed(engine, shorts),",
+        "    setup,",
+        "    settings: { read: readSettings, onChange: (listener) => onSettingsChange(() => listener()) },",
+        "    status,"
+      ],
+      "startLine": 102
+    },
+    "after": {
+      "code": [
+        "    checkLm: () => checkLanguageModels(),",
+        "    changed: () => void controller?.refresh(),",
+        "  });",
+        "  const panel = new ChannelPanel(context.extensionUri);",
+        "  const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, \"stories\").fsPath);",
+        "  const channelDir = vscode.Uri.joinPath(context.globalStorageUri, \"channel\").fsPath;",
+        "  const watched = new WatchedStore(channelDir);",
+        "  const starred = new MarkStore(channelDir, \"starred.json\", MAX_STARRED);",
+        "  const hidden = new MarkStore(channelDir, \"hidden.json\", MAX_HIDDEN);",
+        "  const shorts = new Shorts({",
+        "    story: (id) => engine.story(id),",
+        "    store,",
+        "    narrator: narratorService(detect),",
+        "    settings: readSettings,",
+        "    setupDone: () => setup.done(),",
+        "    setupDoneAt: () => setup.doneAt(),",
+        "    trusted: () => vscode.workspace.isTrusted,",
+        "    folder: storedFolder,",
+        "    now: Date.now,",
+        "    // Both surfaces keep the latest short of every story they asked for.",
+        "    post: (message) => Promise.all([view.post(message), panel.post(message)]),",
+        "    hidden: () => hidden.ids(),",
+        "  });",
+        "  const deletion = new ShortDeletion({ store, hidden, forget: (id) => shorts.forget(id), now: Date.now });",
+        "  const actions = createViewActions({",
+        "    view,",
+        "    panel,",
+        "    watched,"
+      ],
+      "startLine": 113
+    }
+  },
+  "file": {
+    "status": "M",
+    "path": "apps/ide-extension/src/extension.ts",
+    "line": 2,
+    "added": 46,
+    "removed": 10
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796147776413,
+  "script": {
+    "v": 1,
+    "seed": "channel-workflow-lab",
+    "shots": [
+      {
+        "set": "lab",
+        "camera": {
+          "move": "zoom-punch",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "pop",
+            "action": "mix",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "test-tube",
+            "at": "right",
+            "from": 15,
+            "stat": "steps",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "bubbles",
+            "from": 0,
+            "durationInFrames": 300
+          },
+          {
+            "kind": "flash",
+            "from": 0,
+            "durationInFrames": 20
+          }
+        ],
+        "headline": "A new version wakes"
+      },
+      {
+        "set": "server-room",
+        "camera": {
+          "move": "whip-pan",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "left",
+            "enter": "none",
+            "action": "type",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "terminal",
+            "at": "center",
+            "from": 8,
+            "stat": null,
+            "label": "worktree"
+          },
+          {
+            "kind": "checkmark",
+            "at": "right",
+            "from": 20,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 10,
+            "durationInFrames": 290
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "lab",
+        "camera": {
+          "move": "drift",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "right",
+            "enter": "none",
+            "action": "point",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "pumpkin-patch",
+        "camera": {
+          "move": "pan-left",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "none",
+            "action": "dance",
+            "expression": "shocked",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "left",
+            "from": 7,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "stat-counter",
+            "at": "right",
+            "from": 17,
+            "stat": "added",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "sparks",
+            "from": 7,
+            "durationInFrames": 293
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "bell-tower",
+        "camera": {
+          "move": "pull-out",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "none",
+            "action": "cheer",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "test-tube",
+            "at": "left",
+            "from": 8,
+            "stat": "tests-passed",
+            "label": null
+          },
+          {
+            "kind": "bug",
+            "at": "right",
+            "from": 18,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "confetti",
+            "from": 6,
+            "durationInFrames": 294
+          }
+        ],
+        "headline": "It lives, almost"
+      }
+    ]
+  }
+}

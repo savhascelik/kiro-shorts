@@ -1,0 +1,382 @@
+{
+  "v": 2,
+  "storyboard": {
+    "v": 1,
+    "storyId": "headtts-spike-lab",
+    "memberIds": [
+      "headtts-spike-lab"
+    ],
+    "source": "ai",
+    "model": null,
+    "title": "Two workflows and a new voice",
+    "language": "en",
+    "persona": "mad-scientist",
+    "mood": "playful",
+    "beats": [
+      {
+        "kind": "hook",
+        "narration": "One hackathon night, two workflows rose at once. One would polish the extension, the other would test a neural voice. The machines hummed."
+      },
+      {
+        "kind": "work",
+        "narration": "Each ran in its own worktree. A plan was written, the first feature was committed, and the voice trial went off to review."
+      },
+      {
+        "kind": "code",
+        "narration": "Here the benchmark script runs every setting in its own Node process, one after another, so nobody grabs the processor."
+      },
+      {
+        "kind": "work",
+        "narration": "17 files and 1640 lines went into the spike folder. Not a single line was deleted."
+      },
+      {
+        "kind": "result",
+        "narration": "6 tests passed and 3 still misbehave. The voice trial stands, but three tests are bubbling over."
+      }
+    ],
+    "codeMoment": 0,
+    "fallbackReason": null
+  },
+  "card": {
+    "id": "headtts-spike-lab",
+    "kind": "workflow-run",
+    "title": "Two workflows and a new voice",
+    "startedAt": 1796139802017,
+    "endedAt": 1796142386420,
+    "turns": 1,
+    "steps": 9,
+    "complete": true,
+    "files": [
+      {
+        "status": "A",
+        "path": "spikes/headtts/pnpm-lock.yaml",
+        "line": null,
+        "added": 644,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "docs/tts-spike-headtts.md",
+        "line": 1,
+        "added": 277,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/samples.mjs",
+        "line": 1,
+        "added": 134,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/tts.mjs",
+        "line": 1,
+        "added": 81,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/bench.mjs",
+        "line": 1,
+        "added": 61,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/licenses.mjs",
+        "line": 1,
+        "added": 59,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/download.mjs",
+        "line": 1,
+        "added": 55,
+        "removed": 0
+      },
+      {
+        "status": "A",
+        "path": "spikes/headtts/payload-size.mjs",
+        "line": 1,
+        "added": 52,
+        "removed": 0
+      }
+    ],
+    "totals": {
+      "files": 17,
+      "added": 1640,
+      "removed": 0
+    },
+    "testRuns": {
+      "passed": 6,
+      "failed": 3
+    },
+    "short": "ready",
+    "narrator": "ai",
+    "notice": null
+  },
+  "scene": {
+    "kind": "code",
+    "durationInFrames": 174,
+    "path": "spikes/headtts/bench-all.mjs",
+    "language": "javascript",
+    "before": {
+      "code": [],
+      "startLine": 0
+    },
+    "after": {
+      "code": [
+        "// Runs bench.mjs once per configuration, each in a fresh Node process, one",
+        "// after another so they do not compete for the CPU.",
+        "// Run: node bench-all.mjs",
+        "import { spawnSync } from \"node:child_process\";",
+        "import { join } from \"node:path\";",
+        "",
+        "// [dtype, device, WebAssembly threads for ort-web]",
+        "const configs = [",
+        "  [\"fp32\", \"cpu\"],",
+        "  [\"fp32\", \"cpu\"],",
+        "  [\"q8\", \"cpu\"],",
+        "  [\"fp32\", \"dml\"],",
+        "  [\"q8\", \"wasm\"],",
+        "  [\"fp32\", \"ort-web\", \"1\"],",
+        "  [\"q8\", \"ort-web\", \"1\"],",
+        "  [\"q8\", \"ort-web\", \"4\"],",
+        "];",
+        "for (const [dtype, device, threads = \"1\"] of configs) {",
+        "  const r = spawnSync(process.execPath, [join(import.meta.dirname, \"bench.mjs\"), \"--dtype\", dtype, \"--device\", device], {",
+        "    encoding: \"utf8\",",
+        "    timeout: 900000,",
+        "    env: { ...process.env, HEADTTS_WASM_THREADS: threads },",
+        "  });",
+        "  const line = r.stdout.trim().split(\"\\n\").pop();",
+        "  const extra = device === \"ort-web\" ? { wasmThreads: Number(threads) } : {};",
+        "  if (r.status === 0 && line) console.log(JSON.stringify({ ...JSON.parse(line), ...extra }));",
+        "  else console.log(JSON.stringify({ dtype, device, ...extra, failed: r.status, error: r.stderr.trim().split(\"\\n\").slice(0, 6) }));",
+        "}"
+      ],
+      "startLine": 1
+    }
+  },
+  "file": {
+    "status": "A",
+    "path": "spikes/headtts/bench-all.mjs",
+    "line": 1,
+    "added": 28,
+    "removed": 0
+  },
+  "folder": {
+    "key": "c50a6b903bd245b5",
+    "name": "KiroShorts"
+  },
+  "savedAt": 1796142413875,
+  "script": {
+    "v": 1,
+    "seed": "headtts-spike-lab",
+    "shots": [
+      {
+        "set": "lab",
+        "camera": {
+          "move": "zoom-punch",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "drop",
+            "action": "mix",
+            "expression": "smug",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "cauldron",
+            "at": "right",
+            "from": 15,
+            "stat": "steps",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "bubbles",
+            "from": 0,
+            "durationInFrames": 300
+          },
+          {
+            "kind": "flash",
+            "from": 0,
+            "durationInFrames": 20
+          }
+        ],
+        "headline": "Two workflows rise"
+      },
+      {
+        "set": "server-room",
+        "camera": {
+          "move": "pan-left",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "right",
+            "enter": "none",
+            "action": "type",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "terminal",
+            "at": "left",
+            "from": 8,
+            "stat": null,
+            "label": "worktree"
+          },
+          {
+            "kind": "scroll",
+            "at": "center",
+            "from": 20,
+            "stat": null,
+            "label": "Plan"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 10,
+            "durationInFrames": 290
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "lab",
+        "camera": {
+          "move": "static",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "left",
+            "enter": "none",
+            "action": "point",
+            "expression": "neutral",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "code-window",
+            "at": "center",
+            "from": 0,
+            "stat": null,
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "glow",
+            "from": 8,
+            "durationInFrames": 292
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "pumpkin-patch",
+        "camera": {
+          "move": "whip-pan",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "none",
+            "action": "cheer",
+            "expression": "happy",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "file-stack",
+            "at": "left",
+            "from": 7,
+            "stat": "files",
+            "label": null
+          },
+          {
+            "kind": "stat-counter",
+            "at": "right",
+            "from": 17,
+            "stat": "added",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "sparks",
+            "from": 7,
+            "durationInFrames": 293
+          }
+        ],
+        "headline": null
+      },
+      {
+        "set": "bell-tower",
+        "camera": {
+          "move": "push-in",
+          "from": 0,
+          "durationInFrames": 300
+        },
+        "cast": [
+          {
+            "who": "mad-scientist",
+            "at": "center",
+            "enter": "none",
+            "action": "shrug",
+            "expression": "worried",
+            "from": 0
+          }
+        ],
+        "props": [
+          {
+            "kind": "test-tube",
+            "at": "left",
+            "from": 8,
+            "stat": "tests-passed",
+            "label": null
+          },
+          {
+            "kind": "tombstone",
+            "at": "right",
+            "from": 18,
+            "stat": "tests-failed",
+            "label": null
+          }
+        ],
+        "effects": [
+          {
+            "kind": "lightning",
+            "from": 5,
+            "durationInFrames": 40
+          }
+        ],
+        "headline": "Three still bubbling"
+      }
+    ]
+  }
+}
