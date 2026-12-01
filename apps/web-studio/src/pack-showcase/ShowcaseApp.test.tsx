@@ -83,6 +83,9 @@ describe("ShowcaseApp", () => {
     expect(buttons[0]?.getAttribute("aria-current")).toBe("true");
     expect(container.querySelector('[data-testid="pack-start"]')).not.toBeNull();
     expect(container.textContent).toContain("curated");
+    const install = container.querySelector<HTMLAnchorElement>("a.pack-install");
+    expect(install?.href).toBe("https://open-vsx.org/extension/savhascelik/kiro-shorts");
+    expect(install?.rel).toContain("noopener");
   });
 
   it("plays with word-synced captions once started, and asks only for its own files", async () => {

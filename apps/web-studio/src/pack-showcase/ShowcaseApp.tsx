@@ -12,6 +12,9 @@ import { KiroSim, type SimPhase } from "./KiroSim";
 import { ShortStage, type StageHandle } from "./ShortStage";
 import "./showcase.css";
 
+/** Where the extension is published. Links only; the page never fetches them. */
+export const OPEN_VSX_URL = "https://open-vsx.org/extension/savhascelik/kiro-shorts";
+export const SOURCE_URL = "https://github.com/savhascelik/kiro-shorts";
 /** Pause between the end of a short and the start of the next one. */
 export const ADVANCE_DELAY_MS = 1200;
 
@@ -128,11 +131,21 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
     <main className={recording ? "pack-page pack-recording" : "pack-page"} data-recording={recording}>
       {recording ? null : (
         <header className="pack-header">
-          <h1>kiro-shorts</h1>
-          <p>
-            What did Kiro do while you were away? Pick a prompt and press Run in Kiro: the page replays what the extension records, then the short plays
-            in the side panel. Or pick a short and just watch.
-          </p>
+          <div>
+            <h1>Kiro Shorts</h1>
+            <p>
+              What did Kiro do while you were away? Pick a prompt and press Run in Kiro: the page replays what the extension records, then the short
+              plays in the side panel. Or pick a short and just watch.
+            </p>
+          </div>
+          <div className="pack-links">
+            <a className="pack-install" href={OPEN_VSX_URL} target="_blank" rel="noopener noreferrer">
+              Install from Open VSX
+            </a>
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+              Source on GitHub
+            </a>
+          </div>
         </header>
       )}
       <section className="pack-main">
@@ -194,8 +207,12 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
             ))}
           </ul>
           <p>
-            {muted ? "Muted. " : ""}Everything on this page is a local file: no server, no tracking. Shorts marked curated were written by hand from the real
-            story data; the rest were written by the narrator.
+            {muted ? "Muted. " : ""}Everything on this page is a static file: no server, no tracking. Shorts marked curated were written from the real story
+            data of this repository, not by the extension's own narrator. To make shorts of your own work,{" "}
+            <a href={OPEN_VSX_URL} target="_blank" rel="noopener noreferrer">
+              install Kiro Shorts from Open VSX
+            </a>
+            .
           </p>
         </footer>
       )}

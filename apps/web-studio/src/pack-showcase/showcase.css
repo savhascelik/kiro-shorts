@@ -1,7 +1,13 @@
 /* Static showcase page. The reel canvas carries the persona styling; the page
-   around it stays plain and dark so the short is the centre of attention. */
+   around it stays plain and dark so the short is the centre of attention.
+   The stage is sized from the viewport height, so the whole short is always
+   visible: wide screens show list, simulated IDE and short side by side;
+   narrow screens put the short first and stack the rest below it. */
 :root {
   color-scheme: dark;
+  /* Height the page chrome takes above and around the stage on wide screens. */
+  --chrome: 164px;
+  --accent: #7c4dff;
 }
 body {
   margin: 0;
@@ -10,38 +16,70 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .pack-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px;
+  gap: 14px;
+  padding: 16px 20px;
   box-sizing: border-box;
 }
-.pack-header h1 {
-  margin: 0 0 4px;
-  font-size: 22px;
+.pack-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
 }
-.pack-header p,
-.pack-footer p {
+.pack-header h1 {
   margin: 0;
-  max-width: 70ch;
+  font-size: 20px;
+}
+.pack-header p {
+  margin: 2px 0 0;
+  max-width: 72ch;
   color: #a8a8b8;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
+}
+.pack-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pack-links a {
+  padding: 7px 14px;
+  border: 1px solid #44445a;
+  border-radius: 6px;
+  color: #e8e8f0;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pack-links a.pack-install {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.pack-links a:focus-visible,
+.pack-list button:focus-visible,
+.pack-start:focus-visible,
+.sim-run:focus-visible,
+.sim-skip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .pack-main {
-  flex: 1;
-  display: flex;
-  gap: 24px;
-  min-height: 0;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 240px minmax(280px, 520px) auto;
+  justify-content: center;
+  align-items: start;
+  gap: 20px;
 }
 .pack-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 240px;
-  flex: none;
 }
 .pack-list button {
   text-align: left;
@@ -58,11 +96,6 @@ body {
   background: #20202c;
   border-color: #55556a;
 }
-.pack-list button:focus-visible,
-.pack-start:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
 .pack-list-title {
   display: block;
   font-size: 14px;
@@ -75,7 +108,6 @@ body {
   color: #9a9aac;
 }
 .pack-stage-frame {
-  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -86,6 +118,7 @@ body {
   justify-content: space-between;
   align-items: center;
   align-self: stretch;
+  min-height: 20px;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -94,16 +127,47 @@ body {
 .pack-badge {
   padding: 2px 8px;
   border-radius: 10px;
-  background: #7c4dff;
+  background: var(--accent);
   color: #fff;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
+.pack-stage {
+  position: relative;
+  height: min(calc(100dvh - var(--chrome)), 900px);
+  aspect-ratio: 9 / 16;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pack-stage-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #8a8a9a;
+  font-size: 14px;
+}
+.pack-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 0;
+  font: 600 18px system-ui, sans-serif;
+  cursor: pointer;
+}
+.pack-start span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #c8c8d8;
+}
 .sim {
-  flex: 1;
-  min-width: 280px;
-  max-width: 520px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -112,6 +176,7 @@ body {
   border: 1px solid #2a2a38;
   border-radius: 8px;
   font-size: 14px;
+  min-width: 0;
 }
 .sim-bar {
   margin: 0 -16px;
@@ -136,6 +201,7 @@ body {
 }
 .sim-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .sim-run,
@@ -149,8 +215,8 @@ body {
   cursor: pointer;
 }
 .sim-run {
-  background: #7c4dff;
-  border-color: #7c4dff;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
   font-weight: 600;
 }
@@ -158,22 +224,20 @@ body {
   opacity: 0.7;
   cursor: default;
 }
-.sim-run:focus-visible,
-.sim-skip:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
 .sim-log {
   margin: 0;
   padding: 0;
-  min-height: 220px;
+  min-height: 200px;
   list-style: none;
   font: 12px/1.6 ui-monospace, "Cascadia Code", monospace;
 }
 .sim-log li {
   display: grid;
-  grid-template-columns: 130px 1fr;
+  grid-template-columns: 124px minmax(0, 1fr);
   gap: 8px;
+}
+.sim-log-text {
+  overflow-wrap: anywhere;
 }
 .sim-log-label {
   color: #b39ddb;
@@ -186,39 +250,6 @@ body {
   color: #fff;
   font-weight: 700;
 }
-.pack-stage {
-  position: relative;
-  height: min(86vh, 960px);
-  aspect-ratio: 9 / 16;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.pack-stage-loading {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: #8a8a9a;
-  font-size: 14px;
-}
-.pack-start {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  gap: 6px;
-  width: 100%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  border: 0;
-  font: 600 20px system-ui, sans-serif;
-  cursor: pointer;
-}
-.pack-start span {
-  font-size: 13px;
-  font-weight: 400;
-  color: #c8c8d8;
-}
 .pack-footer ul {
   display: flex;
   flex-wrap: wrap;
@@ -229,6 +260,16 @@ body {
   font-size: 13px;
   color: #a8a8b8;
 }
+.pack-footer p {
+  margin: 0;
+  max-width: 80ch;
+  color: #a8a8b8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pack-footer a {
+  color: #c9b8ff;
+}
 kbd {
   padding: 1px 6px;
   border: 1px solid #44445a;
@@ -237,35 +278,68 @@ kbd {
   color: #e8e8f0;
   font: 12px ui-monospace, monospace;
 }
+/* Recording mode: only the short, full height, on black. */
 .pack-recording {
   padding: 0;
   gap: 0;
   background: #000;
-  height: 100vh;
+  height: 100dvh;
   min-height: 0;
   cursor: none;
 }
 .pack-recording .pack-main {
-  align-items: stretch;
+  display: flex;
+  justify-content: center;
   height: 100%;
 }
 .pack-recording .pack-stage {
-  height: 100vh;
+  height: 100dvh;
   border-radius: 0;
 }
+/* Narrow screens: the short first, sized to fit both width and height. */
 @media (max-width: 1060px) {
   .pack-main {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
   }
-  .pack-list,
-  .sim {
-    width: auto;
-    max-width: none;
+  .pack-stage-frame {
+    order: -1;
   }
-  .pack-stage {
+  .pack-page:not(.pack-recording) .pack-stage {
     height: auto;
-    width: min(100%, 420px);
-    margin: 0 auto;
+    width: min(100%, 440px, calc((100dvh - 96px) * 9 / 16));
+  }
+  .pack-panel-bar {
+    align-self: center;
+    width: min(100%, 440px, calc((100dvh - 96px) * 9 / 16));
+  }
+  .sim,
+  .pack-list {
+    width: min(100%, 640px);
+    justify-self: center;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 560px) {
+  .pack-page {
+    padding: 12px;
+  }
+  .pack-header h1 {
+    font-size: 18px;
+  }
+  .pack-links {
+    width: 100%;
+  }
+  .pack-links a {
+    flex: 1;
+    text-align: center;
+  }
+  .sim-log li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 4px;
+  }
+  .pack-footer ul {
+    display: none;
   }
 }

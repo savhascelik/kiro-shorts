@@ -2,103 +2,66 @@
 
 What did Kiro do while you were away? Watch it in 30 seconds.
 
-Kiro Shorts is an extension for Kiro IDE (and VS Code with the Kiro extension). It records each Kiro prompt as a local episode, groups the episodes into stories (a whole workflow run, or a series of prompts), and plays each story as a narrated, animated 9:16 short beside your code. A character narrator tells it: what you asked, what Kiro did, the one code moment that matters, and how it ended. A channel page lists every short so you can catch up on work you did not watch.
+Kiro Shorts is an extension for Kiro IDE. It records each Kiro prompt on your machine, groups the prompts into stories (a whole workflow run, or a series of prompts in one session), and turns each story into a short animated 9:16 video that plays next to your code. A character narrator tells what was asked, what Kiro changed and why, and which file to look at first. A channel page keeps every short, so you can catch up on work you did not watch.
 
-<!-- SCREENSHOT (add by hand): the Reels feed next to the editor, one short playing -->
-<!-- SCREENSHOT (add by hand): the channel page grid with New and Watched badges -->
+Install it from Open VSX: https://open-vsx.org/extension/savhascelik/kiro-shorts
 
-Everything runs on your machine. MIT licensed.
+Watch the demo in your browser: https://shorts.flownie.com
 
-## Try it without installing anything
+The project is open source under the MIT License.
 
-The static showcase plays six real shorts about this repository's own Kiro history, with a neural English voice and captions lit word by word. It needs no Kiro, no Kiro CLI, no credits and no model download: the voice is pre-generated audio that ships in `showcase/demo-pack/`.
+## Try it
 
-The six demo shorts are curated: their storyboards and scene scripts were written in English from real recorded stories of this repository, following the narrator prompt and checked by the same validators, because the AI shorts in the author's own cache were in Turkish. Each one is marked `curated: true` in `showcase/demo-pack/manifest.json`. Shorts you make with the extension are written by your own Kiro CLI session or the template narrator.
+The quickest way is the web showcase. Pick one of six stories, press Run in Kiro, and the page replays what the extension records (the prompt hook, the tools, the git diff, the end of the turn) before the short plays in a side panel. It needs no Kiro, no account and no download.
 
-```text
-pnpm install
-pnpm --filter @kiro-shorts/web-studio build:showcase     # writes apps/web-studio/dist/showcase/
-pnpm --filter @kiro-shorts/web-studio preview:showcase   # serves it, open the printed URL
-```
+The six demo shorts are curated. Their storyboards and scenes were written in English from real recorded stories of this repository, following the narrator prompt and checked by the same validators, because the AI shorts in the author's own cache were in Turkish. Each one is marked `curated: true` in `showcase/demo-pack/manifest.json`. Shorts you make with the extension are written by your own Kiro CLI session or by the built-in template narrator.
 
-`apps/web-studio/dist/showcase/` is a folder of static files (`index.html`, `assets/`, `demo-pack/`) with relative URLs. Copy it to any static host, or serve it with any file server (`file://` does not work, the page fetches its own files). The page makes no request except for its own files.
+To try it inside Kiro IDE without any work of your own, install the extension and run **Kiro Shorts: Demo Mode (Bundled Shorts)** from the Command Palette. It plays the same six shorts with their voice and needs no Kiro CLI, no credits and no model download.
 
-Keys: `Space` or `K` play/pause, `N` / `P` or the arrows next/previous, `1` to `9` jump, `M` mute, `F` fullscreen, `R` recording mode.
+## Install
 
-Recording mode (`R`, or open the page with `?record`) shows only the short on black, with no controls and no cursor, and plays through the whole pack. Add `?loop` to start over after the last short. The first key press or click starts playback; browsers need it before they play sound.
+Install **Kiro Shorts** from Open VSX in Kiro IDE (Extensions view, search "Kiro Shorts"), or install a `.vsix` with Extensions: Install from VSIX. Then open the Kiro Shorts icon in the Activity Bar. A single setup screen asks where to record (all Kiro windows or this workspace), when to make shorts, which narrator to use and which sounds to play. Nothing is written to disk before you press Save.
 
-## Install the extension
-
-1. `pnpm install && pnpm build`
-2. `pnpm --filter @kiro-shorts/ide-extension package:vsix` writes `dist/ide-extension/kiro-shorts-<version>.vsix`.
-3. In Kiro: Extensions, `...`, Install from VSIX.
-4. Open the Kiro Shorts icon in the Activity Bar and follow the one-screen setup. Nothing is written before you press **Save**.
-
-Requirements: Node.js 20.19 or later on PATH (the hooks run the recorder with `node`) and a trusted workspace. Kiro CLI is optional and only needed for AI narration. The extension's own README is `apps/ide-extension/README.md`.
-
-### Demo mode
-
-The extension can play the same demo pack inside the IDE, so a new user (or a judge) sees finished shorts before any of their own work exists. The pack is `showcase/demo-pack/`; the extension reads it from the .vsix. To start it, open the Command Palette and run **Kiro Shorts: Demo Mode (Bundled Shorts)**. A banner above the feed marks the demo and has a button to leave it. Demo mode needs no Kiro CLI, no credits and no model download, and it never touches your own shorts.
+You need Node.js 20.19 or later on your PATH, because the hooks run a small Node script, and a trusted workspace. Kiro CLI is optional. With it signed in, an AI model writes the narration once per story with your own Kiro credits. Without it, a template narrator writes the shorts.
 
 ## How it works
 
-1. **Hooks record.** Kiro hooks (`UserPromptSubmit`, `PostToolUse`, `Stop`) run a small Node recorder that writes one episode per prompt to a git-ignored `.kiro/episodes/` folder: redacted prompt, tool names, changed files, a working-tree diff.
-2. **Stories group.** Episodes become stories. Workflow step briefs and notifications are folded into one story; they never show up as your prompts.
-3. **A narrator writes.** The `reel-director` writes the story: a title, a persona, one line per beat, and a scene script. In the extension this is `kiro-cli chat --no-interactive`, one call per story, on a small redacted digest.
-4. **A validator checks.** The reply is plain JSON checked against a fixed vocabulary (`packages/scene-script`). Code from a model is never run. If the scenes are invalid they go back once with the list of problems, then a deterministic script takes over.
-5. **The player draws.** Sets, characters, props and effects are procedural SVG (`packages/reel-player`). Numbers on screen come from the story card. Code appears as the real, redacted change, animated with Shiki Magic Move.
-6. **The voice speaks.** Local system voices by default. English can use a neural voice (Kokoro through HeadTTS, MIT, no eSpeak) that you opt into.
+Kiro hooks run a small recorder on `UserPromptSubmit`, `PostToolUse` and `Stop`. For each prompt it stores the redacted prompt, the tool names, the changed files and a snapshot of the working tree, in a git-ignored `.kiro/episodes/` folder. The snapshot uses a temporary git index, so your own index and history are never touched.
 
-Repository layout:
+The extension groups these episodes into stories. A workflow run with many steps becomes one story, and internal step briefs and notifications never appear as your prompts. When a story is complete, the narrator receives a small redacted digest of it and returns a storyboard and a scene script as JSON. The scene script uses a fixed vocabulary of sets, characters, props and camera moves, and every reply is validated. The model never writes code that runs. If the reply is not valid, the extension asks for one correction and then falls back to a scene script of its own.
 
-| Path | What it holds |
-| --- | --- |
-| `apps/ide-extension` | The extension: recorder, story engine, narrator paths, feed, channel page |
-| `apps/web-studio` | Browser studio, and the static showcase (`src/pack-showcase/`) |
-| `packages/core-parser` | Git diff and `.kiro/` parsing, secret redaction |
-| `packages/scene-script` | The scene language: schema, validator, fallback, director's guide |
-| `packages/reel-player` | Frame clock, player, reel compositions, animated shot library |
-| `showcase/demo-pack/` | The demo pack: shorts, neural audio, word times |
-| `spikes/headtts/` | HeadTTS tooling and `make-demo-pack.mjs`, which generated the audio |
+The player draws everything in code as SVG and animates the real code change with Shiki Magic Move. Sound is the system voice by default. English can use an optional neural voice (Kokoro through HeadTTS), which downloads an 88 MB model once after you agree to it on the setup screen.
 
 ## Privacy
 
-- Local first. There is no backend, no telemetry and no upload step. The extension makes no network calls of its own.
-- Prompt text, file paths and code pass secret redaction when they are recorded, and again before they are shown, copied or narrated.
-- The only content that leaves your machine is the redacted story digest, sent by your own Kiro CLI to your own Kiro account, pasted by you into Kiro chat, or sent by the IDE to a language model you picked. AI narration is opt-in on the setup screen and uses your Kiro credits once per story.
-- The neural voice is opt-in too. It needs an 88 MB model download that happens only after you choose it and press Save. Without it, the extension speaks with voices already installed on your computer. The demo pack's audio is pre-generated and needs no download.
-- Deleting a short removes only its cached file. Your code and episodes are not touched.
-
-## Licences
-
-MIT (see `LICENSE`). Third-party notices: `apps/ide-extension/THIRD_PARTY_NOTICES.md` (React, Shiki, codicons) and `packages/narrator-voice/THIRD_PARTY_NOTICES.md`. The neural voice is Kokoro-82M (Apache-2.0) run through HeadTTS (MIT, CMUdict-based G2P); the spike report `docs/tts-spike-headtts.md` lists every licence in the chain and why eSpeak NG (GPL-3.0) is left out. The Remotion player was replaced by our own MIT `@kiro-shorts/reel-player` for licence reasons.
+There is no backend, no telemetry and no upload. Prompts, paths and code are redacted when they are recorded and again before they are shown or narrated. The only content that leaves your machine is the redacted story digest, and only when you use AI narration: it goes through your own Kiro CLI to your Kiro account, into Kiro chat when you paste it there yourself, or to a language model the IDE offers if you pick one. The neural voice model is the one download the extension makes, and only after you choose it. Deleting a short removes only that short; the extension never changes your code.
 
 ## How we used Kiro
 
-Kiro Shorts was built with Kiro and is built from Kiro's own traces. The evidence is in the repository.
+The extension is built on Kiro's own features, and the repository was built with Kiro.
 
-- **Specs.** `.kiro/specs/` holds requirements, design and tasks for the monorepo foundation, the core parser, the web studio feed and the narrator voice. A hook, `.kiro/hooks/test-after-task.json`, runs the whole test suite after every completed spec task.
-- **Steering.** `.kiro/steering/` has seven files (`product`, `tech`, `structure`, `reel-rendering`, `scene-language`, `ide-extension`, `narrator-personas`). Three of them (`reel-rendering`, `scene-language`, `ide-extension`) load only for matching paths, so the agent gets scene rules when it edits the scene language and extension rules when it edits the extension. The tech file pins versions and records excluded upgrades.
-- **Hooks as the product's input.** The extension's recorder is a set of Kiro hooks. We probed the real payloads in Kiro IDE and found that the docs and the IDE differ: `UserPromptSubmit` carries the prompt in the STDIN field `prompt` and does not set `USER_PROMPT`; `Stop` has no final message; `SubagentStop` does not exist in the IDE. We also observed that Kiro IDE loads hooks from the global `~/.kiro/hooks/`, although the docs state this only for the CLI. That is why one install can record every Kiro window without adding files to repositories. The contract is written down in `.kiro/steering/ide-extension.md`.
-- **A custom agent.** `.kiro/agents/reel-director.md` is a Kiro custom subagent with read and write tools and the persona steering as a resource. It wrote the narrated showcase storyboard; a check then confirms it changed nothing but narration fields.
-- **Workflows.** Large changes (v0.2, v0.3, v0.4, this submission) were built as multi-step Kiro workflows in separate git worktrees, with review steps. Those runs are also the material for the demo shorts: "Four features and a new channel" is a 240-file workflow run.
-- **Headless Kiro CLI.** The extension narrates by running `kiro-cli chat --no-interactive` as a background child process, one call per story. We checked its real output shape (`whoami` in CLI 2.27 prints `accountType`, `provider`, `email` at the top level) after the first version guessed wrong. One of the demo shorts tells that story.
-- **Lessons learned as steering.** `.kiro/steering/lessons-learned.md` records mistakes and surprises (hook facts, licence traps such as phonemizer's GPL-3.0, Windows shell limits) so the next session does not repeat them. It is a local file in the author's checkout and is not part of this repository snapshot.
+Hooks are the product's input. Kiro's v1 hook format is shared by the IDE and the CLI, and both load global hooks from `~/.kiro/hooks/` ([Kiro docs](https://kiro.dev/docs/ide/whats-new-v1/hooks/)). Kiro Shorts installs its hooks there once, so every Kiro window is recorded without adding files to your repositories. Before relying on any field we recorded real payloads with a temporary probe hook (`.kiro/hooks/episode-probe.json`, now disabled). That is how we learned that in Kiro IDE the prompt arrives in the STDIN field `prompt` and the `USER_PROMPT` variable is not set, and that `Stop` carries no final message.
 
-## Development
+Narration runs Kiro CLI in headless mode (`kiro-cli chat --no-interactive`) as a background process, one call per story, with tools turned off. We checked the CLI's real output before trusting it: in version 2.27, `whoami` prints `accountType`, `provider` and `email` at the top level, and our first version, which expected an `account` field, took every signed-in user for signed out. One of the demo shorts tells that story. Users without Kiro CLI can paste the same narrator prompt into Kiro chat, and the extension picks up the reply file.
+
+Specs in `.kiro/specs/` cover the monorepo foundation, the core parser, the web studio feed and the narrator voice, and `.kiro/hooks/test-after-task.json` runs the test suite after every finished spec task. Steering in `.kiro/steering/` holds the product, tech and structure rules, plus files that load only for matching paths (the extension, reel rendering, the scene language). A custom agent, `.kiro/agents/reel-director.md`, wrote the first narrated showcase, and its rules became the narrator prompt the extension sends. The larger releases were built as multi-step Kiro workflows in separate git worktrees with review steps. `.kiro/steering/lessons-learned.md` records the mistakes and surprises we hit along the way, so later sessions did not repeat them.
+
+## Repository layout
+
+`apps/ide-extension` is the extension. `apps/web-studio` is the browser studio and the static showcase. `packages/core-parser` parses git diffs and `.kiro/` files and redacts secrets. `packages/scene-script` defines the scene language and its validator. `packages/reel-player` is the frame clock, the player and the animated character and set library. `showcase/demo-pack/` holds the six demo shorts with their audio, and `spikes/headtts/` the tooling that generated that audio.
+
+## Build from source
 
 ```text
 pnpm install
-pnpm build        # every package and the studio (the static showcase has its own build:showcase)
-pnpm test         # vitest in single-run mode, every package
-pnpm typecheck
+pnpm build
+pnpm test
+pnpm --filter @kiro-shorts/ide-extension package:vsix
+pnpm --filter @kiro-shorts/web-studio build:showcase
 ```
 
-Regenerating the demo audio (needs about 90 MB of model files, fetched once into `spikes/headtts/node_modules/`):
+The `.vsix` is written to `dist/ide-extension/`. The showcase is written to `apps/web-studio/dist/showcase/` as static files; serve it over HTTP (it does not work from `file://`). In the showcase, `?record` shows only the short on black for screen recording.
 
-```text
-cd spikes/headtts
-pnpm install --ignore-workspace
-node download.mjs --dtype q8 --voices bm_george,am_puck,af_nicole
-node make-demo-pack.mjs
-```
+## License
+
+MIT, see `LICENSE`. Third-party notices are in `apps/ide-extension/THIRD_PARTY_NOTICES.md` and `packages/narrator-voice/THIRD_PARTY_NOTICES.md`. The neural voice is Kokoro-82M (Apache-2.0) run through HeadTTS (MIT); `docs/tts-spike-headtts.md` lists every licence in that chain and explains why eSpeak NG (GPL-3.0) is not used.

@@ -47,8 +47,10 @@ the observed facts behind it (Kiro IDE, 2026-11-30):
   250 ms for `Stop` with a snapshot); rendering and voice run elsewhere.
 - Kiro IDE does load global hooks from `~/.kiro/hooks/` (observed
   2026-12-01: a global-scope `UserPromptSubmit` and `PostToolUse` arrived in a
-  running IDE session), although the docs only state it for CLI V3. A global
-  install records every Kiro window without adding files to repositories.
+  running IDE session). The IDE 1.0 hooks page documents the shared v1 format
+  and global hooks for every surface; earlier we misread it as CLI-only. A
+  global install records every Kiro window without adding files to
+  repositories.
 - Hooks also fire in workflow-step and subagent sessions, and workflow
   notifications to the orchestrator arrive as `UserPromptSubmit` prompts. In
   v0.1 the episode list filled up with internal step briefs ("Review the whole
