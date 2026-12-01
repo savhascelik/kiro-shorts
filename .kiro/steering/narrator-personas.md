@@ -48,14 +48,16 @@ The IDE extension narrates one short per story (a workflow run or a session of K
 - Mood is one of `triumphant`, `eerie`, `playful`, `calm`; it picks the music bed.
 - The template narrator picks `crypt-keeper` when a test run failed, `ghost` when every changed file is Markdown, else `mad-scientist`.
 - The same prompt and reply contract serve Kiro CLI, "Narrate in Kiro chat" (the reply is written to a file) and IDE models (`lm:<id>`).
-- When animated shorts are on (`kiroShorts.shorts.animated`), the reply may also carry `scenes`: one shot per beat in the scene language (`.kiro/steering/scene-language.md`), with the cast, set, props and effects as plain vocabulary words. Headlines and labels follow the speakable rules above. A bad shot is replaced by its deterministic fallback shot; the storyboard alone decides whether the reply is usable.
+- When animated shorts are on (`kiroShorts.shorts.animated`), the reply may also carry `scenes`: one shot per beat in the scene language (`.kiro/steering/scene-language.md`), with the cast, set, props and effects as plain vocabulary words. Headlines and labels follow the speakable rules above. The prompt also carries the director's guide. When the scenes fail validation, the narrator is asked once for corrected scenes (Kiro CLI and IDE models only); a shot that is still bad is replaced by its deterministic fallback shot. The storyboard alone decides whether the reply is usable, and the repair never changes it.
 
 Speech uses local `speechSynthesis` voices of the narration language with per-persona prosody. This table must match `PERSONA_PROSODY` in `apps/ide-extension/src/webview/audio/persona-voice.ts`:
 
-| Persona | Rate | Pitch | Preferred voice names, in order | Words per second (beat length) |
-| --- | --- | --- | --- | --- |
-| `crypt-keeper` | 0.85 | 0.6 | David, George, Daniel, Mark, "male" | 2.3 |
-| `mad-scientist` | 1.12 | 1.35 | Mark, David, Guy, "male" | 2.9 |
-| `ghost` | 0.82 | 1.15 | Zira, Susan, Hazel, Aria, Jenny, "female" | 2.1 |
+| Persona | Rate | Pitch | Lead (ms) | Gap (ms) | Preferred voice names, in order | Words per second (beat length) | Pause frames |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `crypt-keeper` | 0.85 | 0.95 | 250 | 450 | David, George, Daniel, Mark, Tolga, Ahmet, Pablo, Jorge, "male" | 2.3 | 21 |
+| `mad-scientist` | 1.12 | 1.05 | 0 | 150 | Mark, David, Guy, Ahmet, Tolga, Raul, Pablo, "male" | 2.9 | 5 |
+| `ghost` | 0.82 | 1.0 | 400 | 600 | Zira, Susan, Hazel, Aria, Jenny, Emel, Helena, Laura, Sabina, "female" | 2.1 | 30 |
 
-A persona without a matching name takes the first local voice of the language; with no local voice of the language there is no speech. A beat lasts its word count divided by the persona's words per second, plus 1 s of pause (`BEAT_PAD_FRAMES` in `src/webview/reel/story-timeline.ts`), clamped to 3 to 10 s (code beats at least 6 s).
+Pitch stays within 0.95 to 1.05: system voices such as Microsoft Tolga (Turkish) sound broken at 0.6 or 1.35. Personas differ by rate and pauses instead. `speakLine` (`src/webview/audio/speech.ts`) splits a line into sentences, speaks the first after the lead and each next one a gap after the previous one ends. Name hints only order the voices inside the narration language.
+
+A persona without a matching name takes the first local voice of the language; with no local voice of the language there is no speech. A beat lasts its word count divided by the persona's words per second, plus 1 s of pause (`BEAT_PAD_FRAMES`) and the persona's pause frames (`PAUSE_FRAMES`, its lead plus gap at 30 fps), both in `src/webview/reel/story-timeline.ts`, clamped to 3 to 10 s (code beats at least 6 s).
