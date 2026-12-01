@@ -24,11 +24,12 @@ export const ES: TemplatePhrases = {
     (words) => `Mira de cerca el archivo ${words}.`,
     (words) => `El corazón de todo late en el archivo ${words}.`,
   ],
-  result: [
-    (added, removed) => `${plural(added, "línea añadida", "líneas añadidas")}, ${plural(removed, "eliminada", "eliminadas")}.`,
-    (added, removed) => `El balance: ${plural(added, "línea añadida", "líneas añadidas")} y ${plural(removed, "eliminada", "eliminadas")}.`,
-    (added, removed) => `Llegaron ${plural(added, "línea nueva", "líneas nuevas")} y ${removed === 1 ? "se fue una" : `se fueron ${removed}`}.`,
+  review: [
+    (words) => `Revisa primero el archivo ${words}.`,
+    (words) => `Empieza la revisión por el archivo ${words}.`,
+    (words) => `El archivo ${words} concentra el cambio, míralo primero.`,
   ],
+  reviewDiff: "Revisa los cambios con calma.",
   failed: (runs) => (runs === 1 ? "Falló una ejecución de pruebas." : `Fallaron ${runs} ejecuciones de pruebas.`),
   passed: "Las pruebas pasaron.",
   personas: {

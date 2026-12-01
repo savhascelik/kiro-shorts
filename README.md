@@ -13,6 +13,8 @@ Everything runs on your machine. MIT licensed.
 
 The static showcase plays six real shorts about this repository's own Kiro history, with a neural English voice and captions lit word by word. It needs no Kiro, no Kiro CLI, no credits and no model download: the voice is pre-generated audio that ships in `showcase/demo-pack/`.
 
+The six demo shorts are curated: their storyboards and scene scripts were written in English from real recorded stories of this repository, following the narrator prompt and checked by the same validators, because the AI shorts in the author's own cache were in Turkish. Each one is marked `curated: true` in `showcase/demo-pack/manifest.json`. Shorts you make with the extension are written by your own Kiro CLI session or the template narrator.
+
 ```text
 pnpm install
 pnpm --filter @kiro-shorts/web-studio build:showcase     # writes apps/web-studio/dist/showcase/
@@ -36,7 +38,7 @@ Requirements: Node.js 20.19 or later on PATH (the hooks run the recorder with `n
 
 ### Demo mode
 
-The extension can play the same demo pack inside the IDE, so a new user (or a judge) sees finished shorts before any of their own work exists. The pack is `showcase/demo-pack/`; the extension reads it from the .vsix. The exact entry point of Demo mode is described in the extension README once that change is merged.
+The extension can play the same demo pack inside the IDE, so a new user (or a judge) sees finished shorts before any of their own work exists. The pack is `showcase/demo-pack/`; the extension reads it from the .vsix. To start it, open the Command Palette and run **Kiro Shorts: Demo Mode (Bundled Shorts)**. A banner above the feed marks the demo and has a button to leave it. Demo mode needs no Kiro CLI, no credits and no model download, and it never touches your own shorts.
 
 ## How it works
 

@@ -24,7 +24,10 @@ export interface TemplatePhrases {
   work: readonly ((facts: StoryFacts) => string)[];
   /** `words` is the file name as words. */
   code: readonly ((words: string) => string)[];
-  result: readonly ((added: number, removed: number) => string)[];
+  /** Where to look first; `words` is the most important changed file as words. */
+  review: readonly ((words: string) => string)[];
+  /** Said instead of `review` when no file name is known. */
+  reviewDiff: string;
   failed: (runs: number) => string;
   passed: string;
   personas: Readonly<Record<Persona, PersonaLines>>;

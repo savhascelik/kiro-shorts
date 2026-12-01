@@ -30,7 +30,7 @@ describe("templateStoryboard", () => {
     expect(board.beats.map((beat) => beat.kind)).toEqual(["hook", "work", "code", "result"]);
     expect(board.beats[1]?.narration).toMatch(/6 workflow steps.* 2 files\./);
     expect(board.beats[2]?.narration).toContain("event record file.");
-    expect(board.beats[3]?.narration).toMatch(/^.*270 .*4 .*1 test run failed\./);
+    expect(board.beats[3]?.narration).toMatch(/^1 test run failed\. .*group stories file/);
   });
   it("narrates a docs-only session as the ghost", () => {
     const story = sessionStory("Rewrite product.md for the story feed.");
@@ -82,7 +82,7 @@ describe("templateStoryboard", () => {
     expect(board.language).toBe("tr");
     expect(board.beats[1]?.narration).toMatch(/6 workflow adımı.* 2 dosya/);
     expect(board.beats[2]?.narration).toContain("event record dosyas");
-    expect(board.beats[3]?.narration).toMatch(/270 .*4 .*1 test çalıştırması başarısız oldu\./);
+    expect(board.beats[3]?.narration).toMatch(/^1 test çalıştırması başarısız oldu\. .*group stories dosya/);
   });
   it("narrates in Spanish when the narration language is es", () => {
     const story = sessionStory("Add the story engine.", { passed: 2, failed: 0 });
@@ -90,7 +90,7 @@ describe("templateStoryboard", () => {
     expectSpeakable(board);
     expect(board.language).toBe("es");
     expect(board.beats[1]?.narration).toMatch(/1 prompt.* 2 archivos/);
-    expect(board.beats.at(-1)?.narration).toMatch(/270 líneas .*Las pruebas pasaron\./);
+    expect(board.beats.at(-1)?.narration).toMatch(/group stories.*Las pruebas pasaron\./);
   });
   it("has speakable Turkish and Spanish persona lines for every persona", () => {
     for (const language of ["tr", "es"] as const) {

@@ -25,7 +25,10 @@ function rules(language: string): string[] {
     `- Write ${MIN_BEATS} to ${MAX_BEATS} beats. The first beat has kind "hook", the last has kind "result", the beats between have kind "work" or "code".`,
     '- At most one beat has kind "code", and only together with "codeMoment": the index of the hunk in the digest it talks about. Without a code beat, codeMoment is null.',
     `- The title has at most ${MAX_TITLE_CHARS} characters and no line break.`,
-    "- Say what was done and what the result is. Keep the Halloween mood light and playful. No gore.",
+    "- Do not count files or lines: the numbers are already on screen. Say what changed and why, in plain words a developer can act on.",
+    "- In the work and code beats, name the logic the change adds, such as a check, a guard, a fallback, a limit or a new step, using the ask, the step labels, the file names and the hunks in the digest.",
+    "- The result beat tells the developer what to look at next: the most important or riskiest changed file, and the failing tests first when the digest has any. Never claim something was verified when the digest does not show it.",
+    "- Keep the Halloween mood light and playful. No gore.",
     "- Pick the one persona that fits the story best, and a mood: triumphant, eerie, playful or calm.",
   ];
 }
@@ -46,9 +49,9 @@ function exampleBoard(language: NarrationLanguage): string {
       mood: "triumphant",
       beats: [
         { kind: "hook", narration: "The recorder could not tell a passing test from a failing one. Tonight it learns." },
-        { kind: "work", narration: "Three workflow steps rewired the recorder and the story model." },
-        { kind: "code", narration: "Here the recorder reads the exit code of every test run." },
-        { kind: "result", narration: "Two hundred lines in, the tests passed. It lives!" },
+        { kind: "work", narration: "Now every test command is spotted by name, so stories know when the tests passed." },
+        { kind: "code", narration: "Here the recorder reads only the exit code and keeps no output, so no secret leaks." },
+        { kind: "result", narration: "The tests passed. Review the event record module first, it decides what counts as a test. It lives!" },
       ],
       codeMoment: 0,
     },

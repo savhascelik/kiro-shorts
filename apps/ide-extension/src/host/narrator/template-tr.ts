@@ -20,11 +20,12 @@ export const TR: TemplatePhrases = {
     (words) => `Şimdi ${words} dosyasına yakından bak.`,
     (words) => `İşin kalbi ${words} dosyasında atıyor.`,
   ],
-  result: [
-    (added, removed) => `${added} satır eklendi, ${removed} satır silindi.`,
-    (added, removed) => `Hesap şöyle: ${added} satır geldi, ${removed} satır gitti.`,
-    (added, removed) => `Sonuçta ${added} yeni satır, ${removed} silinen satır.`,
+  review: [
+    (words) => `İncelemeye ${words} dosyasından başla.`,
+    (words) => `Önce ${words} dosyasına bak.`,
+    (words) => `En büyük değişiklik ${words} dosyasında, oraya dikkat et.`,
   ],
+  reviewDiff: "Değişikliklere dikkatlice bir göz at.",
   failed: (runs) => `${runs} test çalıştırması başarısız oldu.`,
   passed: "Testler geçti.",
   personas: {

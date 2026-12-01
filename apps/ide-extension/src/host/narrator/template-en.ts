@@ -22,11 +22,12 @@ export const EN: TemplatePhrases = {
     (words) => `Look closely at the ${words} file.`,
     (words) => `The heart of it beats in the ${words} file.`,
   ],
-  result: [
-    (added, removed) => `${plural(added, "line", "lines")} in, ${removed} out.`,
-    (added, removed) => `The tally: ${plural(added, "line", "lines")} added, ${removed} removed.`,
-    (added, removed) => `${plural(added, "new line", "new lines")} arrived and ${removed} left.`,
+  review: [
+    (words) => `Review the ${words} file first.`,
+    (words) => `Start your review with the ${words} file.`,
+    (words) => `The ${words} file carries the most change, look there first.`,
   ],
+  reviewDiff: "Give the diff a careful look.",
   failed: (runs) => `${plural(runs, "test run", "test runs")} failed.`,
   passed: "The tests passed.",
   personas: TEMPLATE_LINES,

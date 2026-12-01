@@ -9,6 +9,7 @@ import {
 } from "../../shared/story";
 import type { Story, StoryMember } from "./group-stories";
 import { storyTitle } from "./story-text";
+import { areaTitle, isInstructionLike } from "./title-guard";
 import { turnKind } from "./turn-kind";
 /** Title of a story without any usable prompt. */
 export const FALLBACK_TITLE = "Kiro session";
@@ -41,15 +42,21 @@ function workflowName(members: readonly StoryMember[]): string {
   }
   return "";
 }
-/** Title of story from its best prompt or workflow name, or a fallback. */
+/**
+ * Title of story from its best prompt or workflow name, then from the area
+ * it changed, or a fallback. Text that reads like an agent brief or a system
+ * message is never a title (title-guard.ts).
+ */
 export function titleOf(story: Story): string {
   for (const prompt of titlePrompts(story.members)) {
-    if (prompt === null) continue;
+    if (prompt === null || isInstructionLike(prompt)) continue;
     const title = storyTitle(prompt);
-    if (title !== "") return title;
+    if (title !== "" && !isInstructionLike(title)) return title;
   }
   const name = workflowName(story.members);
-  if (name !== "") return name;
+  if (name !== "" && !isInstructionLike(name)) return name;
+  const area = areaTitle(story.members);
+  if (area !== "") return storyTitle(area);
   return story.kind === "workflow-run" ? RUN_FALLBACK_TITLE : FALLBACK_TITLE;
 }
 export function buildStoryCard(story: Story, input: StoryCardInput): StoryCard {

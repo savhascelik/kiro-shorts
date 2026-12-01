@@ -67,10 +67,26 @@ function cutWords(text: string, max: number): string {
   const space = head.lastIndexOf(" ");
   return space > 0 ? head.slice(0, space) : head;
 }
-function resultLine(say: TemplatePhrases, digest: StoryDigest, id: string, added: number, removed: number, closer: string): string {
-  const parts = [variant(say.result, id, "result")?.(added, removed) ?? ""];
+/**
+ * The changed file a reviewer should open first: the one with the most
+ * changed lines, code before docs. Null when the digest names no file.
+ */
+export function keyFile(digest: StoryDigest): string | null {
+  const size = (file: StoryDigest["files"][number]): number => file.added + file.removed;
+  const isDoc = (path: string): boolean => /\.(md|txt)$/i.test(path);
+  const code = digest.files.filter((file) => !isDoc(file.path));
+  const pool = code.length > 0 ? code : digest.files;
+  const best = [...pool].sort((a, b) => size(b) - size(a) || a.path.localeCompare(b.path))[0];
+  return best === undefined ? null : best.path;
+}
+/** Failing tests first, then where to look, then the tests passing, then the closer if it fits. */
+function resultLine(say: TemplatePhrases, digest: StoryDigest, id: string, closer: string): string {
+  const parts: string[] = [];
   if (digest.tests.failed > 0) parts.push(say.failed(digest.tests.failed));
-  else if (digest.tests.passed > 0) parts.push(say.passed);
+  const path = keyFile(digest);
+  const words = path === null ? "" : cutWords(speakableText(fileWords(path)), 40);
+  parts.push(words === "" ? say.reviewDiff : (variant(say.review, id, "review")?.(words) ?? say.reviewDiff));
+  if (digest.tests.failed === 0 && digest.tests.passed > 0) parts.push(say.passed);
   return joinFit(parts.join(" "), closer);
 }
 /** The template storyboard of `story`, written because of `reason`. */
@@ -89,8 +105,6 @@ export function templateStoryboard(
   const workflow = digest.kind === "workflow-run";
   const steps = story.members.filter(({ role }) => role === "step").length;
   const facts: StoryFacts = { workflow, count: workflow ? steps : digest.turns, files: digest.totals?.files ?? digest.files.length };
-  const added = digest.totals?.added ?? digest.files.reduce((sum, file) => sum + file.added, 0);
-  const removed = digest.totals?.removed ?? digest.files.reduce((sum, file) => sum + file.removed, 0);
   const hook = variant(say.hook, id, "hook")?.(facts) ?? "";
   const beats: Beat[] = [
     { kind: "hook", narration: opener === "" ? hook : joinFit(opener, hook) },
@@ -101,7 +115,7 @@ export function templateStoryboard(
     const words = cutWords(speakableText(fileWords(hunk.path)), 40) || "changed";
     beats.push({ kind: "code", narration: (variant(say.code, id, "code")?.(words) ?? "").slice(0, TEMPLATE_LINE_CHARS) });
   }
-  beats.push({ kind: "result", narration: resultLine(say, digest, id, added, removed, closer) });
+  beats.push({ kind: "result", narration: resultLine(say, digest, id, closer) });
   const title = titleOf(story);
   return {
     v: 1,
