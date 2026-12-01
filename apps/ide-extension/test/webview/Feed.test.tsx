@@ -110,6 +110,14 @@ describe("Feed", () => {
     expect(container.textContent).toContain("Writing the short with Kiro");
     expect(labelled("Writing the short").disabled).toBe(true);
   });
+  it("asks again for the short of a story that grew, but not for one the host pushed", async () => {
+    const first = CARDS[0] as StoryCard;
+    const shorts = new Map([[first.id, { short: SHORT, writing: false }]]);
+    await render(shorts);
+    expect(posted).toEqual([]);
+    await render(shorts, [{ ...first, endedAt: first.endedAt + 60_000 }, ...CARDS.slice(1)]);
+    expect(posted).toEqual([{ type: "openStory", id: first.id }]);
+  });
   it("offers Rewrite short for an AI short", async () => {
     await render(new Map(), [CARDS[2] as StoryCard]);
     expect(labelled("Rewrite short")).toBeDefined();

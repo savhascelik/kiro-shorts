@@ -24,7 +24,8 @@ export function Feed({ cards, shorts, settings }: FeedProps) {
   const [muted, setMuted] = useState(false);
   const player = useRef<PlayerRef>(null);
   const wheelAt = useRef(-Infinity);
-  const requested = useRef(new Set<string>());
+  /** The `endedAt` each story's short was asked for (or pushed) at. */
+  const askedAt = useRef(new Map<string, number>());
   const found = cards.findIndex((card) => card.id === activeId);
   const index = found < 0 ? 0 : found;
   const card = cards[index];
@@ -37,11 +38,12 @@ export function Feed({ cards, shorts, settings }: FeedProps) {
   );
   const closeDrawer = useCallback(() => setDrawer(false), []);
   useEffect(() => {
-    if (card === undefined || shorts.has(card.id)) return;
-    // A story that grew ends later, so it is asked for again.
-    const key = `${card.id}@${card.endedAt}`;
-    if (requested.current.has(key)) return;
-    requested.current.add(key);
+    if (card === undefined) return;
+    const asked = askedAt.current.get(card.id);
+    if (asked === card.endedAt) return;
+    askedAt.current.set(card.id, card.endedAt);
+    // A short the host pushed unasked is current; a story that grew ends later, so it is asked for again.
+    if (asked === undefined && shorts.has(card.id)) return;
     postToHost({ type: "openStory", id: card.id });
   }, [card, shorts]);
   useEffect(() => {
