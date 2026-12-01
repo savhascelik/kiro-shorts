@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ASK_CHARS, MAX_DIGEST_CHARS, MAX_HUNK_LINES, buildDigest } from "../src/host/narrator/story-digest";
+import { groupStories, type Story } from "../src/host/story/group-stories";
 import type { StoryChanges } from "../src/host/story/story-changes";
+import { CREATOR, WORKTREE } from "./fixtures/workflow-continuation";
 import { CHANGES, FILES, SECRET_KEY, STATS, codeScene, runStory, sessionStory } from "./fixtures/narrator-story";
 describe("buildDigest", () => {
   it("keeps secrets and absolute paths out of the ask and the steps", () => {
@@ -14,11 +16,10 @@ describe("buildDigest", () => {
     expect(digest.ask).toContain("plan.md");
     expect(digest.ask).toContain("notes.md");
   });
-  it("summarises a workflow run: ask from the workflow brief, step labels, turns and tests", () => {
+  it("summarises a workflow run: ask from the root prompt, step labels, turns and tests", () => {
     const digest = buildDigest(runStory(), CHANGES, STATS);
     expect(digest.kind).toBe("workflow-run");
-    expect(digest.ask.startsWith("Task: turn the kiro-shorts IDE extension")).toBe(true);
-    expect(digest.ask).not.toContain("<workflow_prompt>");
+    expect(digest.ask).toBe("Plan the story feed and launch the build workflow.");
     expect(digest.ask).not.toContain("e:\\work");
     expect(digest.steps.length).toBeGreaterThan(0);
     expect(digest.steps.every((step) => !step.includes("e:\\work"))).toBe(true);
@@ -29,6 +30,11 @@ describe("buildDigest", () => {
     expect(digest.hunks).toEqual([
       { path: FILES[0]?.path, language: "typescript", before: ["const a = 1;"], after: ["const a = 2;", "const b = 3;"] },
     ]);
+  });
+  it("takes the ask of a rootless run from the workflow brief, without tags or paths", () => {
+    const [story] = groupStories([CREATOR, WORKTREE].map((item) => ({ episode: item, root: "r" })));
+    const digest = buildDigest(story as Story, CHANGES, STATS);
+    expect(digest.ask).toBe("Task: build the demo feature in repo.");
   });
   it("caps the ask, hunk lines and line length", () => {
     const long = Array.from({ length: 40 }, (_, i) => `line ${i} ${"y".repeat(200)}`);

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { groupStories, type Story } from "../src/host/story/group-stories";
-import { FALLBACK_TITLE, buildStoryCard, type StoryCardInput } from "../src/host/story/story-card";
+import { FALLBACK_TITLE, RUN_FALLBACK_TITLE, buildStoryCard, titleOf, type StoryCardInput } from "../src/host/story/story-card";
+import { storyTitle } from "../src/host/story/story-text";
 import { MAX_CARD_FILES, isStoryCard, isStoryFile, type StoryFile } from "../src/shared/story";
-import { episode, recordedEpisodes } from "./fixtures/story-episodes";
+import { ROOT_TURN, episode, recordedEpisodes } from "./fixtures/story-episodes";
+import * as Continued from "./fixtures/workflow-continuation";
+import { continuationEpisodes } from "./fixtures/workflow-continuation";
 const file = (n: number): StoryFile => ({ status: "M", path: `src/f${n}.ts`, line: n + 1, added: n, removed: 1 });
 const INPUT: StoryCardInput = {
   stats: { files: 10, added: 45, removed: 10 },
@@ -32,7 +35,7 @@ describe("buildStoryCard", () => {
       narrator: null,
       notice: null,
     });
-    expect(card.title.startsWith("Task: turn the kiro-shorts IDE extension")).toBe(true);
+    expect(card.title).toBe("Plan the story feed and launch the build workflow");
     expect(card.title.length).toBeLessThanOrEqual(60);
     expect(card.files).toHaveLength(MAX_CARD_FILES);
   });
@@ -44,6 +47,27 @@ describe("buildStoryCard", () => {
     expect(card).toMatchObject({ title: "Fix the narrator voice", turns: 1, steps: 0, totals: null, testRuns: { passed: 0, failed: 0 } });
     expect(isStoryCard(card)).toBe(true);
     expect(buildStoryCard(session(blank), INPUT).title).toBe(FALLBACK_TITLE);
+  });
+});
+describe("titleOf", () => {
+  const BRIEF_PREFIXES = ["Task:", "This is an edit", "A workflow", "Review the whole", "Land the", "Implement FEAT", "<"];
+  it("titles a continued run by its root prompt and never by a machine brief", () => {
+    const all = [
+      ...groupStories(continuationEpisodes().map((item) => ({ episode: item, root: "r" }))),
+      ...stories,
+    ];
+    const titles = all.map(titleOf);
+    expect(titles.filter((title) => BRIEF_PREFIXES.some((prefix) => title.startsWith(prefix)))).toEqual([]);
+    const continued = all.find((story) => story.id === Continued.ROOT_TURN.id) as Story;
+    expect(titleOf(continued)).toBe(storyTitle(Continued.ROOT_TURN.prompt ?? ""));
+    expect(titleOf(run)).toBe(storyTitle(ROOT_TURN.prompt ?? ""));
+  });
+  it("titles a rootless run by the workflow name of its closing notification, then a fallback", () => {
+    const rootless = [Continued.CREATOR, Continued.WORKTREE, Continued.PLANNER];
+    const closed = groupStories([...rootless, Continued.CLOSING].map((item) => ({ episode: item, root: "r" })));
+    expect(closed.map((story) => [story.kind, titleOf(story)])).toEqual([["workflow-run", "Demo run"]]);
+    const open = groupStories(rootless.map((item) => ({ episode: item, root: "r" })));
+    expect(open.map(titleOf)).toEqual([RUN_FALLBACK_TITLE]);
   });
 });
 describe("isStoryCard and isStoryFile", () => {

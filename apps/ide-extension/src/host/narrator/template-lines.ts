@@ -24,5 +24,10 @@ export const TEMPLATE_LINES: Readonly<Record<Persona, PersonaLines>> = {
 export function pick(key: string, length: number): number {
   let hash = 0;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  // Mix the low bits: with base 31 alone, keys that differ in one character
+  // fall into one or two buckets modulo 4.
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x45d9f3b) >>> 0;
+  hash = (hash ^ (hash >>> 16)) >>> 0;
   return length === 0 ? 0 : hash % length;
 }

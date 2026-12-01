@@ -12,6 +12,8 @@ import {
   episode,
   recordedEpisodes,
 } from "./fixtures/story-episodes";
+import * as Continued from "./fixtures/workflow-continuation";
+import { continuationEpisodes } from "./fixtures/workflow-continuation";
 const ROOT = "e:/work/repo";
 const entries = (episodes: readonly Episode[], root = ROOT) => episodes.map((item) => ({ episode: item, root }));
 const shape = (story: Story) => ({
@@ -24,7 +26,9 @@ describe("turnKind", () => {
     expect(turnKind("Fix the bug")).toBe("user");
     expect(turnKind(null)).toBe("user");
     expect(turnKind("  <workflow_prompt>\nTask")).toBe("workflow-start");
-    expect(turnKind("<workflow_edit>x")).toBe("workflow-start");
+    expect(turnKind("<workflow_edit>x")).toBe("machine");
+    expect(turnKind("<kiro_shorts_narration>\nWrite it")).toBe("machine");
+    expect(turnKind("A workflow step sent you a notification.")).toBe("step-notification");
     expect(turnKind("A workflow you launched has finished")).toBe("notification");
     expect(turnKind("<steering_reminder> keep going")).toBe("machine");
   });
@@ -114,6 +118,19 @@ describe("groupStories", () => {
     const later = episode({ session: "s_x", start: CREATOR.stoppedAt + 7 * 3_600_000, stop: CREATOR.stoppedAt + 7 * 3_600_000 + 1000, prompt: "later" });
     const run = groupStories(entries([ROOT_TURN, CREATOR, later])).find((story) => story.kind === "workflow-run");
     expect(run?.closed).toBe(true);
+  });
+  it("keeps a continued run as one story: edit session, step notification, answer, converge, review and land", () => {
+    const stories = groupStories(entries(continuationEpisodes()));
+    expect(stories.map(shape)).toEqual([
+      { kind: "session", closed: false, members: [[Continued.LATER.id, "turn"]] },
+      { kind: "workflow-run", closed: true, members: Continued.RUN_MEMBERS.map(([item, role]) => [item.id, role]) },
+    ]);
+    expect(stories[1]?.id).toBe(Continued.ROOT_TURN.id);
+    expect(groupStories(entries([...continuationEpisodes()].reverse()))).toEqual(stories);
+  });
+  it("drops a narration turn and a step notification outside any run", () => {
+    const notice = episode({ session: "s", start: 1, stop: 2, prompt: "A workflow step sent you a notification." });
+    expect(groupStories(entries([notice, Continued.NARRATION]))).toEqual([]);
   });
   it("opens a run without a root when no turn contains the workflow start", () => {
     const stories = groupStories(entries([CREATOR, ...STEPS.slice(0, 2)]));

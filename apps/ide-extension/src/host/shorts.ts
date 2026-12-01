@@ -70,6 +70,11 @@ export class Shorts {
     if (board === null && this.deps.settings().shorts === "auto") {
       board = this.template(known, this.deps.trusted() ? "no-ai" : "restricted");
       this.persist(board);
+    } else if (board !== null && board.source === "template") {
+      // Free and deterministic: old template shorts get the current title and lines.
+      const fresh = this.template(known, board.fallbackReason ?? "no-ai");
+      if (JSON.stringify(fresh) !== JSON.stringify(board)) this.persist(fresh);
+      board = fresh;
     }
     await this.postShort(known, board);
   }

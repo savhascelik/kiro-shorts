@@ -44,7 +44,7 @@ describe("StoryEngine", () => {
     expect(card?.kind).toBe("workflow-run");
     // The workflow creator and the five chained steps.
     expect(card?.steps).toBe(6);
-    expect(card?.title).toMatch(/^Task: turn the kiro-shorts IDE extension/);
+    expect(card?.title).toBe("Plan the story feed and launch the build workflow");
     expect(card?.totals).toEqual(RUN_STATS);
     expect(card?.files.map((file) => [file.status, file.path, file.line, file.added, file.removed])).toEqual([
       ["M", "src/a.ts", 2, 2, 1],

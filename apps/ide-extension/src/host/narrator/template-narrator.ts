@@ -1,13 +1,13 @@
 // The deterministic template narrator: writes a short from the digest alone
 // when Kiro CLI is not used, missing, signed out or fails. Same input, same
-// storyboard. Lines are written in the narration language (template-i18n.ts).
+// storyboard. Lines are written in the narration language (template-phrases.ts),
+// each beat a variant picked by the story id, at most 110 characters each.
 // The prompt-derived title is shown on screen but never spoken: prompts can
 // be in any language, not necessarily the narration language. Pure, no Node
 // imports.
 import type { Persona } from "@kiro-shorts/core-parser";
 import type { NarrationLanguage } from "../../shared/settings";
 import {
-  MAX_NARRATION_CHARS,
   MAX_TITLE_CHARS,
   type Beat,
   type FallbackReason,
@@ -15,10 +15,10 @@ import {
   type Storyboard,
 } from "../../shared/storyboard";
 import type { Story } from "../story/group-stories";
-import { FALLBACK_TITLE } from "../story/story-card";
-import { fileWords, storyTitle } from "../story/story-text";
+import { FALLBACK_TITLE, titleOf as cardTitle } from "../story/story-card";
+import { fileWords } from "../story/story-text";
 import type { StoryDigest } from "./story-digest";
-import { personaLinesFor, phrasesFor, type TemplatePhrases } from "./template-i18n";
+import { TEMPLATE_LINE_CHARS, personaLinesFor, phrasesFor, type StoryFacts, type TemplatePhrases } from "./template-phrases";
 import { pick } from "./template-lines";
 export interface TemplateContext {
   storyId: string;
@@ -46,25 +46,32 @@ function moodOf(digest: StoryDigest): Mood {
   if (passed > 0) return "triumphant";
   return digest.kind === "workflow-run" ? "playful" : "calm";
 }
-function titleOf(digest: StoryDigest): string {
-  const title = speakableText(storyTitle(digest.ask)).slice(0, MAX_TITLE_CHARS).trim();
+/** The card title of `story`, made speakable-safe for the screen. */
+function titleOf(story: Story): string {
+  const title = speakableText(cardTitle(story)).slice(0, MAX_TITLE_CHARS).trim();
   return title === "" ? FALLBACK_TITLE : title;
 }
-/** `opener` and who did the work, without any prompt text. */
-function hookLine(say: TemplatePhrases, opener: string, digest: StoryDigest): string {
-  return `${opener} ${say.who(digest.kind === "workflow-run")}`.slice(0, MAX_NARRATION_CHARS);
+/** The variant of `variants` that story `id` uses for `beat`. */
+function variant<T>(variants: readonly T[], id: string, beat: string): T | undefined {
+  return variants[pick(`${id}#${beat}`, variants.length)];
 }
-function workLine(say: TemplatePhrases, story: Story, digest: StoryDigest, files: number): string {
-  const workflow = digest.kind === "workflow-run";
-  const steps = story.members.filter(({ role }) => role === "step").length;
-  return say.work(workflow, workflow ? steps : digest.turns, files);
+/** `head` then `tail` when both fit in one line, else `head` alone. */
+function joinFit(head: string, tail: string): string {
+  const both = [head, tail].filter((part) => part !== "").join(" ");
+  return both.length <= TEMPLATE_LINE_CHARS ? both : head.slice(0, TEMPLATE_LINE_CHARS);
 }
-function resultLine(say: TemplatePhrases, digest: StoryDigest, added: number, removed: number, closer: string): string {
-  const parts = [say.lines(added, removed)];
+/** `text` cut at a word boundary to at most `max` characters. */
+function cutWords(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const space = head.lastIndexOf(" ");
+  return space > 0 ? head.slice(0, space) : head;
+}
+function resultLine(say: TemplatePhrases, digest: StoryDigest, id: string, added: number, removed: number, closer: string): string {
+  const parts = [variant(say.result, id, "result")?.(added, removed) ?? ""];
   if (digest.tests.failed > 0) parts.push(say.failed(digest.tests.failed));
   else if (digest.tests.passed > 0) parts.push(say.passed);
-  const withCloser = [...parts, closer].join(" ");
-  return withCloser.length <= MAX_NARRATION_CHARS ? withCloser : parts.join(" ");
+  return joinFit(parts.join(" "), closer);
 }
 /** The template storyboard of `story`, written because of `reason`. */
 export function templateStoryboard(
@@ -73,25 +80,29 @@ export function templateStoryboard(
   ctx: TemplateContext,
   reason: FallbackReason,
 ): Storyboard {
+  const id = ctx.storyId;
   const persona = personaOf(digest);
   const say = phrasesFor(ctx.language);
   const lines = personaLinesFor(ctx.language, persona);
-  const opener = lines.openers[pick(ctx.storyId, lines.openers.length)] ?? "";
-  const closer = lines.closers[pick(`${ctx.storyId}#closer`, lines.closers.length)] ?? "";
-  const title = titleOf(digest);
-  const files = digest.totals?.files ?? digest.files.length;
+  const opener = lines.openers[pick(id, lines.openers.length)] ?? "";
+  const closer = lines.closers[pick(`${id}#closer`, lines.closers.length)] ?? "";
+  const workflow = digest.kind === "workflow-run";
+  const steps = story.members.filter(({ role }) => role === "step").length;
+  const facts: StoryFacts = { workflow, count: workflow ? steps : digest.turns, files: digest.totals?.files ?? digest.files.length };
   const added = digest.totals?.added ?? digest.files.reduce((sum, file) => sum + file.added, 0);
   const removed = digest.totals?.removed ?? digest.files.reduce((sum, file) => sum + file.removed, 0);
+  const hook = variant(say.hook, id, "hook")?.(facts) ?? "";
   const beats: Beat[] = [
-    { kind: "hook", narration: hookLine(say, opener, digest) },
-    { kind: "work", narration: workLine(say, story, digest, files) },
+    { kind: "hook", narration: opener === "" ? hook : joinFit(opener, hook) },
+    { kind: "work", narration: (variant(say.work, id, "work")?.(facts) ?? "").slice(0, TEMPLATE_LINE_CHARS) },
   ];
   const hunk = digest.hunks[0];
   if (hunk !== undefined) {
-    const words = speakableText(fileWords(hunk.path)) || "changed";
-    beats.push({ kind: "code", narration: say.code(words).slice(0, MAX_NARRATION_CHARS) });
+    const words = cutWords(speakableText(fileWords(hunk.path)), 40) || "changed";
+    beats.push({ kind: "code", narration: (variant(say.code, id, "code")?.(words) ?? "").slice(0, TEMPLATE_LINE_CHARS) });
   }
-  beats.push({ kind: "result", narration: resultLine(say, digest, added, removed, closer) });
+  beats.push({ kind: "result", narration: resultLine(say, digest, id, added, removed, closer) });
+  const title = titleOf(story);
   return {
     v: 1,
     storyId: ctx.storyId,

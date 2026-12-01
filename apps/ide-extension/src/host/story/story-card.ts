@@ -20,22 +20,35 @@ export interface StoryCardInput {
   narrator: NarratorSource | null;
   notice: string | null;
 }
-/** The prompts a title is taken from, best first: workflow start, root, first user turn. */
+/** Title of a workflow run without a usable prompt or workflow name. */
+export const RUN_FALLBACK_TITLE = "Kiro workflow run";
+const LAUNCHED_NAME = /^A workflow you launched \("([^"]+)"\)/;
+/** The user's prompts a title is taken from, best first: root, first user turn. */
 export function titlePrompts(members: readonly StoryMember[]): (string | null)[] {
   return [
-    members.find(({ episode }) => turnKind(episode.prompt) === "workflow-start")?.episode.prompt ?? null,
     members.find(({ role }) => role === "root")?.episode.prompt ?? null,
     members.find(({ role, episode }) => role === "turn" && turnKind(episode.prompt) === "user")?.episode.prompt ?? null,
   ];
 }
-/** Title of story from its best prompt, or FALLBACK_TITLE. */
+/** The workflow name of a closing notification member as words, or "". */
+function workflowName(members: readonly StoryMember[]): string {
+  for (const { role, episode } of members) {
+    if (role !== "notification" || episode.prompt === null) continue;
+    const name = LAUNCHED_NAME.exec(episode.prompt.trimStart())?.[1]?.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim() ?? "";
+    if (name !== "") return storyTitle(name.charAt(0).toUpperCase() + name.slice(1));
+  }
+  return "";
+}
+/** Title of story from its best prompt or workflow name, or a fallback. */
 export function titleOf(story: Story): string {
   for (const prompt of titlePrompts(story.members)) {
     if (prompt === null) continue;
     const title = storyTitle(prompt);
     if (title !== "") return title;
   }
-  return FALLBACK_TITLE;
+  const name = workflowName(story.members);
+  if (name !== "") return name;
+  return story.kind === "workflow-run" ? RUN_FALLBACK_TITLE : FALLBACK_TITLE;
 }
 export function buildStoryCard(story: Story, input: StoryCardInput): StoryCard {
   const testRuns = { passed: 0, failed: 0 };

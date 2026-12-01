@@ -4,15 +4,22 @@
 // and timing (decision 1 of docs/ide-extension-v0-2.md).
 import type { Episode } from "../../shared/episode";
 import type { StoryKind } from "../../shared/story";
+import {
+  CHAIN_GAP_MS,
+  byCodeUnit,
+  chainedRun,
+  closeIdleRuns,
+  continuedRun,
+  dedupeEpisodes,
+  delegatingStory,
+  notifiedRun,
+  startOf,
+  type Draft,
+} from "./run-links";
 import { delegates, turnKind } from "./turn-kind";
-/** Same session, start and stop this close: a double-recorded episode. */
-export const DUPLICATE_WINDOW_MS = 2000;
-/** A new session starting this soon after a run member's Stop is the next step. */
-export const CHAIN_GAP_MS = 15000;
+export { CHAIN_GAP_MS, DUPLICATE_WINDOW_MS, RUN_MAX_IDLE_MS, dedupeEpisodes } from "./run-links";
 /** A session's user turn this long after its story's last Stop starts a new story. */
 export const SESSION_IDLE_SPLIT_MS = 1800000;
-/** A run without its notification closes after this long without members. */
-export const RUN_MAX_IDLE_MS = 21600000;
 export type MemberRole = "root" | "step" | "turn" | "notification";
 export interface StoryMember {
   episode: Episode;
@@ -35,29 +42,7 @@ export interface StoryEntry {
   episode: Episode;
   root: string;
 }
-interface Draft {
-  story: Story;
-  rootSession: string | null;
-}
-function byCodeUnit(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-const startOf = (episode: Episode): number => episode.startedAt ?? episode.stoppedAt;
 const byStart = (a: Episode, b: Episode): number => startOf(a) - startOf(b) || byCodeUnit(a.id, b.id);
-/** `episodes` without double-recorded copies; the smallest id of each pair stays. */
-export function dedupeEpisodes(episodes: readonly Episode[]): Episode[] {
-  const kept: Episode[] = [];
-  for (const episode of [...episodes].sort((a, b) => byCodeUnit(a.id, b.id))) {
-    const twin = kept.some(
-      (other) =>
-        other.sessionId === episode.sessionId &&
-        Math.abs(startOf(other) - startOf(episode)) <= DUPLICATE_WINDOW_MS &&
-        Math.abs(other.stoppedAt - episode.stoppedAt) <= DUPLICATE_WINDOW_MS,
-    );
-    if (!twin) kept.push(episode);
-  }
-  return kept;
-}
 interface RunPlan {
   /** Root turn episode id -> run index. */
   roots: Map<string, number>;
@@ -154,6 +139,11 @@ function groupFolder(root: string, episodes: readonly Episode[]): Story[] {
       }
       continue;
     }
+    if (kind === "step-notification") {
+      const run = notifiedRun(drafts, episode.sessionId);
+      if (run !== undefined) add(run, episode, "notification");
+      continue;
+    }
     const owned = owner.get(episode.sessionId);
     if (owned !== undefined && !owned.story.closed) {
       add(owned, episode, kind === "user" ? "turn" : "step");
@@ -166,6 +156,11 @@ function groupFolder(root: string, episodes: readonly Episode[]): Story[] {
       continue;
     }
     if (kind === "machine") continue;
+    const continued = continuedRun(drafts, episode, at);
+    if (continued !== undefined) {
+      add(continued, episode, "turn");
+      continue;
+    }
     const current = sessionStory.get(episode.sessionId);
     if (current !== undefined && !current.story.closed && at - current.story.endedAt <= SESSION_IDLE_SPLIT_MS) {
       add(current, episode, "turn");
@@ -175,52 +170,6 @@ function groupFolder(root: string, episodes: readonly Episode[]): Story[] {
     sessionStory.set(episode.sessionId, create("session", episode, "turn"));
   }
   return drafts.map((draft) => draft.story);
-}
-const openRuns = (drafts: readonly Draft[]): Draft[] =>
-  drafts.filter((draft) => draft.story.kind === "workflow-run" && !draft.story.closed);
-function closeIdleRuns(drafts: readonly Draft[], at: number): void {
-  for (const run of openRuns(drafts)) {
-    if (at - run.story.endedAt > RUN_MAX_IDLE_MS) run.story.closed = true;
-  }
-}
-/** The latest active of `drafts`, or undefined. */
-function latest(drafts: readonly Draft[]): Draft | undefined {
-  return [...drafts].sort((a, b) => b.story.endedAt - a.story.endedAt)[0];
-}
-/** The open run a notification in `sessionId` closes: its own runs first, then rootless ones. */
-function notifiedRun(drafts: readonly Draft[], sessionId: string): Draft | undefined {
-  const open = openRuns(drafts);
-  return latest(open.filter((run) => run.rootSession === sessionId)) ?? latest(open.filter((run) => run.rootSession === null));
-}
-/** The open run with a member whose turn is open at `at` or stopped up to CHAIN_GAP_MS before. */
-function chainedRun(drafts: readonly Draft[], at: number): Draft | undefined {
-  let best: Draft | undefined;
-  let bestStop = -Infinity;
-  for (const run of openRuns(drafts)) {
-    for (const { episode } of run.story.members) {
-      if (startOf(episode) <= at && at <= episode.stoppedAt + CHAIN_GAP_MS && episode.stoppedAt > bestStop) {
-        best = run;
-        bestStop = episode.stoppedAt;
-      }
-    }
-  }
-  return best;
-}
-/** The open story with another session's delegating turn running at `at` (subagents). */
-function delegatingStory(drafts: readonly Draft[], sessionId: string, at: number): Draft | undefined {
-  let best: Draft | undefined;
-  let bestStart = -Infinity;
-  for (const draft of drafts) {
-    if (draft.story.closed) continue;
-    for (const { episode } of draft.story.members) {
-      const start = startOf(episode);
-      if (episode.sessionId !== sessionId && delegates(episode) && start <= at && at <= episode.stoppedAt && start > bestStart) {
-        best = draft;
-        bestStart = start;
-      }
-    }
-  }
-  return best;
 }
 /**
  * Stories of `entries`, newest `endedAt` first. Synthetic episodes and

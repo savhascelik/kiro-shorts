@@ -7,6 +7,7 @@ import type { Story } from "../story/group-stories";
 import { titlePrompts } from "../story/story-card";
 import type { StoryChanges } from "../story/story-changes";
 import { stepLabel, stripPaths, stripTags } from "../story/story-text";
+import { turnKind } from "../story/turn-kind";
 export const MAX_ASK_CHARS = 600;
 export const MAX_DIGEST_STEPS = 8;
 export const MAX_DIGEST_FILES = 12;
@@ -46,8 +47,10 @@ function cleanPrompt(prompt: string): string | null {
   const redacted = redactPrompt(stripTags(prompt));
   return redacted.ok ? stripPaths(redacted.text) : null;
 }
+/** The user's root prompt, else the first user turn, else the workflow-start brief. */
 function askOf(story: Story): string {
-  for (const prompt of titlePrompts(story.members)) {
+  const brief = story.members.find(({ episode }) => turnKind(episode.prompt) === "workflow-start")?.episode.prompt ?? null;
+  for (const prompt of [...titlePrompts(story.members), brief]) {
     if (prompt === null) continue;
     const text = (cleanPrompt(prompt) ?? "").replace(/\s+/g, " ").trim();
     if (text !== "") return text.slice(0, MAX_ASK_CHARS);

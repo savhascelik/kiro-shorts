@@ -86,6 +86,33 @@ describe("Shorts.open", () => {
     expect(shortPosts(posts).at(-1)?.short).toBeNull();
     expect(shorts.info(grown).short).toBe("none");
   });
+  it("rebuilds an old stored template short on open, keeping its reason, and leaves an AI short alone", async () => {
+    const old: Storyboard = {
+      v: 1,
+      storyId: STORY.story.id,
+      memberIds: [...STORY.memberIds],
+      source: "template",
+      model: null,
+      title: "Task: an old machine brief",
+      language: "en",
+      persona: "mad-scientist",
+      mood: "calm",
+      beats: [{ kind: "hook", narration: "Here is what Kiro built with you." }, { kind: "result", narration: "1 line in, 0 out." }],
+      codeMoment: null,
+      fallbackReason: "signed-out",
+    };
+    const { shorts, boards, posts } = setup([STORY], { stored: [old] });
+    await shorts.open(STORY.story.id);
+    const fresh = boards.get(STORY.story.id);
+    expect(fresh?.title).toBe("Make the narrator voice a little warmer");
+    expect(fresh?.fallbackReason).toBe("signed-out");
+    expect(shortPosts(posts)[0]?.short?.storyboard).toEqual(fresh);
+    const ai: Storyboard = { ...old, source: "ai", model: "auto", fallbackReason: null };
+    const paid = setup([STORY], { stored: [ai] });
+    await paid.shorts.open(STORY.story.id);
+    expect(paid.boards.get(STORY.story.id)).toBe(ai);
+    expect(shortPosts(paid.posts)[0]?.short?.storyboard).toBe(ai);
+  });
   it("gives the code moment's scene a display path and its file", async () => {
     const { shorts, posts } = setup([STORY]);
     await shorts.open(STORY.story.id);
