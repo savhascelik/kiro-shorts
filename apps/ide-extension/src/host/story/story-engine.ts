@@ -95,15 +95,18 @@ export class StoryEngine {
     this.running = run.catch(() => undefined);
     return run;
   }
-  /** Cards of the worthy stories, newest first, at most MAX_POSTED_STORIES. */
-  cards(info: (known: KnownStory) => ShortInfo): StoryCard[] {
+  /** The worthy stories, newest first, at most MAX_POSTED_STORIES (the ones with full diffs). */
+  worthy(): KnownStory[] {
     return this.order
       .map((id) => this.known.get(id))
       .filter((known): known is KnownStory => known !== undefined && known.worthy)
-      .slice(0, MAX_POSTED_STORIES)
-      .map((known) =>
-        buildStoryCard(known.story, { stats: known.stats, files: known.changes.files, complete: known.complete, ...info(known) }),
-      );
+      .slice(0, MAX_POSTED_STORIES);
+  }
+  /** Cards of the worthy stories, newest first, at most MAX_POSTED_STORIES. */
+  cards(info: (known: KnownStory) => ShortInfo): StoryCard[] {
+    return this.worthy().map((known) =>
+      buildStoryCard(known.story, { stats: known.stats, files: known.changes.files, complete: known.complete, ...info(known) }),
+    );
   }
   /** True once the first grouping finished; before it `cards()` is not yet meaningful. */
   get loaded(): boolean {

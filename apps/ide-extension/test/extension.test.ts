@@ -17,6 +17,8 @@ import {
   resetStub,
   resolveFakeView,
   statusBarItems,
+  ViewColumn,
+  webviewPanels,
   webviewViewProviders,
   workspace,
 } from "./vscode-stub";
@@ -79,9 +81,9 @@ beforeEach(() => {
 afterEach(() => rmSync(base, { recursive: true, force: true }));
 
 describe("activate", () => {
-  it("registers exactly the four manifest commands, the view and the status bar item", () => {
+  it("registers exactly the five manifest commands, the view and the status bar item", () => {
     activate(fakeContext().context);
-    expect(MANIFEST_IDS).toHaveLength(4);
+    expect(MANIFEST_IDS).toHaveLength(5);
     expect([...COMMAND_IDS].sort()).toEqual([...MANIFEST_IDS].sort());
     expect([...registeredCommands].sort()).toEqual([...MANIFEST_IDS].sort());
     expect(webviewViewProviders.get(REELS_VIEW_ID)?.options).toEqual({
@@ -120,6 +122,35 @@ describe("activate", () => {
     expect(fake.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "stories", "showSettings"]);
     await commandHandlers.get("kiroShorts.openSettings")?.();
     expect(fake.posts.at(-1)).toEqual({ type: "showSettings" });
+  });
+
+  it("opens one channel panel in the editor area; a second call reveals it", async () => {
+    activate(fakeContext().context);
+    await commandHandlers.get("kiroShorts.openChannel")?.();
+    await commandHandlers.get("kiroShorts.openChannel")?.();
+    expect(webviewPanels).toHaveLength(1);
+    const panel = webviewPanels[0];
+    expect([panel?.viewType, panel?.title, panel?.column, panel?.reveals]).toEqual([
+      "kiroShorts.channel",
+      "Kiro Shorts Channel",
+      ViewColumn.Active,
+      1,
+    ]);
+    expect(panel?.options).toEqual({
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [Uri.joinPath(Uri.file(join(base, "extension")), "dist", "webview")],
+    });
+    expect(panel?.webview.html).toContain('data-surface="channel"');
+    panel?.send({ type: "ready" });
+    await settle();
+    expect(panel?.posts.map((message) => (message as { type: string }).type)).toEqual(["state", "channel"]);
+    panel?.send({ type: "openSettings" });
+    await settle();
+    expect(executedCommands.map((call) => call.id)).toContain("kiroShorts.openSettings");
+    panel?.dispose();
+    await commandHandlers.get("kiroShorts.openChannel")?.();
+    expect(webviewPanels).toHaveLength(2);
   });
 
   it("prunes the cross-window stream once on activation", () => {

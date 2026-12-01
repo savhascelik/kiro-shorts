@@ -41,7 +41,13 @@ export interface FeedItemProps {
   player: RefObject<PlayerRef | null>;
   muted: boolean;
   onMute: () => void;
-  onHistory: () => void;
+  /** Toggles the history drawer; null hides the History button. */
+  onHistory: (() => void) | null;
+  /** The rail's Open channel button; null hides it. */
+  onChannel: (() => void) | null;
+  onSettings: () => void;
+  /** The short played to its end. */
+  onEnded: () => void;
 }
 /** The last two segments of a workspace-relative path. */
 export function shortPath(path: string): string {
@@ -55,14 +61,22 @@ function nextPersona(current: Persona): Persona {
   const index = PERSONA_IDS.indexOf(current);
   return PERSONA_IDS[(index + 1) % PERSONA_IDS.length] ?? current;
 }
-function TopBar({ card, writing, settings, onHistory }: { card: StoryCard; writing: boolean; settings: Settings; onHistory: () => void }) {
+interface TopBarProps {
+  card: StoryCard;
+  writing: boolean;
+  settings: Settings;
+  onHistory: (() => void) | null;
+}
+function TopBar({ card, writing, settings, onHistory }: TopBarProps) {
   const top = card.files[0];
   const more = (card.totals?.files ?? card.files.length) - 1;
   return (
     <header style={topBarStyle}>
-      <button type="button" style={iconButtonStyle} aria-label="History" title="History" onClick={onHistory}>
-        <Codicon name="history" />
-      </button>
+      {onHistory === null ? null : (
+        <button type="button" style={iconButtonStyle} aria-label="History" title="History" onClick={onHistory}>
+          <Codicon name="history" />
+        </button>
+      )}
       <span style={titleStyle} title={card.title} data-testid="story-title">
         {card.title}
       </span>
@@ -81,7 +95,8 @@ function TopBar({ card, writing, settings, onHistory }: { card: StoryCard; writi
     </header>
   );
 }
-export function FeedItem({ card, entry, settings, player, muted, onMute, onHistory }: FeedItemProps) {
+export function FeedItem(props: FeedItemProps) {
+  const { card, entry, settings, player, muted, onMute, onHistory } = props;
   const stage = useRef<HTMLDivElement>(null);
   const size = usePlayerSize(stage);
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -113,6 +128,7 @@ export function FeedItem({ card, entry, settings, player, muted, onMute, onHisto
             settings={settings}
             muted={muted}
             size={size}
+            onEnded={props.onEnded}
           />
         ) : (
           <div style={posterStyle} data-testid="poster">
@@ -139,6 +155,8 @@ export function FeedItem({ card, entry, settings, player, muted, onMute, onHisto
           makeLabel={makeLabel}
           writing={writing}
           onMake={make}
+          onChannel={props.onChannel}
+          onSettings={props.onSettings}
         />
       </div>
       {timeline === null ? null : <ProgressBar player={player} durationInFrames={timeline.durationInFrames} />}

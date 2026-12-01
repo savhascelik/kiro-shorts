@@ -1,6 +1,6 @@
 // Extension host entry. Wires the episode watcher, the story engine, the
-// shorts and their narrator, the Reels view in the Activity Bar, the status
-// bar item and the manifest commands. The cross-window stream is pruned once.
+// shorts and their narrator, the Reels view in the Activity Bar, the channel
+// page in the editor area, the status bar item and the manifest commands. The cross-window stream is pruned once.
 // On the first activation in a trusted window before setup it reveals the
 // view once; nothing is written before the user presses Save on the setup
 // screen or picks a scope in the palette command.
@@ -9,6 +9,9 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { streamDir } from "./recorder/stream-store";
+import { ChannelPanel } from "./host/channel/channel-panel";
+import { WatchedStore } from "./host/channel/watched-store";
+import { storedFolder, wireChannel } from "./host/wire-channel";
 import { readEpisodeDiff, readTreeNumstat } from "./host/episode-diff";
 import { EpisodeWatcher } from "./host/episode-watcher";
 import { isFile, locateKiroCli } from "./host/narrator/cli-locate";
@@ -28,11 +31,13 @@ import { StatusBarController } from "./host/status-bar";
 import { folderActiveAt } from "./host/story/open-activity";
 import { StoryEngine } from "./host/story/story-engine";
 import { pruneStream } from "./host/stream-retention";
+import type { ViewActions } from "./host/view-messages";
 export const COMMAND_IDS = [
   "kiroShorts.openPanel",
   "kiroShorts.setupRecording",
   "kiroShorts.removeRecording",
   "kiroShorts.openSettings",
+  "kiroShorts.openChannel",
 ] as const;
 export type CommandId = (typeof COMMAND_IDS)[number];
 /** Built-in command that VS Code creates for every contributed view. */
@@ -101,25 +106,35 @@ export function activate(context: vscode.ExtensionContext): void {
     listModels: (cli) => (cli.path === null ? Promise.resolve([]) : listModels(createCliRunner(cli.path, process.env))),
     changed: () => void controller?.refresh(),
   });
+  const panel = new ChannelPanel(context.extensionUri);
+  const store = new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath);
   const shorts = new Shorts({
     story: (id) => engine.story(id),
-    store: new ShortStore(vscode.Uri.joinPath(context.globalStorageUri, "stories").fsPath),
+    store,
     narrator: narratorService(detect),
     settings: readSettings,
     setupDone: () => setup.done(),
     setupDoneAt: () => setup.doneAt(),
     trusted: () => vscode.workspace.isTrusted,
-    post: (message) => view.post(message),
+    folder: storedFolder,
+    now: Date.now,
+    // Both surfaces keep the latest short of every story they asked for.
+    post: (message) => Promise.all([view.post(message), panel.post(message)]),
   });
-  controller = new ReelsController({
-    rc,
-    view,
-    feed: storyFeed(engine, shorts),
-    setup,
-    settings: { read: readSettings, onChange: (listener) => onSettingsChange(() => listener()) },
-    status,
-  });
+  const watched = new WatchedStore(vscode.Uri.joinPath(context.globalStorageUri, "channel").fsPath);
+  const actions: ViewActions = {
+    markWatched: (id) => {
+      watched.mark(id, Date.now());
+      void channel.postEntries();
+    },
+    openChannel: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openChannel")),
+    openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
+  };
+  const feed = storyFeed(engine, shorts);
+  const settings = { read: readSettings, onChange: (listener: () => void) => onSettingsChange(() => listener()) };
+  controller = new ReelsController({ rc, view, feed, setup, settings, status, actions });
   const ctrl = controller;
+  const channel = wireChannel({ panel, engine, shorts, store, watched, feed, settings, actions, state: () => ctrl.state() });
   context.subscriptions.push(
     watcher,
     engine,
@@ -127,6 +142,8 @@ export function activate(context: vscode.ExtensionContext): void {
     view.register(),
     status,
     ctrl,
+    panel,
+    channel,
     watcher.onEpisode(() => void engine.refresh()),
     engine.onComplete((known) => void shorts.storyCompleted(known)),
   );
@@ -148,6 +165,9 @@ export function activate(context: vscode.ExtensionContext): void {
     "kiroShorts.openSettings": async () => {
       await vscode.commands.executeCommand(FOCUS_VIEW_COMMAND);
       await ctrl.showSettings();
+    },
+    "kiroShorts.openChannel": async () => {
+      channel.open();
     },
   };
   for (const id of COMMAND_IDS) {

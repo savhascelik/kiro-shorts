@@ -16,9 +16,11 @@ export interface FeedProps {
   cards: readonly StoryCard[];
   shorts: ReadonlyMap<string, ShortEntry>;
   settings: Settings;
+  /** The rail's Settings button: opens the setup screen. */
+  onSettings: () => void;
 }
 const FORM_FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
-export function Feed({ cards, shorts, settings }: FeedProps) {
+export function Feed({ cards, shorts, settings, onSettings }: FeedProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -97,6 +99,9 @@ export function Feed({ cards, shorts, settings }: FeedProps) {
           muted={muted}
           onMute={() => setMuted((value) => !value)}
           onHistory={() => setDrawer((open) => !open)}
+          onChannel={() => postToHost({ type: "openChannel" })}
+          onSettings={onSettings}
+          onEnded={() => postToHost({ type: "watched", id: card.id })}
         />
       )}
       {drawer ? (

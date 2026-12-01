@@ -27,6 +27,25 @@ export function installDomStubs(): void {
     }),
   });
 }
+/**
+ * Animation frames that run only when the test says so, on a clock it moves.
+ * `finish()` jumps past the end of any short and runs the queued frames, so
+ * a playing Player reaches its last frame and fires `ended`.
+ */
+export function installFrameDriver(): { finish(): void } {
+  let now = 0;
+  let pending: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => pending.push(callback));
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  return {
+    finish: () => {
+      now += 10_000_000;
+      const due = pending;
+      pending = [];
+      for (const callback of due) callback(now);
+    },
+  };
+}
 export interface SpokenLine {
   text: string;
   lang: string;

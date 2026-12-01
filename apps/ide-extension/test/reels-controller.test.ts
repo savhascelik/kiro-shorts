@@ -18,8 +18,9 @@ import type { StoryEntry } from "../src/host/story/group-stories";
 import { StoryEngine } from "../src/host/story/story-engine";
 import type { HostMessage, WebviewMessage } from "../src/shared/messages";
 import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
-import type { Storyboard } from "../src/shared/storyboard";
+import type { StoredShort } from "../src/shared/stored-short";
 import type { RecordingScope } from "../src/shared/view-state";
+import { FOLDER } from "./fixtures/stored-short";
 import { AI_REPLY, STORY_DIFF } from "./fixtures/story-diff";
 import { episode } from "./fixtures/story-episodes";
 import { EventEmitter, Uri, resetStub, shownDocuments, workspace } from "./vscode-stub";
@@ -44,6 +45,7 @@ let posts: HostMessage[];
 let statuses: [RecordingScope, number][];
 let runs: (readonly string[])[];
 let detects: number;
+let actionCalls: string[];
 let settings: Settings;
 let engine: StoryEngine;
 let controller: ReelsController;
@@ -76,6 +78,7 @@ beforeEach(async () => {
   statuses = [];
   runs = [];
   detects = 0;
+  actionCalls = [];
   settings = { ...DEFAULT_SETTINGS };
   view.isVisible = false;
   view.isReady = false;
@@ -122,14 +125,17 @@ beforeEach(async () => {
     listModels: async () => ["auto", "claude-sonnet-4.5"],
     changed: () => void controller.refresh(),
   });
-  const stored = new Map<string, Storyboard>();
+  const stored = new Map<string, StoredShort>();
   const shorts = new Shorts({
     story: (id) => engine.story(id),
     store: {
-      get: (id) => stored.get(id) ?? null,
-      put: (board) => (stored.set(board.storyId, board), true),
-      all: () => [...stored.values()],
+      get: (id) => stored.get(id)?.storyboard ?? null,
+      snapshot: (id) => stored.get(id) ?? null,
+      put: (record) => (stored.set(record.storyboard.storyId, record), true),
+      all: () => [...stored.values()].map((record) => record.storyboard),
     },
+    folder: () => FOLDER,
+    now: () => 10_000_000,
     narrator: new NarratorService({ detect, makeRunner: () => runner, makeTempDir: () => base, removeDir: () => undefined }),
     settings: () => settings,
     setupDone: () => setup.done(),
@@ -154,6 +160,11 @@ beforeEach(async () => {
     setup,
     settings: { read: () => settings, onChange: settingsChanges.event },
     status: { update: (scope, unseen) => statuses.push([scope, unseen]) },
+    actions: {
+      markWatched: (id) => void actionCalls.push(`watched:${id}`),
+      openChannel: async () => void actionCalls.push("channel"),
+      openSettings: async () => void actionCalls.push("settings"),
+    },
   });
   await engine.refresh();
 });
@@ -230,6 +241,13 @@ describe("ReelsController", () => {
     expect(shownDocuments[0]?.options?.selection?.start.line).toBe(1);
     await send({ type: "openFile", storyId: "unknown", path: "src/a.ts", line: 1 });
     expect(shownDocuments).toHaveLength(1);
+  });
+  it("passes watched, openChannel and openSettings to the shared actions", async () => {
+    await send({ type: "ready" });
+    await send({ type: "watched", id: "100-s1" });
+    await send({ type: "openChannel" });
+    await send({ type: "openSettings" });
+    expect(actionCalls).toEqual(["watched:100-s1", "channel", "settings"]);
   });
   it("counts shorts that became ready while hidden and resets when shown", async () => {
     await send({ type: "ready" });

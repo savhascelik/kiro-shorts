@@ -11,11 +11,11 @@ import type { StoryCard } from "../shared/story";
 import type { NarratorStatus, RecordingScope, ViewState } from "../shared/view-state";
 import { globalTarget, workspaceTarget } from "../hooks/install-target";
 import { episodesDir } from "../recorder/episode-store";
-import { openEpisodeFile } from "./open-file";
 import type { RecordingContext } from "./recording-commands";
 import { recordingScope } from "./recording-state";
 import type { Shorts } from "./shorts";
 import type { StoryEngine } from "./story/story-engine";
+import { handleViewMessage, type ShortsFeed, type ViewActions } from "./view-messages";
 /** The parts of the Reels view the controller uses. */
 export interface ReelsViewPort {
   readonly isVisible: boolean;
@@ -29,14 +29,10 @@ interface Subscription {
   dispose(): unknown;
 }
 /** The stories and their shorts, as the controller sees them. */
-export interface StoryFeed {
+export interface StoryFeed extends ShortsFeed {
   /** The first story pass finished, so `cards()` is meaningful. */
   loaded(): boolean;
   cards(): StoryCard[];
-  /** Workspace folder of a story. */
-  root(id: string): string | undefined;
-  open(id: string): Promise<void>;
-  make(id: string): Promise<void>;
   /** Cards changed. */
   onChange(listener: () => void): Subscription;
   /** A new short is ready. */
@@ -63,6 +59,7 @@ export interface ControllerDeps {
   setup: SetupPort;
   settings: SettingsPort;
   status: StatusSink;
+  actions: ViewActions;
 }
 /** The feed of `engine` with the shorts of `shorts`. */
 export function storyFeed(engine: StoryEngine, shorts: Shorts): StoryFeed {
@@ -152,6 +149,7 @@ export class ReelsController implements vscode.Disposable {
   }
   private async receive(message: WebviewMessage): Promise<void> {
     const { feed, setup } = this.deps;
+    if (await handleViewMessage(message, feed, this.deps.actions)) return;
     switch (message.type) {
       case "ready":
         await this.refresh();
@@ -169,17 +167,6 @@ export class ReelsController implements vscode.Disposable {
       case "checkNarrator":
         await setup.checkNarrator();
         return;
-      case "openStory":
-        await feed.open(message.id);
-        return;
-      case "makeShort":
-        await feed.make(message.id);
-        return;
-      case "openFile": {
-        const root = feed.root(message.storyId);
-        if (root !== undefined) await openEpisodeFile(root, message.path, message.line);
-        return;
-      }
     }
   }
   private async postStories(): Promise<void> {

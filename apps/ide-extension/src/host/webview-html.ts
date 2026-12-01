@@ -1,4 +1,5 @@
-// HTML for the Kiro Shorts webview. Pure. The CSP allows only the webview's
+// HTML for the Kiro Shorts webviews (the Reels view and the channel page,
+// told apart by `data-surface` on `#root`). Pure. The CSP allows only the webview's
 // own resource origin (`cspSource`) and the one nonce-tagged module script:
 // no eval, no WebAssembly compilation, no remote origins. The one stylesheet
 // is the bundled `codicon.css`; inline styles are allowed because the view
@@ -12,7 +13,10 @@ export interface WebviewHtmlInput {
   scriptUri: string;
   /** `webview.asWebviewUri(...)` of `dist/webview/codicon.css`, as a string. */
   styleUri: string;
+  /** Which app the bundle mounts: the Reels feed or the channel page. */
+  surface: WebviewSurface;
 }
+export type WebviewSurface = "feed" | "channel";
 /** The Content-Security-Policy of the view document. */
 export function buildCsp(cspSource: string, nonce: string): string {
   return [
@@ -33,7 +37,7 @@ function escapeAttribute(value: string): string {
     .replace(/>/g, "&gt;");
 }
 /** The full HTML document: the codicon stylesheet, a `#root` element and one module script. */
-export function buildWebviewHtml({ cspSource, nonce, scriptUri, styleUri }: WebviewHtmlInput): string {
+export function buildWebviewHtml({ cspSource, nonce, scriptUri, styleUri, surface }: WebviewHtmlInput): string {
   const csp = escapeAttribute(buildCsp(cspSource, nonce));
   return [
     "<!DOCTYPE html>",
@@ -46,7 +50,7 @@ export function buildWebviewHtml({ cspSource, nonce, scriptUri, styleUri }: Webv
     "<title>Kiro Shorts</title>",
     "</head>",
     "<body>",
-    '<div id="root"></div>',
+    `<div id="root" data-surface="${surface === "channel" ? "channel" : "feed"}"></div>`,
     `<script type="module" nonce="${escapeAttribute(nonce)}" src="${escapeAttribute(scriptUri)}"></script>`,
     "</body>",
     "</html>",

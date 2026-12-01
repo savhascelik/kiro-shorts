@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_CHANNEL_ENTRIES, type ChannelEntry } from "../src/shared/channel";
 import {
   MAX_POSTED_STORIES,
   isHostMessage,
@@ -28,6 +29,7 @@ const STATE: ViewState = {
   setupError: null,
 };
 const SHORT: Short = { storyboard: STORYBOARD, scene: SCENE, file: CARD.files[0] ?? null };
+const ENTRY: ChannelEntry = { card: CARD, storyboard: STORYBOARD, hasScene: true, folder: "work", here: true, watched: false };
 describe("isWebviewMessage", () => {
   it("accepts every v0.2 view message", () => {
     const valid: WebviewMessage[] = [
@@ -40,6 +42,11 @@ describe("isWebviewMessage", () => {
       { type: "makeShort", id: "100-s1" },
       { type: "openFile", storyId: "100-s1", path: "src/a.ts", line: 4 },
       { type: "openFile", storyId: "100-s1", path: "src/a.ts", line: null },
+      { type: "openChannel" },
+      { type: "openSettings" },
+      { type: "watched", id: "100-s1" },
+      { type: "maximize", on: true },
+      { type: "maximize", on: false },
     ];
     for (const message of valid) expect(isWebviewMessage(message)).toBe(true);
   });
@@ -65,6 +72,10 @@ describe("isWebviewMessage", () => {
       { type: "openFile", storyId: "s", path: "a.ts", line: 0 },
       { type: "openFile", storyId: "s", path: "a.ts", line: 1.5 },
       { type: "openFile", episodeId: "s", path: "a.ts", line: 1 },
+      { type: "watched" },
+      { type: "watched", id: "" },
+      { type: "maximize" },
+      { type: "maximize", on: "yes" },
     ];
     for (const message of invalid) expect(isWebviewMessage(message)).toBe(false);
   });
@@ -90,6 +101,9 @@ describe("isHostMessage", () => {
       { type: "short", storyId: "100-s1", short: { storyboard: STORYBOARD, scene: null, file: null }, writing: true },
       { type: "short", storyId: "100-s1", short: null, writing: false },
       { type: "showSettings" },
+      { type: "channel", entries: [] },
+      { type: "channel", entries: [ENTRY, { ...ENTRY, here: false, watched: true, folder: "other-repo" }] },
+      { type: "layout", maximized: true },
     ];
     for (const message of valid) expect(isHostMessage(message)).toBe(true);
   });
@@ -108,6 +122,11 @@ describe("isHostMessage", () => {
       { type: "short", storyId: "", short: null, writing: false },
       { type: "short", storyId: "100-s1", short: { ...SHORT, scene: { kind: "title" } }, writing: false },
       { type: "short", storyId: "100-s1", short: { ...SHORT, storyboard: { ...STORYBOARD, beats: [] } }, writing: false },
+      { type: "channel", entries: Array.from({ length: MAX_CHANNEL_ENTRIES + 1 }, () => ENTRY) },
+      { type: "channel", entries: [{ ...ENTRY, path: "C:\\work" }] },
+      { type: "channel", entries: [{ ...ENTRY, card: { ...CARD, id: "other" } }] },
+      { type: "channel", entries: [{ ...ENTRY, here: "yes" }] },
+      { type: "layout" },
     ];
     for (const message of invalid) expect(isHostMessage(message)).toBe(false);
   });

@@ -106,7 +106,8 @@ function isCodeStep(value: unknown): boolean {
   if (!isObject(value) || !Array.isArray(value.code) || !value.code.every(isString)) return false;
   return typeof value.startLine === "number" && Number.isInteger(value.startLine);
 }
-function isCodeScene(value: unknown): value is Scene {
+/** True when `value` is a code scene with before and after steps. */
+export function isCodeScene(value: unknown): value is Scene {
   if (!isObject(value) || value.kind !== "code") return false;
   const duration = value.durationInFrames;
   if (typeof duration !== "number" || !Number.isInteger(duration) || duration <= 0) return false;

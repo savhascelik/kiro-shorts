@@ -8,7 +8,7 @@ import { Feed } from "../../src/webview/Feed";
 import type { ShortEntry } from "../../src/webview/FeedItem";
 import { timeAgo } from "../../src/webview/time-ago";
 import { fitPlayer } from "../../src/webview/use-player-size";
-import { installDomStubs } from "./dom-stubs";
+import { installDomStubs, installFrameDriver } from "./dom-stubs";
 import { CARDS, SHORT } from "./feed-fixtures";
 vi.mock("../../src/webview/reel/use-story-code", () => ({ useStoryCode: () => null }));
 declare global {
@@ -19,8 +19,14 @@ const posted: unknown[] = [];
 vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: (message: unknown) => posted.push(message) }));
 let container: HTMLDivElement;
 let root: Root;
-async function render(shorts: ReadonlyMap<string, ShortEntry> = new Map(), cards: StoryCard[] = CARDS): Promise<void> {
-  await act(async () => root.render(<Feed cards={cards} shorts={shorts} settings={{ ...DEFAULT_SETTINGS }} />));
+async function render(
+  shorts: ReadonlyMap<string, ShortEntry> = new Map(),
+  cards: StoryCard[] = CARDS,
+  onSettings: () => void = () => undefined,
+): Promise<void> {
+  await act(async () =>
+    root.render(<Feed cards={cards} shorts={shorts} settings={{ ...DEFAULT_SETTINGS }} onSettings={onSettings} />),
+  );
 }
 const title = (): string | null | undefined => container.querySelector('[data-testid="story-title"]')?.textContent;
 async function key(name: string): Promise<void> {
@@ -45,6 +51,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
 });
 describe("Feed", () => {
   it("moves between stories with ArrowDown, the wheel and ArrowUp, asking for each short once", async () => {
@@ -117,6 +124,20 @@ describe("Feed", () => {
     expect(posted).toEqual([]);
     await render(shorts, [{ ...first, endedAt: first.endedAt + 60_000 }, ...CARDS.slice(1)]);
     expect(posted).toEqual([{ type: "openStory", id: first.id }]);
+  });
+  it("has 44 px rail buttons with Open channel and Settings, and marks a short watched when it ends", async () => {
+    const driver = installFrameDriver();
+    const onSettings = vi.fn();
+    await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]), CARDS, onSettings);
+    expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["44px", "44px"]);
+    expect(labelled("Settings").querySelector(".codicon-gear")?.getAttribute("style")).toContain("font-size: 22px");
+    await act(async () => labelled("Open channel").click());
+    expect(posted.at(-1)).toEqual({ type: "openChannel" });
+    await act(async () => labelled("Settings").click());
+    expect(onSettings).toHaveBeenCalledTimes(1);
+    await act(async () => labelled("Play").click());
+    await act(async () => driver.finish());
+    expect(posted.at(-1)).toEqual({ type: "watched", id: CARDS[0]?.id });
   });
   it("offers Rewrite short for an AI short", async () => {
     await render(new Map(), [CARDS[2] as StoryCard]);

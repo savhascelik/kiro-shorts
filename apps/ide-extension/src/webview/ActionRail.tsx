@@ -1,10 +1,11 @@
 // The vertical button rail on the short: play, mute, persona, go to the code
-// moment's file and line, and make or rewrite the short. Codicons only; each
-// button names its action in `aria-label` and `title`.
+// moment's file and line, make or rewrite the short, open the channel page
+// and the settings. Codicons only; each button names its action in
+// `aria-label` and `title`.
 import type { RefObject } from "react";
 import type { PlayerRef } from "@kiro-shorts/reel-player";
 import { Codicon } from "./Codicon";
-import { disabledStyle, railButtonStyle, railStyle } from "./styles";
+import { disabledStyle, RAIL_ICON_SIZE, railButtonStyle, railStyle } from "./styles";
 import { usePlayerStatus } from "./use-player-status";
 export interface ActionRailProps {
   player: RefObject<PlayerRef | null>;
@@ -22,6 +23,9 @@ export interface ActionRailProps {
   makeLabel: string;
   writing: boolean;
   onMake: () => void;
+  /** Opens the channel page; null hides the button (inside the channel page). */
+  onChannel: (() => void) | null;
+  onSettings: () => void;
 }
 interface RailButtonProps {
   icon: string;
@@ -41,7 +45,7 @@ function RailButton({ icon, label, disabled = false, pressed, onClick }: RailBut
       disabled={disabled}
       onClick={onClick}
     >
-      <Codicon name={icon} />
+      <Codicon name={icon} size={RAIL_ICON_SIZE} />
     </button>
   );
 }
@@ -79,6 +83,8 @@ export function ActionRail(props: ActionRailProps) {
         disabled={props.writing}
         onClick={props.onMake}
       />
+      {props.onChannel === null ? null : <RailButton icon="play-circle" label="Open channel" onClick={props.onChannel} />}
+      <RailButton icon="gear" label="Settings" onClick={props.onSettings} />
     </div>
   );
 }

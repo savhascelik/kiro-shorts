@@ -101,18 +101,21 @@ describe("ide-extension manifest", () => {
     expect(commands.find((entry) => entry.command === "kiroShorts.openPanel")?.title).toBe("Kiro Shorts: Open Reels");
   });
 
-  it("puts the settings gear first in the navigation group, setup and remove outside it", () => {
+  it("puts the channel and the settings gear in the navigation group, setup and remove outside it", () => {
     const entries = MANIFEST.contributes?.menus?.["view/title"] ?? [];
     expect(entries.map((entry) => entry.command)).toEqual([
+      "kiroShorts.openChannel",
       "kiroShorts.openSettings",
       "kiroShorts.setupRecording",
       "kiroShorts.removeRecording",
     ]);
     for (const entry of entries) expect(entry.when).toBe("view == kiroShorts.reels");
-    expect(entries[0]?.group).toBe("navigation@1");
-    for (const entry of entries.slice(1)) expect(entry.group ?? "").not.toMatch(/^navigation/);
+    expect(entries.slice(0, 2).map((entry) => entry.group)).toEqual(["navigation@0", "navigation@1"]);
+    for (const entry of entries.slice(2)) expect(entry.group ?? "").not.toMatch(/^navigation/);
     const gear = MANIFEST.contributes?.commands?.find((entry) => entry.command === "kiroShorts.openSettings");
     expect(gear).toEqual({ command: "kiroShorts.openSettings", title: "Kiro Shorts: Settings", icon: "$(gear)" });
+    const channel = MANIFEST.contributes?.commands?.find((entry) => entry.command === "kiroShorts.openChannel");
+    expect(channel).toEqual({ command: "kiroShorts.openChannel", title: "Kiro Shorts: Open Channel", icon: "$(play-circle)" });
   });
 
   it("contributes the six settings with application scope and defaults that normalizeSettings keeps", () => {

@@ -4,7 +4,8 @@ const CSP_SOURCE = "vscode-webview://abc123";
 const NONCE = "q1Zx+9/abcDEF0123456==";
 const SCRIPT = "vscode-webview://abc123/dist/webview/webview.js";
 const STYLE = "vscode-webview://abc123/dist/webview/codicon.css";
-const html = buildWebviewHtml({ cspSource: CSP_SOURCE, nonce: NONCE, scriptUri: SCRIPT, styleUri: STYLE });
+const INPUT = { cspSource: CSP_SOURCE, nonce: NONCE, scriptUri: SCRIPT, styleUri: STYLE } as const;
+const html = buildWebviewHtml({ ...INPUT, surface: "feed" });
 function cspOf(document: string): string {
   const match = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(document);
   return match?.[1] ?? "";
@@ -44,8 +45,11 @@ describe("buildWebviewHtml", () => {
     const allowed = new Set(["'none'", "'unsafe-inline'", `'nonce-${NONCE}'`, CSP_SOURCE, "data:", "blob:"]);
     expect(sources.filter((source) => !allowed.has(source))).toEqual([]);
   });
-  it("has the root element", () => {
-    expect(html).toContain('<div id="root"></div>');
+  it("has the root element with its surface, and the same CSP for the channel page", () => {
+    expect(html).toContain('<div id="root" data-surface="feed"></div>');
+    const channel = buildWebviewHtml({ ...INPUT, surface: "channel" });
+    expect(channel).toContain('<div id="root" data-surface="channel"></div>');
+    expect(cspOf(channel)).toBe(csp);
   });
   it("links codicon.css as its one stylesheet, which style-src allows", () => {
     const links = [...html.matchAll(/<link\b[^>]*>/g)].map((match) => match[0]);

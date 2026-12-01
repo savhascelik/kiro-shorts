@@ -1,8 +1,9 @@
-// Typed protocol between the extension host and the Reels view (v0.2). Both
-// sides run every incoming message through a guard; anything that fails it is
-// dropped. Environment-neutral: no Node or DOM imports. Cards and shorts
-// carry titles, redacted workspace-relative paths, counts and storyboards:
-// never a prompt or an absolute path.
+// Typed protocol between the extension host and its webviews (the Reels view
+// and the channel page). Both sides run every incoming message through a
+// guard; anything that fails it is dropped. Environment-neutral: no Node or
+// DOM imports. Cards and shorts carry titles, redacted workspace-relative
+// paths, counts and storyboards: never a prompt or an absolute path.
+import { isChannelEntry, MAX_CHANNEL_ENTRIES, type ChannelEntry } from "./channel";
 import type { HookScope } from "./episode";
 import { isSettings, type Settings } from "./settings";
 import { isStoryCard, type StoryCard } from "./story";
@@ -17,7 +18,11 @@ export type HostMessage =
   /** Answer to `openStory` and `makeShort`; `short` is null when the story has none yet. */
   | { type: "short"; storyId: string; short: Short | null; writing: boolean }
   /** The view title's gear: open the setup screen. */
-  | { type: "showSettings" };
+  | { type: "showSettings" }
+  /** The channel page's shorts, newest first, at most `MAX_CHANNEL_ENTRIES`. */
+  | { type: "channel"; entries: ChannelEntry[] }
+  /** Whether the host maximized the editor group for the channel's theater layout. */
+  | { type: "layout"; maximized: boolean };
 export type WebviewMessage =
   | { type: "ready" }
   /** The setup screen's Save button, the user's consent; `scope` null records nothing new. */
@@ -26,7 +31,14 @@ export type WebviewMessage =
   | { type: "openStory"; id: string }
   | { type: "makeShort"; id: string }
   /** `path` is workspace-relative; `line` is 1-based, null opens the file at the top. */
-  | { type: "openFile"; storyId: string; path: string; line: number | null };
+  | { type: "openFile"; storyId: string; path: string; line: number | null }
+  | { type: "openChannel" }
+  /** Runs the Settings command (the setup screen in the Reels view). */
+  | { type: "openSettings" }
+  /** The short of story `id` played to its end. */
+  | { type: "watched"; id: string }
+  /** The channel's fullscreen fallback: maximize the editor group, or restore it. */
+  | { type: "maximize"; on: boolean };
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -40,11 +52,16 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
   switch (value.type) {
     case "ready":
     case "checkNarrator":
+    case "openChannel":
+    case "openSettings":
       return true;
+    case "maximize":
+      return typeof value.on === "boolean";
     case "saveSetup":
       return isSettings(value.settings) && (value.scope === null || value.scope === "workspace" || value.scope === "global");
     case "openStory":
     case "makeShort":
+    case "watched":
       return isId(value.id);
     case "openFile":
       return isId(value.storyId) && isString(value.path) && value.path !== "" && isLine(value.line);
@@ -68,6 +85,14 @@ export function isHostMessage(value: unknown): value is HostMessage {
       return isId(value.storyId) && (value.short === null || isShort(value.short)) && typeof value.writing === "boolean";
     case "showSettings":
       return true;
+    case "channel":
+      return (
+        Array.isArray(value.entries) &&
+        value.entries.length <= MAX_CHANNEL_ENTRIES &&
+        value.entries.every((entry) => isChannelEntry(entry))
+      );
+    case "layout":
+      return typeof value.maximized === "boolean";
     default:
       return false;
   }

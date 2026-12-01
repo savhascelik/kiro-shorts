@@ -1,7 +1,7 @@
 // One story short in the 9:16 player: the story composition, its highlighted
 // code scene, and the generated audio (voice, music bed, effects) in step
 // with playback. Plays on open unless the user prefers reduced motion.
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Player, REEL_FPS, REEL_HEIGHT, REEL_WIDTH, type PlayerRef } from "@kiro-shorts/reel-player";
 import type { Settings } from "../shared/settings";
 import type { StoryCard } from "../shared/story";
@@ -23,13 +23,26 @@ export interface ShortPlayerProps {
   settings: Settings;
   muted: boolean;
   size: PlayerSize;
+  /** Called when the short plays to its last frame. */
+  onEnded?: () => void;
 }
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
-export function ShortPlayer({ player, card, short, storyboard, timeline, settings, muted, size }: ShortPlayerProps) {
+export function ShortPlayer({ player, card, short, storyboard, timeline, settings, muted, size, onEnded }: ShortPlayerProps) {
   const code = useStoryCode(short.scene);
   const [autoPlay] = useState(() => !prefersReducedMotion());
+  const ended = useRef(onEnded);
+  useEffect(() => {
+    ended.current = onEnded;
+  }, [onEnded]);
+  useEffect(() => {
+    const ref = player.current;
+    if (ref === null) return;
+    const listener = (): void => ended.current?.();
+    ref.addEventListener("ended", listener);
+    return () => ref.removeEventListener("ended", listener);
+  }, [player, timeline]);
   useStoryAudio(
     player,
     timeline,

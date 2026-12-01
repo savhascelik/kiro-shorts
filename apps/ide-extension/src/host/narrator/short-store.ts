@@ -1,62 +1,74 @@
-// Storyboards on disk, one JSON file per story, so a short is never paid for
-// twice. Reads pass the isStoryboard guard; writes are atomic (tmp + rename).
+// Shorts on disk, one JSON file per story, so a short is never paid for
+// twice. From v0.3 a file holds a v2 record (`StoredShort`: the storyboard
+// with a card snapshot, its code scene and folder), which every window can
+// play; a v0.2 file holds a bare storyboard and still loads. Reads pass the
+// guards; writes are atomic (tmp + rename).
 import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { safeSessionId } from "../../shared/episode";
+import { isStoredShort, type StoredShort } from "../../shared/stored-short";
 import { isStoryboard, type FallbackReason, type Storyboard } from "../../shared/storyboard";
-/** Most storyboard files kept; free template boards are removed first, then the oldest. */
+/** Most short files kept; free template boards are removed first, then the oldest. */
 export const MAX_STORED_SHORTS = 300;
 const SUFFIX = ".json";
 /** Template reasons that involve no AI run, so the board costs nothing to write again. */
 const FREE_REASONS: readonly (FallbackReason | null)[] = [null, "no-ai", "restricted"];
-/** True for a template board written without an AI run, or a file that is not a valid board. */
-function isFree(path: string): boolean {
+/** A parsed file: a v2 record, a v0.2 storyboard, or nothing usable. */
+type Parsed = { record: StoredShort | null; board: Storyboard } | null;
+function readFile(path: string): Parsed {
   try {
     const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-    return !isStoryboard(value) || (value.source === "template" && FREE_REASONS.includes(value.fallbackReason));
+    if (isStoredShort(value)) return { record: value, board: value.storyboard };
+    return isStoryboard(value) ? { record: null, board: value } : null;
   } catch {
-    return true;
+    return null;
   }
+}
+/** True for a template board written without an AI run, or a file that is not a valid short. */
+function isFree(path: string): boolean {
+  const parsed = readFile(path);
+  return parsed === null || (parsed.board.source === "template" && FREE_REASONS.includes(parsed.board.fallbackReason));
 }
 export class ShortStore {
   constructor(private readonly dir: string) {}
   private fileOf(storyId: string): string {
     return join(this.dir, `${safeSessionId(storyId)}${SUFFIX}`);
   }
-  /** The stored storyboard of `storyId`, or null when absent or invalid. */
-  get(storyId: string): Storyboard | null {
-    try {
-      const value: unknown = JSON.parse(readFileSync(this.fileOf(storyId), "utf8"));
-      return isStoryboard(value) && value.storyId === storyId ? value : null;
-    } catch {
-      return null;
-    }
+  private read(storyId: string): Parsed {
+    const parsed = readFile(this.fileOf(storyId));
+    return parsed !== null && parsed.board.storyId === storyId ? parsed : null;
   }
-  /** Every valid stored storyboard, in no particular order. */
-  all(): Storyboard[] {
+  private readAll(): NonNullable<Parsed>[] {
     let names: string[];
     try {
       names = readdirSync(this.dir).filter((name) => name.endsWith(SUFFIX));
     } catch {
       return [];
     }
-    const boards: Storyboard[] = [];
-    for (const name of names) {
-      try {
-        const value: unknown = JSON.parse(readFileSync(join(this.dir, name), "utf8"));
-        if (isStoryboard(value)) boards.push(value);
-      } catch {
-        // An unreadable file is skipped, as `get` would.
-      }
-    }
-    return boards;
+    return names.map((name) => readFile(join(this.dir, name))).filter((parsed): parsed is NonNullable<Parsed> => parsed !== null);
   }
-  /** Stores `storyboard`, replacing the story's previous one; false when the write failed. */
-  put(storyboard: Storyboard): boolean {
-    const file = this.fileOf(storyboard.storyId);
+  /** The stored storyboard of `storyId` (v0.2 file or v2 record), or null when absent or invalid. */
+  get(storyId: string): Storyboard | null {
+    return this.read(storyId)?.board ?? null;
+  }
+  /** The v2 record of `storyId`, or null (also for a v0.2 file). */
+  snapshot(storyId: string): StoredShort | null {
+    return this.read(storyId)?.record ?? null;
+  }
+  /** Every valid v2 record, in no particular order. */
+  snapshots(): StoredShort[] {
+    return this.readAll().flatMap(({ record }) => (record === null ? [] : [record]));
+  }
+  /** Every valid stored storyboard of both formats, in no particular order. */
+  all(): Storyboard[] {
+    return this.readAll().map(({ board }) => board);
+  }
+  /** Stores `record`, replacing the story's previous file; false when the write failed. */
+  put(record: StoredShort): boolean {
+    const file = this.fileOf(record.storyboard.storyId);
     try {
       mkdirSync(this.dir, { recursive: true });
-      writeFileSync(`${file}.tmp`, JSON.stringify(storyboard), "utf8");
+      writeFileSync(`${file}.tmp`, JSON.stringify(record), "utf8");
       renameSync(`${file}.tmp`, file);
     } catch {
       return false;

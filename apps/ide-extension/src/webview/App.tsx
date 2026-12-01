@@ -68,5 +68,5 @@ export function App() {
   if (reason !== null || stories === null) {
     return <EmptyFeed reason={reason ?? "loading"} onOpenSettings={() => setSettingsOpen(true)} />;
   }
-  return <Feed cards={stories} shorts={shorts} settings={state.settings} />;
+  return <Feed cards={stories} shorts={shorts} settings={state.settings} onSettings={() => setSettingsOpen(true)} />;
 }

@@ -81,6 +81,14 @@ describe("App", () => {
     await click("Cancel");
     expect(container.querySelector('[data-testid="story-title"]')).not.toBeNull();
   });
+  it("opens its setup screen from the rail's Settings button and the channel from Open channel", async () => {
+    await hostSends({ type: "state", state: READY_STATE });
+    await hostSends({ type: "stories", stories: CARDS });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open channel"]')?.click());
+    expect(posted.at(-1)).toEqual({ type: "openChannel" });
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')?.click());
+    expect(container.querySelector('[aria-label="Kiro Shorts setup"]')).not.toBeNull();
+  });
   it("explains an empty feed and opens the settings from it", async () => {
     await hostSends({ type: "state", state: { ...READY_STATE, recording: "off" } });
     await hostSends({ type: "stories", stories: [] });

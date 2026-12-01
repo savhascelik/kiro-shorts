@@ -63,10 +63,20 @@
         "command": "kiroShorts.openSettings",
         "title": "Kiro Shorts: Settings",
         "icon": "$(gear)"
+      },
+      {
+        "command": "kiroShorts.openChannel",
+        "title": "Kiro Shorts: Open Channel",
+        "icon": "$(play-circle)"
       }
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "kiroShorts.openChannel",
+          "when": "view == kiroShorts.reels",
+          "group": "navigation@0"
+        },
         {
           "command": "kiroShorts.openSettings",
           "when": "view == kiroShorts.reels",

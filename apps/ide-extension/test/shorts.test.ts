@@ -13,11 +13,15 @@ import type { Story } from "../src/host/story/group-stories";
 import type { KnownStory } from "../src/host/story/story-engine";
 import type { HostMessage } from "../src/shared/messages";
 import { DEFAULT_SETTINGS, type Settings } from "../src/shared/settings";
+import { isStoredShort, type StoredShort } from "../src/shared/stored-short";
 import type { Storyboard } from "../src/shared/storyboard";
 import { AI_REPLY } from "./fixtures/story-diff";
 import { CHANGES, STATS, sessionStory } from "./fixtures/narrator-story";
+import { FOLDER, recordOf } from "./fixtures/stored-short";
 import { episode } from "./fixtures/story-episodes";
+import { CARD, SCENE, STORYBOARD } from "./webview/story-fixtures";
 const SETUP_AT = 50_000;
+const SAVED_AT = 70_000;
 function known(story: Story, worthy = true): KnownStory {
   return { story, memberIds: story.members.map(({ episode }) => episode.id), stats: STATS, changes: CHANGES, worthy, complete: true };
 }
@@ -29,11 +33,15 @@ interface Options {
   trusted?: boolean;
   cli?: CliStatus["cli"];
   stdout?: string;
-  /** Storyboards already on disk. */
+  /** v0.2 storyboards already on disk. */
   stored?: Storyboard[];
+  /** v2 records already on disk. */
+  records?: StoredShort[];
 }
 function setup(stories: KnownStory[], options: Options = {}) {
   const boards = new Map<string, Storyboard>((options.stored ?? []).map((board) => [board.storyId, board]));
+  const records = new Map<string, StoredShort>((options.records ?? []).map((record) => [record.storyboard.storyId, record]));
+  for (const record of records.values()) boards.set(record.storyboard.storyId, record.storyboard);
   const posts: HostMessage[] = [];
   const runs: (readonly string[])[] = [];
   const runner: CliRunner = async (args) => {
@@ -47,7 +55,12 @@ function setup(stories: KnownStory[], options: Options = {}) {
     story: (id) => stories.find((entry) => entry.story.id === id),
     store: options.store ?? {
       get: (id) => boards.get(id) ?? null,
-      put: (board) => (boards.set(board.storyId, board), true),
+      snapshot: (id) => records.get(id) ?? null,
+      put: (record) => {
+        records.set(record.storyboard.storyId, record);
+        boards.set(record.storyboard.storyId, record.storyboard);
+        return true;
+      },
       all: () => [...boards.values()],
     },
     narrator,
@@ -55,9 +68,11 @@ function setup(stories: KnownStory[], options: Options = {}) {
     setupDone: () => options.setupDone ?? true,
     setupDoneAt: () => ((options.setupDone ?? true) ? SETUP_AT : null),
     trusted: () => options.trusted ?? true,
+    folder: () => FOLDER,
+    now: () => SAVED_AT,
     post: async (message) => posts.push(message),
   });
-  return { shorts, boards, posts, runs, detect };
+  return { shorts, boards, records, posts, runs, detect };
 }
 const shortPosts = (posts: HostMessage[]) => posts.filter((m): m is Extract<HostMessage, { type: "short" }> => m.type === "short");
 const STORY = known(sessionStory("Make the narrator voice a little warmer.")); // ends at 61000, after SETUP_AT
@@ -113,6 +128,26 @@ describe("Shorts.open", () => {
     expect(paid.boards.get(STORY.story.id)).toBe(ai);
     expect(shortPosts(paid.posts)[0]?.short?.storyboard).toBe(ai);
   });
+  it("stores the short as a v2 record with a card snapshot, its scene and its folder", async () => {
+    const { shorts, records } = setup([STORY]);
+    await shorts.open(STORY.story.id);
+    const record = records.get(STORY.story.id);
+    expect(isStoredShort(record)).toBe(true);
+    expect([record?.folder, record?.savedAt, record?.script]).toEqual([FOLDER, SAVED_AT, null]);
+    expect(record?.card).toMatchObject({ id: STORY.story.id, short: "ready", narrator: "template", notice: null });
+    expect(record?.scene?.path).toBe(CHANGES.files[0]?.path);
+    expect(record?.file).toEqual(CHANGES.files[0]);
+  });
+  it("answers a story the engine does not know from its stored record, else with null", async () => {
+    const file = CARD.files[0] ?? null;
+    const { shorts, posts } = setup([], { records: [recordOf(STORYBOARD, { scene: SCENE, file })] });
+    await shorts.open(STORYBOARD.storyId);
+    await shorts.open("unknown-story");
+    expect(shortPosts(posts)).toEqual([
+      { type: "short", storyId: STORYBOARD.storyId, short: { storyboard: STORYBOARD, scene: SCENE, file }, writing: false },
+      { type: "short", storyId: "unknown-story", short: null, writing: false },
+    ]);
+  });
   it("gives the code moment's scene a display path and its file", async () => {
     const { shorts, posts } = setup([STORY]);
     await shorts.open(STORY.story.id);
@@ -120,6 +155,20 @@ describe("Shorts.open", () => {
     expect(short?.storyboard.codeMoment).toBe(0);
     expect(short?.scene?.path).toBe(CHANGES.files[0]?.path);
     expect(short?.file).toEqual(CHANGES.files[0]);
+  });
+});
+describe("Shorts.liveEntries", () => {
+  it("lists the worthy stories with a short, making the template first in automatic mode", () => {
+    const unworthy = known({ ...STORY.story, id: "unworthy" }, false);
+    const { shorts, records } = setup([STORY, unworthy]);
+    const entries = shorts.liveEntries([STORY, unworthy]);
+    expect(entries.map((entry) => [entry.card.id, entry.storyboard.source, entry.hasScene, entry.folder])).toEqual([
+      [STORY.story.id, "template", true, FOLDER],
+    ]);
+    expect(entries[0]?.card.short).toBe("ready");
+    expect([...records.keys()]).toEqual([STORY.story.id]);
+    const manual = setup([STORY], { settings: { shorts: "manual" } });
+    expect(manual.shorts.liveEntries([STORY])).toEqual([]);
   });
 });
 describe("Shorts.make", () => {

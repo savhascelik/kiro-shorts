@@ -1,0 +1,45 @@
+// The webview messages that the Reels view and the channel page both send:
+// open or make a story's short, open one of its files, mark a short watched,
+// open the channel and open the settings.
+import type { WebviewMessage } from "../shared/messages";
+import { openEpisodeFile } from "./open-file";
+/** The shorts of the stories, as both surfaces use them. */
+export interface ShortsFeed {
+  /** Workspace folder of a story. */
+  root(id: string): string | undefined;
+  open(id: string): Promise<void>;
+  make(id: string): Promise<void>;
+}
+/** Actions behind the rail and channel buttons. */
+export interface ViewActions {
+  markWatched(id: string): void;
+  openChannel(): Promise<unknown>;
+  openSettings(): Promise<unknown>;
+}
+/** Handles `message` when it is one of the shared messages; false otherwise. */
+export async function handleViewMessage(message: WebviewMessage, feed: ShortsFeed, actions: ViewActions): Promise<boolean> {
+  switch (message.type) {
+    case "openStory":
+      await feed.open(message.id);
+      return true;
+    case "makeShort":
+      await feed.make(message.id);
+      return true;
+    case "openFile": {
+      const root = feed.root(message.storyId);
+      if (root !== undefined) await openEpisodeFile(root, message.path, message.line);
+      return true;
+    }
+    case "watched":
+      actions.markWatched(message.id);
+      return true;
+    case "openChannel":
+      await actions.openChannel();
+      return true;
+    case "openSettings":
+      await actions.openSettings();
+      return true;
+    default:
+      return false;
+  }
+}

@@ -3,8 +3,22 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import { isWebviewMessage, type HostMessage, type WebviewMessage } from "../shared/messages";
-import { buildWebviewHtml } from "./webview-html";
+import { buildWebviewHtml, type WebviewSurface } from "./webview-html";
 export const REELS_VIEW_ID = "kiroShorts.reels";
+/** `dist/webview` of the extension: the bundle, its chunks and the codicons. */
+export function webviewRootOf(extensionUri: vscode.Uri): vscode.Uri {
+  return vscode.Uri.joinPath(extensionUri, "dist", "webview");
+}
+/** Writes the HTML of `surface` with a fresh nonce into `webview`. */
+export function renderWebview(webview: vscode.Webview, webviewRoot: vscode.Uri, surface: WebviewSurface): void {
+  webview.html = buildWebviewHtml({
+    cspSource: webview.cspSource,
+    nonce: randomBytes(16).toString("base64"),
+    scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "webview.js")).toString(),
+    styleUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "codicon.css")).toString(),
+    surface,
+  });
+}
 type MessageListener = (message: WebviewMessage) => void;
 type VisibilityListener = (visible: boolean) => void;
 export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -24,15 +38,10 @@ export class ReelsViewProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.releaseView();
     this.view = view;
     this.ready = false;
-    const webviewRoot = vscode.Uri.joinPath(this.extensionUri, "dist", "webview");
     const webview = view.webview;
+    const webviewRoot = webviewRootOf(this.extensionUri);
     webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
-    webview.html = buildWebviewHtml({
-      cspSource: webview.cspSource,
-      nonce: randomBytes(16).toString("base64"),
-      scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "webview.js")).toString(),
-      styleUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, "codicon.css")).toString(),
-    });
+    renderWebview(webview, webviewRoot, "feed");
     this.viewSubscriptions = [
       webview.onDidReceiveMessage((message: unknown) => this.receive(message)),
       view.onDidChangeVisibility(() => this.emitVisibility(view.visible)),

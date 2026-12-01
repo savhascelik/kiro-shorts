@@ -69,6 +69,12 @@ export enum StatusBarAlignment {
   Right = 2,
 }
 
+export enum ViewColumn {
+  Active = -1,
+  Beside = -2,
+  One = 1,
+}
+
 export enum ConfigurationTarget {
   Global = 1,
   Workspace = 2,
@@ -111,6 +117,77 @@ export const configValues = new Map<string, unknown>();
 export const configUpdates: { key: string; value: unknown; target: unknown }[] = [];
 /** Fires `workspace.onDidChangeConfiguration`. */
 export const configurationChanges = new EventEmitter<{ affectsConfiguration(section: string): boolean }>();
+/** Built-in command ids that `commands.getCommands` lists besides the registered ones. */
+export const builtinCommands: string[] = [];
+/** Panels created through `window.createWebviewPanel`, in order. */
+export const webviewPanels: FakeWebviewPanel[] = [];
+
+/** A fake WebviewPanel; tests drive it with `send`, `setVisible` and `dispose`. */
+export interface FakeWebviewPanel {
+  viewType: string;
+  title: string;
+  column: unknown;
+  options: unknown;
+  visible: boolean;
+  reveals: number;
+  disposed: boolean;
+  posts: unknown[];
+  webview: {
+    html: string;
+    cspSource: string;
+    asWebviewUri(uri: Uri): Uri;
+    postMessage(message: unknown): Promise<boolean>;
+    onDidReceiveMessage: (listener: Listener<unknown>) => Disposable;
+  };
+  reveal(): void;
+  onDidDispose: (listener: Listener<void>) => Disposable;
+  onDidChangeViewState: (listener: Listener<void>) => Disposable;
+  dispose(): void;
+  send(message: unknown): void;
+  setVisible(visible: boolean): void;
+}
+
+function fakePanel(viewType: string, title: string, column: unknown, options: unknown): FakeWebviewPanel {
+  const received = new EventEmitter<unknown>();
+  const viewState = new EventEmitter<void>();
+  const disposed = new EventEmitter<void>();
+  const panel: FakeWebviewPanel = {
+    viewType,
+    title,
+    column,
+    options,
+    visible: true,
+    reveals: 0,
+    disposed: false,
+    posts: [],
+    webview: {
+      html: "",
+      cspSource: "vscode-webview://stub",
+      asWebviewUri: (uri: Uri) => uri,
+      postMessage: async (message: unknown) => {
+        panel.posts.push(message);
+        return true;
+      },
+      onDidReceiveMessage: received.event,
+    },
+    reveal: () => {
+      panel.reveals += 1;
+    },
+    onDidDispose: disposed.event,
+    onDidChangeViewState: viewState.event,
+    dispose: () => {
+      if (panel.disposed) return;
+      panel.disposed = true;
+      disposed.fire();
+    },
+    send: (message: unknown) => received.fire(message),
+    setVisible: (visible: boolean) => {
+      panel.visible = visible;
+      viewState.fire();
+    },
+  };
+  return panel;
+}
 
 export interface FakeStatusBarItem {
   id: string;
@@ -146,6 +223,8 @@ export function resetStub(): void {
   configValues.clear();
   configUpdates.length = 0;
   configurationChanges.dispose();
+  builtinCommands.length = 0;
+  webviewPanels.length = 0;
   workspace.workspaceFolders = undefined;
   workspace.isTrusted = true;
 }
@@ -163,6 +242,9 @@ export const commands = {
   async executeCommand(id: string, ...args: unknown[]): Promise<unknown> {
     executedCommands.push({ id, args });
     return commandHandlers.get(id)?.(...args);
+  },
+  async getCommands(_filterInternal?: boolean): Promise<string[]> {
+    return [...registeredCommands, ...builtinCommands];
   },
 };
 
@@ -255,6 +337,11 @@ export const window = {
   registerWebviewViewProvider(viewId: string, provider: unknown, options?: unknown): Disposable {
     webviewViewProviders.set(viewId, { provider, options });
     return new Disposable(() => webviewViewProviders.delete(viewId));
+  },
+  createWebviewPanel(viewType: string, title: string, column: unknown, options?: unknown): FakeWebviewPanel {
+    const panel = fakePanel(viewType, title, column, options);
+    webviewPanels.push(panel);
+    return panel;
   },
 };
 

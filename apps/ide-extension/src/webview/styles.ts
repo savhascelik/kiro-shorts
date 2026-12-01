@@ -147,13 +147,15 @@ export const railStyle: CSSProperties = {
   bottom: 12,
   display: "flex",
   flexDirection: "column",
-  gap: 8,
+  gap: 10,
 };
+/** Glyph size of the rail's codicons. */
+export const RAIL_ICON_SIZE = 22;
 export const railButtonStyle: CSSProperties = {
   ...iconButtonStyle,
-  width: 32,
-  height: 32,
-  borderRadius: 16,
+  width: 44,
+  height: 44,
+  borderRadius: 22,
   background: "var(--vscode-editorWidget-background)",
   border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
 };
