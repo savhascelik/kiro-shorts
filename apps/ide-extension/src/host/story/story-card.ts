@@ -21,14 +21,15 @@ export interface StoryCardInput {
   notice: string | null;
 }
 /** The prompts a title is taken from, best first: workflow start, root, first user turn. */
-function titlePrompts(members: readonly StoryMember[]): (string | null)[] {
+export function titlePrompts(members: readonly StoryMember[]): (string | null)[] {
   return [
     members.find(({ episode }) => turnKind(episode.prompt) === "workflow-start")?.episode.prompt ?? null,
     members.find(({ role }) => role === "root")?.episode.prompt ?? null,
     members.find(({ role, episode }) => role === "turn" && turnKind(episode.prompt) === "user")?.episode.prompt ?? null,
   ];
 }
-function titleOf(story: Story): string {
+/** Title of story from its best prompt, or FALLBACK_TITLE. */
+export function titleOf(story: Story): string {
   for (const prompt of titlePrompts(story.members)) {
     if (prompt === null) continue;
     const title = storyTitle(prompt);
