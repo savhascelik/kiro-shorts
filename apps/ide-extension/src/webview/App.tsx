@@ -71,6 +71,10 @@ export function App() {
     return unsubscribe;
   }, []);
   const runs = useMemo(() => groupRuns(stream.events), [stream.events]);
+  const changeFilter = (next: ListFilter): void => {
+    setFilter(next);
+    if (next === "all") postToHost({ type: "showAllWindows" });
+  };
   const openRun = (run: Run): void => {
     if (run.stoppedAt === null) return;
     setRunNotice(null);
@@ -92,7 +96,7 @@ export function App() {
   return (
     <main style={rootStyle}>
       {state === null ? null : <OnboardingCard state={state} />}
-      <FilterBar filter={filter} onChange={setFilter} />
+      <FilterBar filter={filter} onChange={changeFilter} />
       {filter === "workspace" ? (
         <EpisodeList episodes={episodes} onSelect={(episode) => open(episode, null)} />
       ) : (

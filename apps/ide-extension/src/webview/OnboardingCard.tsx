@@ -19,6 +19,9 @@ import {
   secondaryButtonStyle,
 } from "./styles";
 import { postToHost } from "./vscode-api";
+/** What the global recorder writes later, outside the listed home paths. */
+export const PER_FOLDER_EPISODES =
+  "Then, in each folder where Kiro runs, it saves episodes to .kiro/episodes/ (git-ignored, local), unless that folder records with its own workspace hook.";
 function PathList({ paths }: { paths: readonly string[] }) {
   return (
     <ul style={pathListStyle}>
@@ -37,7 +40,7 @@ function SetupError({ message }: { message: string | null }) {
 }
 function FullCard({ state, onNotNow }: { state: ViewState; onNotNow: () => void }) {
   const { paths } = state;
-  const workspacePaths = [paths.workspaceRecorder, paths.workspaceHook].filter(
+  const workspacePaths = [paths.workspaceRecorder, paths.workspaceHook, paths.workspaceEpisodes].filter(
     (path): path is string => path !== null,
   );
   const workspaceStyle = state.canRecordWorkspace
@@ -55,6 +58,7 @@ function FullCard({ state, onNotNow }: { state: ViewState; onNotNow: () => void 
       </p>
       <div style={mutedStyle}>Record All Kiro Windows writes:</div>
       <PathList paths={[paths.globalRecorder, paths.streamDir, paths.globalHook]} />
+      <div style={mutedStyle}>{PER_FOLDER_EPISODES}</div>
       {workspacePaths.length === 0 ? null : (
         <>
           <div style={mutedStyle}>This Workspace Only writes:</div>
@@ -95,6 +99,7 @@ export function GlobalConsent({ state }: { state: ViewState }) {
         writes:
       </p>
       <PathList paths={[paths.globalRecorder, paths.streamDir, paths.globalHook]} />
+      <p style={{ ...mutedStyle, margin: "0 0 6px" }}>{PER_FOLDER_EPISODES}</p>
       <button type="button" style={primaryButtonStyle} onClick={() => postToHost({ type: "setup", scope: "global" })}>
         Record All Kiro Windows
       </button>

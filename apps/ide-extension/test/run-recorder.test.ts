@@ -141,6 +141,15 @@ describe("runRecorder", () => {
     expect(events.map((event) => event.trigger)).toEqual(["UserPromptSubmit", "Stop"]);
     expect(events[1]?.episodeId).toBeUndefined();
   });
+  it("still writes the stream event when the episode work throws", async () => {
+    // A file where the folder should be: creating .kiro/episodes/ under it fails.
+    const blocked = join(root, "not-a-folder");
+    writeFileSync(blocked, "x");
+    const input = { argv: ["Stop", "--scope", "global"], stdinText: '{"session_id":"s1"}', cwd: blocked, env: {}, startedAt: 7, homeDir: home };
+    await expect(runRecorder(input, deps)).rejects.toThrow();
+    const events = streamEvents();
+    expect(events.map((event) => [event.trigger, event.cwd, event.episodeId])).toEqual([["Stop", blocked, undefined]]);
+  });
   it("never writes the stream for workspace scope", async () => {
     await callHome(["UserPromptSubmit"], { session_id: "s1", prompt: "hi" }, 1);
     await callHome(["Stop"], { session_id: "s1" }, 2);

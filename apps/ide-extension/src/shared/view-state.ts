@@ -10,6 +10,8 @@ export interface ViewPaths {
   /** Null without an open folder. */
   workspaceHook: string | null;
   workspaceRecorder: string | null;
+  /** `<folder>/.kiro/episodes/`, which workspace setup creates; null without a folder. */
+  workspaceEpisodes: string | null;
 }
 export interface ViewState {
   recording: RecordingScope;
@@ -35,7 +37,8 @@ function isViewPaths(value: unknown): value is ViewPaths {
     isString(value.globalRecorder) &&
     isString(value.streamDir) &&
     isStringOrNull(value.workspaceHook) &&
-    isStringOrNull(value.workspaceRecorder)
+    isStringOrNull(value.workspaceRecorder) &&
+    isStringOrNull(value.workspaceEpisodes)
   );
 }
 /** True when `value` has the exact shape of a `ViewState`. */

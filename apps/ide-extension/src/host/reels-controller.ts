@@ -11,6 +11,7 @@ import { MAX_POSTED_EPISODES, type HostMessage, type WebviewMessage } from "../s
 import type { StreamEvent, UiStreamEvent } from "../shared/stream";
 import type { OnboardingMode, RecordingScope, ViewState } from "../shared/view-state";
 import { globalTarget, workspaceTarget } from "../hooks/install-target";
+import { episodesDir } from "../recorder/episode-store";
 import { readEpisodeDiff } from "./episode-diff";
 import { findRunEpisode } from "./episode-library";
 import { buildEpisodeReel } from "./episode-reel";
@@ -22,6 +23,8 @@ export const ONBOARDING_DISMISSED_KEY = "kiroShorts.onboarding.dismissed";
 /** The parts of the Reels view the controller uses. */
 export interface ReelsViewPort {
   readonly isVisible: boolean;
+  /** True once the current webview has posted `ready`. */
+  readonly isReady: boolean;
   post(message: HostMessage): Promise<boolean>;
   onMessage(listener: (message: WebviewMessage) => void): vscode.Disposable;
   onVisibilityChange(listener: (visible: boolean) => void): vscode.Disposable;
@@ -73,7 +76,10 @@ export class ReelsController implements vscode.Disposable {
     this.subscriptions.push(
       view.onMessage((message) => void this.receive(message)),
       view.onVisibilityChange((visible) => {
-        if (visible) this.markSeen();
+        if (!visible) return;
+        this.markSeen();
+        // Another window may have set up recording while this view was hidden.
+        if (view.isReady) void this.refresh();
       }),
       source.onEpisode(() => this.onNewEpisode()),
       stream.onChange(() => void this.postStream()),
@@ -99,6 +105,7 @@ export class ReelsController implements vscode.Disposable {
         streamDir: global.streamDir ?? "",
         workspaceHook: workspace?.hookPath ?? null,
         workspaceRecorder: workspace?.scriptPath ?? null,
+        workspaceEpisodes: folder === undefined ? null : episodesDir(folder),
       },
       canRecordWorkspace: workspace !== null && vscode.workspace.isTrusted,
       setupError: this.setupError,
@@ -139,6 +146,10 @@ export class ReelsController implements vscode.Disposable {
         await this.rc.context.globalState.update(ONBOARDING_DISMISSED_KEY, true);
         await this.refresh();
         return;
+      case "showAllWindows":
+        // Starts the stream when another window created its folder since activation.
+        await this.refresh();
+        return;
       case "openEpisode":
         await this.openEpisode(message.id);
         return;
@@ -162,6 +173,13 @@ export class ReelsController implements vscode.Disposable {
   private async openEpisode(id: string): Promise<void> {
     const known = this.lookup(id);
     if (known === undefined) return;
+    if (!vscode.workspace.isTrusted && this.source.rootOf(id) !== undefined) {
+      // Restricted Mode: no git in this window's folders, which a clone can ship
+      // with episode files, a git.exe or diff drivers. Not cached, so trusting
+      // the window later shows the code.
+      await this.view.post({ type: "episodeReel", id, reel: null });
+      return;
+    }
     let reel = this.reels.get(id);
     if (reel === undefined) {
       reel = buildReel(known).catch(() => null);
@@ -185,6 +203,8 @@ export class ReelsController implements vscode.Disposable {
     await this.view.post({ type: "episodes", episodes: this.source.episodes().slice(0, MAX_POSTED_EPISODES) });
   }
   private async postStream(): Promise<void> {
+    // `ready` posts the stream itself; before it the post would be dropped.
+    if (!this.view.isReady) return;
     await this.view.post({ type: "stream", events: this.stream.events(), enabled: this.stream.enabled() });
   }
   private onNewEpisode(): void {

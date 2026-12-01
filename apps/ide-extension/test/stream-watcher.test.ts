@@ -71,6 +71,8 @@ describe("StreamWatcher", () => {
     ]);
     expect(ui.every((e) => e.folder === "proj")).toBe(true);
     expect(JSON.stringify(ui)).not.toContain(TOKEN);
+    // Each raw event is redacted once; later calls reuse its UI form.
+    expect(watcher.events().every((e, i) => e === ui[i])).toBe(true);
     expect(watcher.findStop("a", NOW - 1000)?.cwd).toBe("/work/proj");
     expect(watcher.findStop("a", NOW - 3000)).toBeUndefined();
   });

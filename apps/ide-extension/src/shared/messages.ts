@@ -23,6 +23,8 @@ export type WebviewMessage =
   | { type: "ready" }
   | { type: "setup"; scope: HookScope }
   | { type: "dismissOnboarding" }
+  /** The "All windows" filter was chosen; the host re-checks the stream folder. */
+  | { type: "showAllWindows" }
   | { type: "openEpisode"; id: string }
   /** `line` is 1-based; null opens the file at the top. */
   | { type: "openFile"; episodeId: string; path: string; line: number | null }
@@ -40,6 +42,7 @@ export function isWebviewMessage(value: unknown): value is WebviewMessage {
   switch (value.type) {
     case "ready":
     case "dismissOnboarding":
+    case "showAllWindows":
       return true;
     case "setup":
       return value.scope === "workspace" || value.scope === "global";

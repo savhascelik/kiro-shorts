@@ -24,6 +24,8 @@ export class StreamWatcher implements vscode.Disposable {
   private fsWatcher: FSWatcher | undefined;
   private dir: string | undefined;
   private raw: StreamEvent[] = [];
+  /** UI form of each held raw event, so every event is redacted once. */
+  private readonly ui = new WeakMap<StreamEvent, UiStreamEvent | null>();
   constructor(
     private readonly homeDir: string,
     private readonly now: () => number = Date.now,
@@ -60,7 +62,15 @@ export class StreamWatcher implements vscode.Disposable {
   }
   /** Events for the webview, oldest first, re-redacted; dropped when redaction fails. */
   events(): UiStreamEvent[] {
-    return this.raw.map(redactStreamEventForUi).filter((event): event is UiStreamEvent => event !== null);
+    return this.raw.map((event) => this.uiForm(event)).filter((event): event is UiStreamEvent => event !== null);
+  }
+  private uiForm(event: StreamEvent): UiStreamEvent | null {
+    let ui = this.ui.get(event);
+    if (ui === undefined) {
+      ui = redactStreamEventForUi(event);
+      this.ui.set(event, ui);
+    }
+    return ui;
   }
   /** The raw Stop event of `sessionId` at `at`. */
   findStop(sessionId: string, at: number): StreamEvent | undefined {

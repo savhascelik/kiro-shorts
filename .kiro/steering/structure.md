@@ -72,7 +72,7 @@ Key paths:
 - `packages/reel-player`: the shared reel player and reel compositions, used by both apps.
 - `apps/web-studio`: the browser studio app.
 - `apps/ide-extension`: the IDE extension for Kiro IDE and VS Code with the Kiro extension. `.kiro/steering/ide-extension.md` is loaded automatically for files matching `apps/ide-extension/**`.
-- `packages/reel-player/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `packages/reel-player/**`.
+- `packages/reel-player/src/reels/`: the Reels_Directory. Reel composition code lives here, and `.kiro/steering/reel-rendering.md` is loaded automatically for files matching `packages/reel-player/**` and `apps/ide-extension/src/webview/reel/**`.
 - `.kiro/steering/`: steering files that Kiro loads as agent guidance.
 
 ## Package responsibilities

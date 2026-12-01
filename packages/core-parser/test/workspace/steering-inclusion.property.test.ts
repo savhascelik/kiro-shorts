@@ -14,7 +14,8 @@ const EXPECTED_FRONT_MATTER: Record<ExpectedSteeringFile, Record<string, string>
   "structure.md": { inclusion: "always" },
   "reel-rendering.md": {
     inclusion: "fileMatch",
-    fileMatchPattern: "packages/reel-player/**",
+    // Kiro accepts a YAML list of globs; the flat reader keeps it as one string.
+    fileMatchPattern: '["packages/reel-player/**", "apps/ide-extension/src/webview/reel/**"]',
   },
 };
 

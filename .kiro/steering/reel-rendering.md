@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "packages/reel-player/**"
+fileMatchPattern: ["packages/reel-player/**", "apps/ide-extension/src/webview/reel/**"]
 ---
 
 # Reel Rendering

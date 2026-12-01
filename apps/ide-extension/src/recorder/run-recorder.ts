@@ -46,24 +46,31 @@ export async function runRecorder(input: RecorderInput, deps: RecorderDeps = DEF
   const tree = !skip && SNAPSHOT_TRIGGERS.has(trigger) ? deps.snapshot(root) : undefined;
   const event = toEpisodeEvent(trigger, scope, parsePayload(input.stdinText), input.startedAt, tree, input.env);
   let episode: Episode | null = null;
+  let episodeError: unknown;
   if (!skip) {
-    ensureEpisodesDir(root);
-    appendEvent(root, event);
-    if (trigger === "Stop") {
-      episode = finishEpisode(
-        root,
-        { at: input.startedAt, scope, sessionId: event.sessionId },
-        deps.now(),
-        { treeEnd: tree ?? null, diff: (from, to) => deps.diff(root, from, to) },
-      );
+    try {
+      ensureEpisodesDir(root);
+      appendEvent(root, event);
+      if (trigger === "Stop") {
+        episode = finishEpisode(
+          root,
+          { at: input.startedAt, scope, sessionId: event.sessionId },
+          deps.now(),
+          { treeEnd: tree ?? null, diff: (from, to) => deps.diff(root, from, to) },
+        );
+      }
+    } catch (error) {
+      // A read-only folder or a locked file must not cost the stream its event.
+      episodeError = error;
     }
   }
   if (scope === "global" && input.homeDir !== undefined) {
     try {
       appendStreamEvent(input.homeDir, toStreamEvent(event, root, episode?.id));
     } catch {
-      // The stream is best effort; the episode is already written.
+      // The stream is best effort.
     }
   }
+  if (episodeError !== undefined) throw episodeError;
   return episode;
 }

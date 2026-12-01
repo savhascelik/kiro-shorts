@@ -32,7 +32,8 @@ Kiro hook (UserPromptSubmit, PostToolUse, PostFile*, PostTaskExec, Stop)
 - The host (`src/extension.ts`, `src/host/`) installs hooks after consent,
   watches episodes and the stream, builds reel data on demand, and opens files.
 - An episode reel is built when the user opens an episode. The host runs
-  `git diff --no-renames -U3 <treeStart> <treeEnd>` in the episode's folder,
+  `git diff --no-renames --no-ext-diff --no-textconv -U3 <treeStart> <treeEnd>`
+  in the episode's folder (never for this window's folders in Restricted Mode),
   passes the result through core-parser `redactCommits`, and picks at most
   three code scenes with `buildChangeSetScenes`.
 - The webview (`src/webview/`) renders the list, the detail view and the reel.

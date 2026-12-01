@@ -40,16 +40,19 @@ let controller: ReelsController;
 const messages = new EventEmitter<WebviewMessage>();
 const visibility = new EventEmitter<boolean>();
 const newEpisodes = new EventEmitter<Episode>();
-const view = { isVisible: false, post: async (m: HostMessage) => (posts.push(m), true) };
+const view = { isVisible: false, isReady: false, post: async (m: HostMessage) => (posts.push(m), true) };
 const episodes: Episode[] = [];
 const roots = new Map<string, string>();
 const streamChanges = new EventEmitter<void>();
 let streamEnabled = false;
+let streamStarts = 0;
 let streamEvents: UiStreamEvent[] = [];
 let stops: StreamEvent[] = [];
 
 const lastState = () => posts.filter((m) => m.type === "state").at(-1);
 const send = async (message: WebviewMessage): Promise<void> => {
+  // Like ReelsViewProvider: the view is ready before listeners see `ready`.
+  if (message.type === "ready") view.isReady = true;
   messages.fire(message);
   await new Promise((resolve) => setTimeout(resolve, 10));
 };
@@ -69,9 +72,11 @@ beforeEach(() => {
   episodes.length = 0;
   roots.clear();
   streamEnabled = false;
+  streamStarts = 0;
   streamEvents = [];
   stops = [];
   view.isVisible = false;
+  view.isReady = false;
   globalState = new FakeMemento();
   const context = { globalState, extensionUri: Uri.file(extension) } as unknown as ExtensionContext;
   controller = new ReelsController(
@@ -80,13 +85,19 @@ beforeEach(() => {
       get isVisible() {
         return view.isVisible;
       },
+      get isReady() {
+        return view.isReady;
+      },
       post: view.post,
       onMessage: messages.event,
       onVisibilityChange: visibility.event,
     },
     { episodes: () => episodes, rootOf: (id) => roots.get(id), onEpisode: newEpisodes.event },
     {
-      start: () => false,
+      start: () => {
+        streamStarts += 1;
+        return false;
+      },
       enabled: () => streamEnabled,
       events: () => streamEvents,
       findStop: (sessionId, at) => stops.find((e) => e.sessionId === sessionId && e.at === at),
@@ -112,7 +123,11 @@ describe("ReelsController", () => {
       onboarding: "full",
       canRecordWorkspace: true,
       setupError: null,
-      paths: { globalHook: globalTarget(home).hookPath, streamDir: globalTarget(home).streamDir },
+      paths: {
+        globalHook: globalTarget(home).hookPath,
+        streamDir: globalTarget(home).streamDir,
+        workspaceEpisodes: join(base, "work", ".kiro", "episodes"),
+      },
     });
   });
 
@@ -155,11 +170,25 @@ describe("ReelsController", () => {
     expect(posts.filter((m) => m.type === "episodes")).toHaveLength(3);
   });
 
-  it("posts the stream on every change", () => {
+  it("posts the stream on every change once the view is ready", () => {
     streamEnabled = true;
     streamEvents = [{ at: 1, trigger: "Stop", sessionId: "s1", folder: "proj" }];
     streamChanges.fire();
+    expect(posts).toEqual([]);
+    view.isReady = true;
+    streamChanges.fire();
     expect(posts.at(-1)).toEqual({ type: "stream", events: streamEvents, enabled: true });
+  });
+
+  it("re-checks the stream folder when All windows is shown and when the view is shown", async () => {
+    await send({ type: "ready" });
+    const starts = streamStarts;
+    await send({ type: "showAllWindows" });
+    expect(streamStarts).toBe(starts + 1);
+    expect(posts.at(-1)?.type).toBe("state");
+    visibility.fire(true);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(streamStarts).toBe(starts + 2);
   });
 });
 
@@ -203,6 +232,15 @@ describe("ReelsController episode reels", () => {
     expect(first.reel?.scenes.map((s) => s.path)).toEqual(["src/a.ts"]);
     rmSync(join(repo.root, ".git"), { recursive: true, force: true });
     expect(await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).toEqual(first);
+  });
+
+  it("runs no git for this window's episodes in Restricted Mode and does not cache that", async () => {
+    const episode = recordEpisode(1500, "s1");
+    addEpisode(episode);
+    workspace.isTrusted = false;
+    expect((await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).reel).toBeNull();
+    workspace.isTrusted = true;
+    expect((await reply({ type: "openEpisode", id: episode.id }, "episodeReel")).reel?.files).toHaveLength(1);
   });
 
   it("answers null for an episode without trees and ignores unknown ids", async () => {

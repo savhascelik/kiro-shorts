@@ -46,7 +46,7 @@ function scopeItems(homeDir: string, folder: string | undefined): ScopeItem[] {
     {
       label: "All Kiro windows (recommended)",
       description: "Hooks in ~/.kiro/hooks/",
-      detail: `Writes ${setupPaths("global", folder, homeDir).join(", ")}`,
+      detail: `Writes ${setupPaths("global", folder, homeDir).join(", ")}; then .kiro/episodes/ (git-ignored, local) in each folder where Kiro runs, unless it has its own workspace hook`,
       scope: "global",
     },
     {

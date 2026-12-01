@@ -7,6 +7,7 @@ import type { EpisodeReel } from "../../src/shared/episode-reel";
 import type { UiStreamEvent } from "../../src/shared/stream";
 import type { ViewState } from "../../src/shared/view-state";
 import { App, RUN_NOT_FOUND } from "../../src/webview/App";
+import { PER_FOLDER_EPISODES } from "../../src/webview/OnboardingCard";
 import { installDomStubs } from "./dom-stubs";
 vi.mock("../../src/webview/reel/use-episode-code", () => ({ useEpisodeCode: () => null }));
 declare global {
@@ -66,6 +67,7 @@ const STATE: ViewState = {
     streamDir: "/home/u/.kiro/kiro-shorts/stream",
     workspaceHook: "/work/.kiro/hooks/kiro-shorts-episodes.json",
     workspaceRecorder: "/work/.kiro/scripts/kiro-shorts-recorder.mjs",
+    workspaceEpisodes: "/work/.kiro/episodes",
   },
   canRecordWorkspace: true,
   setupError: null,
@@ -105,6 +107,7 @@ describe("App", () => {
     await hostSends({ type: "state", state: STATE });
     for (const path of Object.values(STATE.paths)) expect(container.textContent).toContain(path);
     expect(container.textContent).toContain("stays on this machine");
+    expect(container.textContent).toContain(PER_FOLDER_EPISODES);
   });
   it("posts setup and dismissOnboarding from the card buttons", async () => {
     await hostSends({ type: "state", state: STATE });
@@ -165,6 +168,7 @@ describe("App", () => {
   it("switches to All windows and lists the runs from the stream", async () => {
     await hostSends({ type: "stream", events: STREAM, enabled: true });
     await click("All windows");
+    expect(posted.slice(1)).toEqual([{ type: "showAllWindows" }]);
     expect(button("All windows").getAttribute("aria-pressed")).toBe("true");
     expect(container.textContent).toContain("other-repo");
     expect(container.textContent).toContain("Write the README");
@@ -177,7 +181,7 @@ describe("App", () => {
     const run = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="All windows"] button')];
     expect(run).toHaveLength(1);
     await act(async () => run[0]?.click());
-    expect(posted.slice(1)).toEqual([{ type: "openRun", sessionId: "w2", at: 30 }]);
+    expect(posted.slice(1)).toEqual([{ type: "showAllWindows" }, { type: "openRun", sessionId: "w2", at: 30 }]);
     await hostSends({ type: "runEpisode", sessionId: "w2", at: 30, episode: null });
     expect(container.textContent).toContain(RUN_NOT_FOUND);
     await act(async () => run[0]?.click());
@@ -190,6 +194,7 @@ describe("App", () => {
     await hostSends({ type: "stream", events: [], enabled: false });
     await click("All windows");
     expect(container.textContent).toContain(STATE.paths.streamDir);
+    expect(container.textContent).toContain(PER_FOLDER_EPISODES);
     await click("Record All Kiro Windows");
     expect(posted.at(-1)).toEqual({ type: "setup", scope: "global" });
   });
