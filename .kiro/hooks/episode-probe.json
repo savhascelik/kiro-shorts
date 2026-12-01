@@ -1,0 +1,65 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Episode probe: session start",
+      "description": "Temporary probe. Logs the hook payload to .kiro/episodes/probe.jsonl. Prints nothing, always exits 0.",
+      "trigger": "SessionStart",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs SessionStart" }
+    },
+    {
+      "name": "Episode probe: prompt submit",
+      "description": "Temporary probe. Records USER_PROMPT, the stdin payload, and a working-tree snapshot.",
+      "trigger": "UserPromptSubmit",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs UserPromptSubmit" }
+    },
+    {
+      "name": "Episode probe: post tool use",
+      "description": "Temporary probe. Records which tool ran and with what input.",
+      "trigger": "PostToolUse",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs PostToolUse" }
+    },
+    {
+      "name": "Episode probe: file create",
+      "trigger": "PostFileCreate",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs PostFileCreate" }
+    },
+    {
+      "name": "Episode probe: file save",
+      "trigger": "PostFileSave",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs PostFileSave" }
+    },
+    {
+      "name": "Episode probe: file delete",
+      "trigger": "PostFileDelete",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs PostFileDelete" }
+    },
+    {
+      "name": "Episode probe: post task",
+      "trigger": "PostTaskExec",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs PostTaskExec" }
+    },
+    {
+      "name": "Episode probe: agent stop",
+      "description": "Temporary probe. Records the stop payload and a working-tree snapshot to diff against the prompt's snapshot.",
+      "trigger": "Stop",
+      "enabled": false,
+      "timeout": 15,
+      "action": { "type": "command", "command": "node .kiro/scripts/episode-probe.mjs Stop" }
+    }
+  ]
+}
