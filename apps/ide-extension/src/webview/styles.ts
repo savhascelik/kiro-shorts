@@ -101,3 +101,68 @@ export const metaStyle: CSSProperties = {
   gap: 4,
   flexWrap: "wrap",
 };
+export const iconButtonStyle: CSSProperties = {
+  ...buttonBase,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 4,
+  background: "none",
+  border: "1px solid transparent",
+  padding: "2px 4px",
+  color: "var(--vscode-icon-foreground, var(--vscode-foreground))",
+};
+export const controlsRowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 6, margin: "6px 0" };
+export const rangeStyle: CSSProperties = { flex: 1, minWidth: 0, accentColor: "var(--vscode-focusBorder)" };
+export const timeStyle: CSSProperties = { ...mutedStyle, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+/** A list row that is a button: full width, left aligned, list colours. */
+export const rowButtonStyle: CSSProperties = {
+  ...itemStyle,
+  display: "block",
+  width: "calc(100% + 16px)",
+  textAlign: "left",
+  fontFamily: "inherit",
+  fontSize: "inherit",
+  color: "inherit",
+  background: "none",
+  border: "1px solid transparent",
+  cursor: "pointer",
+};
+export const fileRowStyle: CSSProperties = {
+  ...rowButtonStyle,
+  display: "flex",
+  alignItems: "baseline",
+  gap: 8,
+  padding: "3px 8px",
+};
+export const monoStyle: CSSProperties = { fontFamily: "var(--vscode-editor-font-family)" };
+export const ellipsisStyle: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+export const segmentedStyle: CSSProperties = {
+  display: "flex",
+  margin: "8px 0 4px",
+  border: "1px solid var(--vscode-button-border, var(--vscode-panel-border))",
+  borderRadius: 2,
+  overflow: "hidden",
+};
+export function segmentStyle(active: boolean): CSSProperties {
+  return {
+    ...buttonBase,
+    flex: 1,
+    border: "none",
+    borderRadius: 0,
+    background: active ? "var(--vscode-button-background)" : "var(--vscode-button-secondaryBackground)",
+    color: active ? "var(--vscode-button-foreground)" : "var(--vscode-button-secondaryForeground)",
+  };
+}
+export const detailHeadingStyle: CSSProperties = {
+  ...promptStyle,
+  fontSize: 13,
+  fontWeight: 600,
+  margin: "6px 0",
+};

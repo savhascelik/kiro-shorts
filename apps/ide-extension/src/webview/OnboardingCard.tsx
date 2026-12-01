@@ -82,6 +82,26 @@ function FullCard({ state, onNotNow }: { state: ViewState; onNotNow: () => void 
     </section>
   );
 }
+/**
+ * The global consent on its own, for "All windows" while the stream is off:
+ * the paths the global recorder writes and the button that is the consent.
+ */
+export function GlobalConsent({ state }: { state: ViewState }) {
+  const { paths } = state;
+  return (
+    <section style={cardStyle} aria-label="Record all Kiro windows">
+      <p style={{ margin: "0 0 6px" }}>
+        All windows lists the prompts of every Kiro window on this machine. It needs the global recorder, which
+        writes:
+      </p>
+      <PathList paths={[paths.globalRecorder, paths.streamDir, paths.globalHook]} />
+      <button type="button" style={primaryButtonStyle} onClick={() => postToHost({ type: "setup", scope: "global" })}>
+        Record All Kiro Windows
+      </button>
+      <SetupError message={state.setupError} />
+    </section>
+  );
+}
 function CompactRow({ state, onSetUp }: { state: ViewState; onSetUp: () => void }) {
   return (
     <section aria-label="Episode recording">

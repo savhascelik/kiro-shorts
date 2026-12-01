@@ -67,7 +67,8 @@ default-src 'none'; img-src <cspSource> data: blob:; media-src <cspSource> data:
 
 ## Host and view protocol
 
-- `src/shared/messages.ts` holds the v0.1 protocol. Host to view: `{ type: "state", state: ViewState }` and `{ type: "episodes", episodes }` (newest first, at most 50). View to host: `{ type: "ready" }`, `{ type: "setup", scope }` and `{ type: "dismissOnboarding" }`.
+- `src/shared/messages.ts` holds the v0.1 protocol. Host to view: `{ type: "state", state: ViewState }`, `{ type: "episodes", episodes }` (newest first, at most 50), `{ type: "episodeReel", id, reel }` (answer to `openEpisode`; `reel` is null when the diff could not be read), `{ type: "stream", events, enabled }` (redacted cross-window events, oldest first, at most 300) and `{ type: "runEpisode", sessionId, at, episode }` (answer to `openRun`). View to host: `{ type: "ready" }`, `{ type: "setup", scope }`, `{ type: "dismissOnboarding" }`, `{ type: "openEpisode", id }`, `{ type: "openFile", episodeId, path, line }` and `{ type: "openRun", sessionId, at }`.
+- `openFile` paths are resolved against the episode's own folder (`src/host/open-file.ts`): absolute paths, `..`, NUL and anything outside the folder are refused.
 - `ViewState` (`src/shared/view-state.ts`) carries the recording scope (`off`, `workspace`, `global`, `both`), the onboarding mode (`full`, `compact`, `hidden`), every path a setup writes, whether workspace recording is possible, and the last setup error.
 - `src/host/reels-view.ts` is the `WebviewViewProvider` (registered with `retainContextWhenHidden`). `src/host/reels-controller.ts` answers the view; `src/host/episode-watcher.ts` is a data source without view coupling.
 - The status bar shows `$(record) Shorts`, `$(record) Shorts +N` (N episodes arrived while the view was hidden; showing the view resets N) or `$(circle-slash) Shorts`. Clicking it runs `kiroShorts.openPanel`, which focuses the view.
@@ -99,12 +100,25 @@ The view chrome (onboarding card, episode list, buttons) follows the IDE theme, 
 - Icons are codicons only (`src/webview/Codicon.tsx`), used where they carry meaning. No emoji.
 - No `transition` or `animation` in the chrome. Motion belongs to the reel alone.
 - `test/source-guard.test.ts` checks every file under `src/webview/` outside `src/webview/reel/` for colour literals, gradients, transitions, animations and emoji.
+- The list view is the onboarding card, the "This workspace" / "All windows" filter (`FilterBar.tsx`, `aria-pressed`) and `EpisodeList.tsx` or `RunList.tsx`. `runs.ts` groups stream events into one run per `UserPromptSubmit` .. `Stop` of a session. Without the stream, "All windows" shows the global consent (`GlobalConsent` in `OnboardingCard.tsx`).
+- The detail view (`EpisodeDetail.tsx`) is the back button, the prompt, the reel, `ReelControls.tsx` (codicons `play` / `debug-pause`, a range scrubber, `m:ss` time, the voice toggle) and `ChangedFiles.tsx`. Each file row is a button that posts `openFile` at the file's first changed line. In a narrow side bar the reel text is small, so the file list is the readable path.
+## Reels in the view
+- Episode reels play with `<Player>` from `@kiro-shorts/reel-player` (`controls={false}`, `clickToPlay={false}`, autoplay unless `prefers-reduced-motion: reduce`), sized to the side bar width and capped so 9:16 fits the view height.
+- Compositions live in `src/webview/reel/` and follow `.kiro/steering/reel-rendering.md`: pure functions of (frame, props), no `Date`, `performance.now`, `Math.random`, `crypto`, timers, `requestAnimationFrame`, `Intl` or `toLocale*`, no gradients. `test/source-guard.test.ts` enforces this for `src/webview/reel/**`.
+- One change set is one reel: a Prompt scene, an Activity scene (tools and up to six changed files), then the host's code scenes (`buildChangeSetScenes`, at most 3). `episode-timeline.ts` builds the entries, their durations and their narration text.
+- The reel canvas keeps the fixed dark reel palette (`REEL_TOKENS`) and the `github-dark` Shiki theme in every IDE theme, so identical input gives identical frames. Prompt and Activity use `REEL_TOKENS.focus` as their one accent.
+- `use-episode-code.ts` creates one highlighter without grammars, loads only the scenes' grammars with `ensureGrammars`, then runs `prepareReelCode`; any failure shows plain code.
+- The after-side gutter numbers of a code scene open that line: `EpisodeDetail` provides `CodeLineClickContext`, which posts `openFile`.
+## Narration voice
+- `src/webview/voice.ts` `pickVoice(voices, "en-US")` uses only voices with `localService === true`: an exact language match (case-insensitive, `_` read as `-`), else the same primary language, else none. Never the first voice in the list.
+- Without a match there is no speech, and the voice button is disabled with the tooltip "No local English voice on this machine". The reel's on-screen text carries the content.
+- The voice is off by default and remembered with the webview `setState`. `use-narration.ts` reads an entry's narration when playback enters it or starts in it, and cancels speech on pause, seek and unmount. Narration is plain text per scene with no catchphrase.
 
 ## Packaging
 
 - `build/pack-vsix.ts` stages `dist/host`, `dist/recorder`, `dist/webview` (including `codicon.css` and `codicon.ttf`), `media/` (the Activity Bar icon), `README.md`, the root `LICENSE`, `THIRD_PARTY_NOTICES.md` and a shipping manifest in `dist/vsix-stage/`, then calls the `@vscode/vsce` `createVSIX` API.
 - `vite.webview.config.ts` copies `codicon.css` and `codicon.ttf` from `@vscode/codicons` into `dist/webview/`.
-- `THIRD_PARTY_NOTICES.md` lists every third-party package bundled into `dist/webview/` with its license text, including `@vscode/codicons` (CC-BY-4.0). When a bundled dependency is added or bumped, update it from the webview bundle's source map.
+- `THIRD_PARTY_NOTICES.md` lists every third-party package bundled into `dist/webview/` with its license text: React, the Shiki packages that `@kiro-shorts/reel-player` brings in (main bundle and lazy grammar and theme chunks), and `@vscode/codicons` (CC-BY-4.0). When a bundled dependency is added or bumped, build the webview with `--sourcemap` into a temporary folder outside the repository and update the list from the `node_modules/.pnpm/<package>@<version>` sources.
 - `build/shipping-manifest.ts` renames the package to `kiro-shorts` and drops `private`, `type`, `scripts`, `dependencies` and `devDependencies`, so the `.vsix` carries no `workspace:*` specifier.
 - The README has no relative links and no images, because vsce rejects relative links without a `repository` field.
 - The `.vsix` goes to `dist/ide-extension/` at the repository root. Never commit it, never publish it, and never install it into the user's IDE from an agent session.

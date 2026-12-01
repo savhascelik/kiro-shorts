@@ -3,8 +3,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Episode } from "../../src/shared/episode";
+import type { EpisodeReel } from "../../src/shared/episode-reel";
+import type { UiStreamEvent } from "../../src/shared/stream";
 import type { ViewState } from "../../src/shared/view-state";
-import { App } from "../../src/webview/App";
+import { App, RUN_NOT_FOUND } from "../../src/webview/App";
+import { installDomStubs } from "./dom-stubs";
+vi.mock("../../src/webview/reel/use-episode-code", () => ({ useEpisodeCode: () => null }));
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
 }
@@ -31,6 +35,28 @@ const EPISODE: Episode = {
   ],
   eventCount: 4,
 };
+const REEL: EpisodeReel = {
+  scenes: [
+    {
+      kind: "code",
+      durationInFrames: 90,
+      path: "src/theme.ts",
+      language: "typescript",
+      before: { code: ["a"], startLine: 3 },
+      after: { code: ["a", "b"], startLine: 3 },
+    },
+  ],
+  files: [
+    { status: "M", path: "src/theme.ts", line: 4, added: 3, removed: 1 },
+    { status: "A", path: "src/toggle.ts", line: 1, added: 10, removed: 0 },
+  ],
+};
+const STREAM: UiStreamEvent[] = [
+  { at: 10, trigger: "UserPromptSubmit", sessionId: "w1", folder: "kiro-shorts", prompt: "Still working" },
+  { at: 20, trigger: "UserPromptSubmit", sessionId: "w2", folder: "other-repo", prompt: "Write the README" },
+  { at: 25, trigger: "PostToolUse", sessionId: "w2", folder: "other-repo", toolName: "fsWrite", filePath: "README.md" },
+  { at: 30, trigger: "Stop", sessionId: "w2", folder: "other-repo" },
+];
 const STATE: ViewState = {
   recording: "off",
   onboarding: "full",
@@ -60,6 +86,7 @@ async function click(label: string): Promise<void> {
   await act(async () => button(label).click());
 }
 beforeEach(async () => {
+  installDomStubs();
   posted.length = 0;
   container = document.createElement("div");
   document.body.append(container);
@@ -104,7 +131,11 @@ describe("App", () => {
   });
   it("hides the onboarding while recording", async () => {
     await hostSends({ type: "state", state: { ...STATE, recording: "global", onboarding: "hidden" } });
-    expect(container.querySelectorAll("button")).toHaveLength(0);
+    expect(container.querySelector('[aria-label="Set up episode recording"]')).toBeNull();
+    expect([...container.querySelectorAll("button")].map((element) => element.textContent)).toEqual([
+      "This workspace",
+      "All windows",
+    ]);
   });
   it("renders the episode list with the prompt, file count and tool counts", async () => {
     await hostSends({ type: "episodes", episodes: [EPISODE] });
@@ -116,5 +147,50 @@ describe("App", () => {
     await hostSends({ type: "episodes", episodes: [{ id: "x" }] });
     await hostSends({ type: "episode", episode: EPISODE, hostReceivedAt: 1, via: "fs-watch" });
     expect(container.textContent).toContain("No episodes yet");
+  });
+  it("opens an episode: posts openEpisode, then shows the reel and its changed files", async () => {
+    await hostSends({ type: "episodes", episodes: [EPISODE] });
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Episodes"] button')?.click());
+    expect(posted.slice(1)).toEqual([{ type: "openEpisode", id: "100-s1" }]);
+    expect(container.textContent).toContain("Reading the changes");
+    await hostSends({ type: "episodeReel", id: "100-s1", reel: REEL });
+    expect(container.querySelector('[data-testid="reel-canvas"]')).not.toBeNull();
+    expect(container.textContent).toContain("+3 -1");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[title^="Open src/theme.ts"]')?.click());
+    expect(posted.slice(2)).toEqual([{ type: "openFile", episodeId: "100-s1", path: "src/theme.ts", line: 4 }]);
+    await click("Back");
+    expect(container.textContent).toContain("Add a dark mode toggle");
+    expect(container.querySelector('[data-testid="reel-canvas"]')).toBeNull();
+  });
+  it("switches to All windows and lists the runs from the stream", async () => {
+    await hostSends({ type: "stream", events: STREAM, enabled: true });
+    await click("All windows");
+    expect(button("All windows").getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain("other-repo");
+    expect(container.textContent).toContain("Write the README");
+    expect(container.textContent).toContain("running");
+    expect(container.textContent).not.toContain("No episodes yet");
+  });
+  it("opens a finished run through openRun and runEpisode", async () => {
+    await hostSends({ type: "stream", events: STREAM, enabled: true });
+    await click("All windows");
+    const run = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="All windows"] button')];
+    expect(run).toHaveLength(1);
+    await act(async () => run[0]?.click());
+    expect(posted.slice(1)).toEqual([{ type: "openRun", sessionId: "w2", at: 30 }]);
+    await hostSends({ type: "runEpisode", sessionId: "w2", at: 30, episode: null });
+    expect(container.textContent).toContain(RUN_NOT_FOUND);
+    await act(async () => run[0]?.click());
+    await hostSends({ type: "runEpisode", sessionId: "w2", at: 30, episode: { ...EPISODE, id: "30-w2" } });
+    expect(posted.at(-1)).toEqual({ type: "openEpisode", id: "30-w2" });
+    expect(container.querySelector('[aria-label="Episode reel"]')).not.toBeNull();
+  });
+  it("offers the global consent under All windows while the stream is off", async () => {
+    await hostSends({ type: "state", state: { ...STATE, onboarding: "hidden" } });
+    await hostSends({ type: "stream", events: [], enabled: false });
+    await click("All windows");
+    expect(container.textContent).toContain(STATE.paths.streamDir);
+    await click("Record All Kiro Windows");
+    expect(posted.at(-1)).toEqual({ type: "setup", scope: "global" });
   });
 });

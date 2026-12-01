@@ -83,11 +83,10 @@
   },
   "dependencies": {
     "@kiro-shorts/core-parser": "workspace:*",
-    "@shikijs/magic-move": "4.6.0",
+    "@kiro-shorts/reel-player": "workspace:*",
     "@vscode/codicons": "0.0.45",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "shiki": "4.6.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
