@@ -46,7 +46,11 @@ scenes: a model should direct them from a guide, never by running code.
    reaches it or dismisses it. Opening the view clears the badge and count.
 4. **Two players at once.** Root cause: nothing coordinated the two
    webviews. Fix: `ShortPlayer` posts `playing` when it starts (also after
-   autoplay); the host sends `pause` to the other surface.
+   autoplay); the host sends `pause` to the other surface. A short that
+   starts while its surface is hidden (a background feed autoplaying a new
+   story) pauses itself instead: the webview checks
+   `document.visibilityState`, and the host pauses the sender when its view
+   or panel is not visible.
 5. **Raw prompt as card title.** Root cause: cards took `titleOf(story)`
    (the prompt), the poster `storyboard.title`. Fix: `ShortInfo.title`
    carries the stored storyboard title, cards and channel entries use it
@@ -75,7 +79,9 @@ scenes: a model should direct them from a guide, never by running code.
    every workspace file stay untouched. A hidden story leaves the feed and
    the channel and is never narrated again, so it spends no credits. A
    short that was still being written when its story was deleted is
-   dropped when the narrator returns, so the cache stays empty. Instead of a modal, a "Short deleted." notice with Undo shows for 6 s;
+   dropped when the narrator returns, so the cache stays empty; a late
+   "Narrate in Kiro chat" reply for a hidden story is not adopted either
+   (the "story changed" warning shows). Instead of a modal, a "Short deleted." notice with Undo shows for 6 s;
    the host keeps the removed file text for 60 s. Deleting the playing
    short plays the next one.
 10. **Channel location.** `kiroShorts.channel.location`: `editor` (default,
@@ -162,8 +168,9 @@ Result in Kiro IDE: (to be filled from checklist item 2)
 - No new network path. The extension still makes no network calls of its
   own; content leaves the machine only through the user's Kiro CLI, the
   user's paste into Kiro chat, or the IDE model the user picked.
-- The repair prompt carries no story digest: only the beat kinds, the scene
-  rules, the director's guide, the validator issues and the previous scenes
+- The repair prompt carries no story digest: only the beat kinds, the
+  storyboard's persona and mood, the test counts, the scene rules, the
+  director's guide, the validator issues and the previous scenes
   (cut to 6,000 characters and left out when secret redaction would change
   them).
 - Delete touches only the extension's global short cache and its
@@ -183,7 +190,8 @@ Result in Kiro IDE: (to be filled from checklist item 2)
    now require it (decision 7).
 4. **The rail was 422 px tall with eight buttons.** Open channel and
    Settings moved to the top bar as 28 px buttons; the rail has at most
-   seven buttons and becomes compact (34 px) below a 560 px stage.
+   seven buttons and becomes compact (34 px) when the fitted player is
+   shorter than 560 px, which also covers a narrow, tall side bar.
 5. **Rail buttons acted on other windows' shorts.** Channel entries carry
    `local`; for another window's short the rail hides Go to file,
    Make/Rewrite short and Narrate in Kiro chat.
@@ -191,7 +199,8 @@ Result in Kiro IDE: (to be filled from checklist item 2)
    text of a v2 record with `redactSecrets` (code steps joined, so a
    multi-line key block is seen whole) before it is shown.
 7. **Consent text did not fit the backend.** Kiro backends show "AI
-   narration uses your Kiro credits once per story."; IDE models show the
+   narration uses your Kiro credits once per story (at most twice with
+   animated shorts)."; IDE models show the
    IDE model text. The animated toggle has a Kiro text and an IDE model
    text, both naming the possible second call.
 8. **Run continuation had no time bound.** A delegating turn joins its open
@@ -207,6 +216,9 @@ Result in Kiro IDE: (to be filled from checklist item 2)
   changes the group layout during fullscreen, exit may maximize instead of
   restore.
 - The repair round can double the cost of an animated short (two calls).
+- Undo is offered only for the last delete: a second delete replaces the
+  notice, so the first short cannot be brought back from the UI although
+  the host keeps its file text for 60 s.
 - A deleted v0.2 board (no card snapshot) comes back only as a template
   short, and only after its story is unhidden.
 - Pending "Narrate in Kiro chat" requests still live in memory and are lost
@@ -237,7 +249,10 @@ Run these in Kiro IDE with the packaged
    Result:
 4. **One player at a time.** Play a short in the side view, then start one
    in the channel. Expected: the side view pauses; starting the side view
-   again pauses the channel.
+   again pauses the channel. Then hide the side bar, press Play all in the
+   channel and finish a story: the channel keeps playing.
+   Also make the side bar narrow (about 300 px) and tall: the rail buttons
+   are compact and do not cover the captions.
    Result:
 5. **AI titles.** For a story with an AI short, compare the card title in
    the feed's top bar, the channel card and the poster. Expected: all show

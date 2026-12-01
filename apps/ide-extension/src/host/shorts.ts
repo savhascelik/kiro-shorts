@@ -126,11 +126,11 @@ export class Shorts {
   }
   /**
    * Stores and posts an AI `result` that arrived outside a narrator run (Kiro
-   * chat). False, changing nothing, when the story is unknown or its members changed.
+   * chat). False, changing nothing, when the story is unknown, hidden or its members changed.
    */
   async adopt(storyId: string, memberIds: readonly string[], result: NarrationResult): Promise<boolean> {
     const known = this.deps.story(storyId);
-    if (known === undefined || !sameMembers(known.memberIds, memberIds)) return false;
+    if (known === undefined || this.deps.hidden().has(storyId) || !sameMembers(known.memberIds, memberIds)) return false;
     this.persist(known, result);
     await this.postShort(known, result);
     this.emit(this.changeListeners, storyId);

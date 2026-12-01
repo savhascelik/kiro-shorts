@@ -20,7 +20,7 @@ export interface ViewActions {
   openSettings(): Promise<unknown>;
   /** Copies a narrator prompt for Kiro chat; nothing is sent to the chat. */
   narrateInChat(id: string): Promise<unknown>;
-  /** A short started on `surface`; the other surface pauses its player. */
+  /** A short started on `surface`; the other surface pauses its player, or `surface` itself when it is hidden. */
   playing(surface: WebviewSurface): void;
   /** Stars (`on`) or unstars a short; both surfaces get the new starred ids. */
   star(id: string, on: boolean): Promise<unknown>;

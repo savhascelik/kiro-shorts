@@ -11,6 +11,7 @@ import type { ShortDeletion } from "./channel/short-deletion";
 import type { ViewActions } from "./view-messages";
 interface Surface {
   post(message: HostMessage): Promise<unknown>;
+  readonly isVisible: boolean;
 }
 export interface ActionsWiring {
   view: Surface;
@@ -39,7 +40,11 @@ export function createViewActions(wiring: ActionsWiring): ViewActions {
     openSettings: () => Promise.resolve(vscode.commands.executeCommand("kiroShorts.openSettings")),
     narrateInChat: (id) => wiring.chat().narrateInChat(id),
     // One player at a time: a short that starts on one surface pauses the other.
-    playing: (surface) => void (surface === "feed" ? panel : view).post({ type: "pause" }),
+    // One that autoplays on a hidden surface is paused itself instead.
+    playing: (surface) => {
+      const [from, other] = surface === "feed" ? [view, panel] : [panel, view];
+      void (from.isVisible ? other : from).post({ type: "pause" });
+    },
     star: async (id, on) => {
       if (on) starred.mark(id, now());
       else starred.unmark(id);

@@ -1,8 +1,8 @@
 // One story short in the 9:16 player: the story composition, its highlighted
 // code scene, and the generated audio (voice, music bed, effects) in step
-// with playback. Plays on open unless the user prefers reduced motion. Tells
-// the host when it starts and pauses on the host's `pause`, so only one of
-// the Reels view and the channel page plays at a time.
+// with playback. Plays on open unless the user prefers reduced motion or the
+// surface is hidden. Tells the host when it starts and pauses on the host's
+// `pause`, so only one of the Reels view and the channel page plays at a time.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Player, REEL_FPS, REEL_HEIGHT, REEL_WIDTH, type PlayerRef } from "@kiro-shorts/reel-player";
 import type { Settings } from "../shared/settings";
@@ -50,7 +50,12 @@ export function ShortPlayer({ player, card, short, storyboard, timeline, setting
   useEffect(() => {
     const ref = player.current;
     if (ref === null) return;
-    const playing = (): void => postToHost({ type: "playing" });
+    const playing = (): void => {
+      // A short that autoplays while this surface is hidden stops itself, not the player the user watches.
+      // Deferred, so every other "play" listener runs first and then sees the pause.
+      if (document.visibilityState === "hidden") queueMicrotask(() => ref.pause());
+      else postToHost({ type: "playing" });
+    };
     ref.addEventListener("play", playing);
     // The Player's own effect ran first and may already have autoplayed.
     if (ref.isPlaying()) playing();

@@ -92,7 +92,8 @@ export class NarratorService {
     if (!needsRepair(animated, reply)) return { storyboard, script: replyScript(storyboard, reply.shots, facts) };
     const beats = storyboard.beats.map((beat) => beat.kind);
     const previous = typeof value === "object" && value !== null ? (value as Record<string, unknown>)[SCENES_KEY] : undefined;
-    const repair = await this.call(job, buildRepairPrompt({ beats, issues: reply.issues, previous }));
+    const story = { persona: storyboard.persona, mood: storyboard.mood, testsPassed: facts.testsPassed, testsFailed: facts.testsFailed };
+    const repair = await this.call(job, buildRepairPrompt({ beats, issues: reply.issues, previous, story }));
     const repaired = repair.ok ? parseRepair(repair.stdout, beats) : null;
     return { storyboard, script: replyScript(storyboard, combineShots(reply.shots, repaired), facts) };
   }

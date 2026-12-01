@@ -394,6 +394,20 @@ describe("hidden (deleted) stories", () => {
     expect(shortPosts(posts).map((post) => post.short?.storyboard.source)).toEqual(["template"]);
     expect(shorts.info(STORY).short).toBe("none");
   });
+  it("are never adopted from a late Kiro chat reply", async () => {
+    const hidden = new Set([STORY.story.id]);
+    const { shorts, posts, boards } = setup([STORY], { hidden });
+    const ready: string[] = [];
+    shorts.onReady((id) => ready.push(id));
+    const storyboard = { ...STORYBOARD, storyId: STORY.story.id, memberIds: [...STORY.memberIds] };
+    expect(await shorts.adopt(STORY.story.id, STORY.memberIds, { storyboard, script: null })).toBe(false);
+    expect(boards.has(STORY.story.id)).toBe(false);
+    expect(shortPosts(posts)).toEqual([]);
+    expect(ready).toEqual([]);
+    hidden.clear(); // After an Undo the same reply is adopted.
+    expect(await shorts.adopt(STORY.story.id, STORY.memberIds, { storyboard, script: null })).toBe(true);
+    expect(ready).toEqual([STORY.story.id]);
+  });
   it("answer null for a hidden record of another window", async () => {
     const other = recordOf({ ...STORYBOARD, storyId: "other-1" });
     const { shorts, posts } = setup([], { records: [other], hidden: new Set(["other-1"]) });

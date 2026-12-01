@@ -2,10 +2,12 @@
 // first reply's storyboard is valid but its scenes are missing, have the
 // wrong count or hold an invalid shot, the narrator gets the validator's
 // issues once and is asked for corrected scenes. The repair prompt carries
-// no story digest: only the scene rules, the beat kinds, the issues and the
-// previous scenes when redaction leaves them unchanged. Pure, no Node imports.
-import { redactSecrets } from "@kiro-shorts/core-parser";
+// no story digest: only the scene rules, the beat kinds, the persona, mood and
+// test counts, the issues and the previous scenes when redaction leaves them
+// unchanged. Pure, no Node imports.
+import { redactSecrets, type Persona } from "@kiro-shorts/core-parser";
 import { validateShots, type BeatKind, type Shot } from "@kiro-shorts/scene-script";
+import type { Mood } from "../../shared/storyboard";
 import { sceneLines } from "./narrator-scenes";
 import { extractJson, isClean, SCENES_KEY } from "./storyboard-parse";
 /** The previous scenes JSON is cut to this many characters. */
@@ -22,6 +24,14 @@ export interface RepairInput {
   issues: readonly string[];
   /** The `scenes` value of the first reply; undefined when it had none. */
   previous: unknown;
+  /** The storyboard's persona and mood and the story's test counts (enum values and numbers only). */
+  story: { persona: Persona; mood: Mood; testsPassed: number; testsFailed: number };
+}
+/** One line naming who narrates, the mood and how the tests ended. */
+export function storyLine(story: RepairInput["story"]): string {
+  const { testsPassed, testsFailed } = story;
+  const tests = testsPassed + testsFailed === 0 ? "no test run" : `${testsPassed} passed, ${testsFailed} failed`;
+  return `The narrator is "${story.persona}" and leads the cast; the mood is "${story.mood}"; tests: ${tests}.`;
 }
 function previousLines(previous: unknown): string[] {
   if (previous === undefined) return [];
@@ -42,6 +52,7 @@ export function buildRepairPrompt(input: RepairInput): string {
     ...sceneLines(),
     "",
     `The beats, in order (shots[i] is the shot of beat i): ${input.beats.map((kind, index) => `${index}: "${kind}"`).join(", ")}.`,
+    storyLine(input.story),
     "",
     "Problems found:",
     ...issues.map((issue) => `- ${issue}`),

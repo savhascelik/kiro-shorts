@@ -23,7 +23,7 @@ import {
   noticeStyle,
   posterStyle,
   primaryButtonStyle,
-  COMPACT_STAGE_HEIGHT,
+  COMPACT_PLAYER_HEIGHT,
   stageStyle,
   titleStyle,
   topBarStyle,
@@ -174,7 +174,7 @@ export function FeedItem(props: FeedItemProps) {
           player={player}
           playerKey={timeline}
           hasShort={timeline !== null}
-          compact={size.stageHeight < COMPACT_STAGE_HEIGHT}
+          compact={size.height < COMPACT_PLAYER_HEIGHT}
           local={local}
           muted={muted}
           onMute={onMute}

@@ -157,6 +157,12 @@ describe("Feed", () => {
     await act(async () => driver.finish());
     expect(posted.at(-1)).toEqual({ type: "watched", id: CARDS[0]?.id });
   });
+  it("uses compact rail buttons in a narrow, tall side bar where the player is width-bound", async () => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(900);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(300);
+    await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]));
+    expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["34px", "34px"]);
+  });
   it("uses compact 34 px rail buttons on a short stage", async () => {
     await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]));
     expect([labelled("Play").style.width, labelled("Play").style.height]).toEqual(["34px", "34px"]);
@@ -170,6 +176,17 @@ describe("Feed", () => {
     await act(async () => window.dispatchEvent(new MessageEvent("message", { data: { type: "pause" } })));
     expect(labelled("Play")).toBeDefined();
     expect(posted.filter((message) => (message as { type: string }).type === "playing")).toHaveLength(1);
+  });
+  it("pauses a short that starts while the view is hidden and posts no playing", async () => {
+    await render(new Map([[CARDS[0]?.id ?? "", { short: SHORT, writing: false }]]));
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    try {
+      await act(async () => labelled("Play").click());
+      expect(labelled("Play")).toBeDefined();
+      expect(posted.filter((message) => (message as { type: string }).type === "playing")).toHaveLength(0);
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
   });
   it("shows a New short cue for fresh stories that are not on screen, moves there on a click and dismisses", async () => {
     const seen: string[][] = [];

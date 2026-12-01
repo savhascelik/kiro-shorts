@@ -16,7 +16,7 @@ import type { LmModel, ViewState } from "../shared/view-state";
 import { Codicon } from "./Codicon";
 import { SetupAnimated } from "./SetupAnimated";
 import { headingStyle, mutedStyle, optionStyle, sectionTitleStyle, selectStyle } from "./styles";
-export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story.";
+export const CREDITS_TEXT = "AI narration uses your Kiro credits once per story (at most twice with animated shorts).";
 export const LANGUAGE_TEXT = "Shorts are written and spoken in this language with a voice installed on this machine.";
 /** Whether this machine has a local voice for the chosen language. */
 export function voiceLine(language: NarrationLanguage, hasVoice: boolean): string {

@@ -159,8 +159,8 @@ export const railButtonStyle: CSSProperties = {
   background: "var(--vscode-editorWidget-background)",
   border: "1px solid var(--vscode-widget-border, var(--vscode-panel-border))",
 };
-/** Below this stage height the rail uses its compact buttons. */
-export const COMPACT_STAGE_HEIGHT = 560;
+/** Below this fitted player height the rail uses its compact buttons. */
+export const COMPACT_PLAYER_HEIGHT = 560;
 export const COMPACT_RAIL_ICON_SIZE = 18;
 export const compactRailStyle: CSSProperties = { ...railStyle, gap: 6 };
 export const compactRailButtonStyle: CSSProperties = { ...railButtonStyle, width: 34, height: 34, borderRadius: 17 };
