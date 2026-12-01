@@ -8,6 +8,7 @@ import { PERSONA_STYLES } from "@kiro-shorts/reel-player";
 import { loadPack, type Fetcher } from "./load-pack";
 import type { LoadedShort } from "./pack-types";
 import { intentOf, KEY_HELP, loopRequested, recordingRequested, type ShowcaseIntent } from "./showcase-keys";
+import { KiroSim, type SimPhase } from "./KiroSim";
 import { ShortStage, type StageHandle } from "./ShortStage";
 import "./showcase.css";
 
@@ -28,6 +29,8 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(false);
   const [recording, setRecording] = useState(() => recordingRequested(where.search, where.hash));
+  const [phase, setPhase] = useState<SimPhase>("idle");
+  const [badge, setBadge] = useState(false);
   const loop = loopRequested(where.search);
   const stage = useRef<StageHandle>(null);
   useEffect(() => {
@@ -46,9 +49,28 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
       if (count === 0) return;
       setIndex(((to % count) + count) % count);
       setStarted(true);
+      setPhase("idle");
+      setBadge(false);
     },
     [count],
   );
+  /** Picks a story's prompt in the simulated IDE without playing it. */
+  const select = useCallback((to: number) => {
+    setIndex(to);
+    setStarted(false);
+    setPhase("idle");
+    setBadge(false);
+  }, []);
+  const runInKiro = useCallback(() => {
+    setStarted(false);
+    setBadge(false);
+    setPhase("running");
+  }, []);
+  const simDone = useCallback(() => {
+    setPhase("done");
+    setBadge(true);
+    setStarted(true);
+  }, []);
   const timer = useRef<number | null>(null);
   const handleEnded = useCallback(() => {
     timer.current = window.setTimeout(() => {
@@ -107,7 +129,10 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
       {recording ? null : (
         <header className="pack-header">
           <h1>kiro-shorts</h1>
-          <p>What did Kiro do while you were away? Watch it in 30 seconds. Real shorts about this repository, narrated by a neural voice that runs offline.</p>
+          <p>
+            What did Kiro do while you were away? Pick a prompt and press Run in Kiro: the page replays what the extension records, then the short plays
+            in the side panel. Or pick a short and just watch.
+          </p>
         </header>
       )}
       <section className="pack-main">
@@ -116,7 +141,7 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
             {shorts.map((short, i) => {
               const persona = PERSONA_STYLES[short.record.storyboard.persona];
               return (
-                <button key={short.storyId} type="button" aria-current={i === index} onClick={() => go(i)} style={{ borderLeftColor: persona.accent }}>
+                <button key={short.storyId} type="button" aria-current={i === index} onClick={() => select(i)} style={{ borderLeftColor: persona.accent }}>
                   <span className="pack-list-title">{short.record.storyboard.title}</span>
                   <span className="pack-list-meta">
                     {persona.label}
@@ -127,7 +152,18 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
             })}
           </nav>
         )}
+        {recording ? null : <KiroSim short={current} phase={phase} onRun={runInKiro} onDone={simDone} />}
         <div className="pack-stage-frame">
+          {recording ? null : (
+            <div className="pack-panel-bar">
+              <span>Kiro Shorts: Reels</span>
+              {badge ? (
+                <span className="pack-badge" data-testid="shorts-badge">
+                  Shorts +1
+                </span>
+              ) : null}
+            </div>
+          )}
           <div className="pack-stage" data-testid="pack-stage" style={{ boxShadow: recording ? "none" : `0 0 60px ${style.glow}` }}>
             <ShortStage
               key={`${current.storyId}-${started}`}
@@ -139,9 +175,9 @@ export function ShowcaseApp({ fetcher, location: where = window.location }: Show
               onEnded={handleEnded}
               {...(fetcher === undefined ? {} : { fetcher })}
             />
-            {started ? null : (
+            {started || phase === "running" ? null : (
               <button type="button" className="pack-start" data-testid="pack-start" onClick={() => setStarted(true)}>
-                Press Space or click to play
+                {recording ? "Press Space or click to play" : "Run the prompt in Kiro, or click to watch"}
                 <span>sound on</span>
               </button>
             )}

@@ -99,6 +99,22 @@ describe("ShowcaseApp", () => {
     expect(requested.every((url) => url.startsWith("./demo-pack/"))).toBe(true);
   });
 
+  it("runs a prompt in the simulated Kiro IDE, then plays the short with the Shorts +1 badge", async () => {
+    expect(container.querySelector('[data-testid="sim-prompt"]')?.textContent?.length).toBeGreaterThan(10);
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="sim-run"]')?.click());
+    await settle();
+    expect(container.querySelector('[data-testid="kiro-sim"]')?.getAttribute("data-phase")).toBe("running");
+    expect(container.querySelector('[data-testid="sim-log"]')?.textContent).toContain("UserPromptSubmit");
+    expect(container.querySelector('[data-testid="pack-start"]')).toBeNull();
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="sim-skip"]')?.click());
+    await settle();
+    expect(container.querySelector('[data-testid="shorts-badge"]')?.textContent).toBe("Shorts +1");
+    expect(container.querySelector('[data-testid="synced-caption"]')).not.toBeNull();
+    await act(async () => container.querySelectorAll<HTMLButtonElement>("nav button")[2]?.click());
+    expect(container.querySelector('[data-testid="shorts-badge"]')).toBeNull();
+    expect(container.querySelector('[data-testid="kiro-sim"]')?.getAttribute("data-phase")).toBe("idle");
+  });
+
   it("moves with the keyboard and switches to a clean recording mode", async () => {
     await press("n");
     await settle();
@@ -109,6 +125,7 @@ describe("ShowcaseApp", () => {
     expect(container.querySelector("nav")).toBeNull();
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("footer")).toBeNull();
+    expect(container.querySelector('[data-testid="kiro-sim"]')).toBeNull();
     expect(container.querySelector('[data-testid="pack-stage"]')).not.toBeNull();
     await press("r");
     expect(container.querySelector("nav")).not.toBeNull();

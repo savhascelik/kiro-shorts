@@ -18,6 +18,11 @@ const SHIPPED_FIELDS = [
   "capabilities",
   "contributes",
   "keywords",
+  "icon",
+  "galleryBanner",
+  "repository",
+  "homepage",
+  "bugs",
 ] as const;
 
 export type Manifest = Record<string, unknown>;

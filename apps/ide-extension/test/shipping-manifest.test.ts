@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EXTENSION_NAME, toShippingManifest, type Manifest } from "../build/shipping-manifest";
 
@@ -16,6 +16,13 @@ describe("toShippingManifest", () => {
     expect(shipped["contributes"]).toEqual(WORKSPACE["contributes"]);
   });
 
+  it("ships the store icon, repository and homepage for Open VSX", () => {
+    const shipped = toShippingManifest(WORKSPACE);
+    expect(shipped["icon"]).toBe("media/icon.png");
+    expect(existsSync(new URL("../media/icon.png", import.meta.url))).toBe(true);
+    expect(shipped["repository"]).toEqual({ type: "git", url: "https://github.com/savhascelik/kiro-shorts.git" });
+    expect(shipped["homepage"]).toBe("https://shorts.flownie.com");
+  });
   it("drops workspace-only fields and keeps only engines.vscode", () => {
     const shipped = toShippingManifest({ ...WORKSPACE, engines: { vscode: "^1.100.0", node: ">=20" } });
     for (const field of ["private", "type", "scripts", "dependencies", "devDependencies"]) {
