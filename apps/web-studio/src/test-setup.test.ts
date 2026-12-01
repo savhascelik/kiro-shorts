@@ -26,7 +26,7 @@ describe("test setup stubs", () => {
   });
 
   it("global fetch throws on any request", () => {
-    expect(() => fetch("https://api.github.com/")).toThrow(
+    expect(() => fetch("https://example.invalid/")).toThrow(
       "unexpected network request",
     );
   });

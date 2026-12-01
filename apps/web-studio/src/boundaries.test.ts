@@ -61,11 +61,10 @@ describe("boundary scanner", () => {
     const support = [...GRAPH.testCode].filter((key) => !TEST_FILE.test(key)).sort();
     expect(support).toEqual([
       "./boundary-scan.ts",
-      "./feed/fake-github.ts",
       "./test-setup.ts",
       "./ui/FeedViewHarness.tsx",
     ]);
-    for (const key of ["./main.tsx", "./App.tsx", "./feed/github-client.ts"]) {
+    for (const key of ["./main.tsx", "./App.tsx"]) {
       expect(GRAPH.production).toContain(key);
     }
     const leaks = GRAPH.production.filter((key) =>
@@ -159,9 +158,9 @@ describe("imports (Requirements 1.4, 11.5, 11.6)", () => {
 // Reel determinism (Requirement 7.2) is checked where the reels live:
 // packages/reel-player/test/guards/source-guard.test.ts.
 describe("network and storage (Requirements 11.4, 11.7)", () => {
-  it("references fetch only in feed/github-client.ts", () => {
+  it("references fetch nowhere", () => {
     const fetchUse = /(?<![\w$])fetch\s*\(|\b(?:globalThis|window|self)\s*\.\s*fetch\b/;
-    expect(productionMatching(fetchUse)).toEqual(["./feed/github-client.ts"]);
+    expect(productionMatching(fetchUse)).toEqual([]);
     expect(productionMatching(/\b(?:XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/)).toEqual([]);
   });
 

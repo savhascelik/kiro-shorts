@@ -15,7 +15,7 @@ describe("studioReducer", () => {
   it("feed-loaded resets filter, active index, and alerts", () => {
     const failed = studioReducer(
       { ...initialStudioState(demo), kindFilter: "hook-xray", activeIndex: 3 },
-      { type: "load-failed", error: { kind: "network" } },
+      { type: "load-failed", error: { kind: "file-read-failed" } },
     );
     const loaded = studioReducer(failed, { type: "feed-loaded", feed: demo });
     expect(loaded.kindFilter).toBe("all");
@@ -28,29 +28,24 @@ describe("studioReducer", () => {
     );
   });
 
-  it("feed-loaded reports skipped, issue counts, and an empty github feed", () => {
+  it("feed-loaded reports skipped and issue counts", () => {
     const empty: CurrentFeed = {
       ...demo,
-      source: "github",
+      source: "git-log-file",
       manifest: { ...demo.manifest, reels: [] },
       skippedCount: 2,
       issueCount: 3,
     };
     const state = studioReducer(initialStudioState(demo), { type: "feed-loaded", feed: empty });
-    expect(state.statusMessage).toBe(
-      "2 items skipped. 3 parse issues. No reels could be built from this repository",
-    );
+    expect(state.statusMessage).toBe("2 items skipped. 3 parse issues");
   });
 
-  it("load-failed and load-cancelled keep the Current_Feed", () => {
+  it("load-failed keeps the Current_Feed", () => {
     const start = studioReducer(initialStudioState(demo), { type: "load-started" });
-    const failed = studioReducer(start, { type: "load-failed", error: { kind: "repo-not-found" } });
+    const failed = studioReducer(start, { type: "load-failed", error: { kind: "file-too-large" } });
     expect(failed.feed).toBe(demo);
     expect(failed.loadStatus).toBe("idle");
-    expect(failed.alertLines).toEqual(["Repository not found or not public"]);
-    const cancelled = studioReducer(start, { type: "load-cancelled" });
-    expect(cancelled.feed).toBe(demo);
-    expect(cancelled.loadStatus).toBe("idle");
+    expect(failed.alertLines).toEqual(["File is larger than 5 MB"]);
   });
 
   it("filter-changed resets the index and active-changed clamps and announces", () => {

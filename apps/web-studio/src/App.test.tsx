@@ -162,18 +162,9 @@ describe("App (Studio_Shell)", () => {
     }
   });
 
-  it("issues zero fetch calls for an invalid URL and shows the inline message", () => {
-    const input = query<HTMLInputElement>("#repo-url");
-    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    act(() => {
-      setValue?.call(input, "http://example.com/owner/repo");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    act(() => {
-      query<HTMLFormElement>("form.input-bar").requestSubmit();
-    });
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(container.querySelector("#repo-url-error")?.textContent).not.toBe("");
+  it("offers no repository URL field", () => {
+    expect(container.querySelector('input[type="url"]')).toBeNull();
+    expect(container.querySelector("#repo-url")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

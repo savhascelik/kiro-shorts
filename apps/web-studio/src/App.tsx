@@ -22,7 +22,6 @@ import { kindCounts } from "./feed/kind-labels";
 import { buildDemoFeed } from "./feed/load-demo";
 import { SELF_FEED } from "./feed/load-self";
 import { SHOWCASE_FEED } from "./feed/load-showcase";
-import { repoUrlErrorMessage } from "./feed/messages";
 import { useFeedLoader } from "./feed/use-feed-loader";
 import { ThemeStyle } from "./theme/ThemeStyle";
 import "./theme/studio.css";
@@ -56,7 +55,6 @@ export function App() {
 
   const reels = state.feed.manifest.reels;
   const counts = useMemo(() => kindCounts(reels), [reels]);
-  const urlError = state.urlError === undefined ? undefined : repoUrlErrorMessage(state.urlError);
 
   const onFilterChange = useCallback(
     (filter: KindFilter) => dispatch({ type: "filter-changed", filter }),
@@ -79,9 +77,6 @@ export function App() {
         <StudioHeader feed={state.feed} />
         <InputBar
           loading={state.loadStatus === "loading"}
-          {...(urlError === undefined ? {} : { urlError })}
-          onFetch={loader.fetchRepo}
-          onCancel={loader.cancel}
           onLoadFile={loader.loadFile}
           onLoadDemo={loader.loadDemo}
           {...(HAS_REPO_FEED ? { onLoadSelf: loader.loadSelf } : {})}

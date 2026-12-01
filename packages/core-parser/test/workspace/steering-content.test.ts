@@ -28,11 +28,11 @@ function missing(text: string, phrases: string[]): string[] {
 const PRODUCT: Row[] = [
   ["9.1", ["local-first", "web and CLI studio", "MIT"]],
   ["9.2", ["git commit diffs", ".kiro/", "specs", "steering", "hooks", "workflows"]],
-  ["9.2", ["public GitHub repository URL", "pastes into the web studio"]],
+  ["9.2", ["Kiro hook episodes", "three kinds of input"]],
   ["9.3", ["interactive 9:16 vertical code stories"]],
   ["9.4", ["Deterministic Mode is the default mode", "zero LLM calls"]],
   ["9.5", ["optional, opt-in", "operates only on redacted content"]],
-  ["9.6", ["native Kiro custom subagent", ".kiro/agents/reel-director.md"]],
+  ["9.6", ["reel-director", "kiro-cli chat --no-interactive", ".kiro/agents/reel-director.md"]],
   ["9.7", ["Storyboard JSON file on the local machine"]],
   ["9.8", ["zero external LLM API keys", "inside the user's Kiro session"]],
   [
@@ -43,7 +43,7 @@ const PRODUCT: Row[] = [
       "explicitly invokes the Narrator on redacted content",
     ],
   ],
-  ["9.10", ["only after the user explicitly pastes the URL and starts the fetch"]],
+  ["9.10", ["no backend service, telemetry, or upload step"]],
   ["9.11", ["Target Users", "Primary Use Cases"]],
 ];
 

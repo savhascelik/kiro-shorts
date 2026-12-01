@@ -12,7 +12,6 @@ export const FEED_SOURCE_LABELS: Readonly<Record<FeedSource, string>> = Object.f
   showcase: "Showcase",
   self: "This repository",
   demo: "Demo",
-  github: "GitHub",
   "git-log-file": "git log file",
   "storyboard-file": "Storyboard file",
 });

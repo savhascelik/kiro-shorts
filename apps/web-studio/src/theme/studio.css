@@ -83,15 +83,12 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 .exclusions { margin: 0; color: var(--ks-text-muted); font-size: var(--ks-font-size-sm); }
 /* ---------- Controls ---------- */
 
-.button, .input {
+.button {
   min-height: var(--ks-control-height);
   border: 1px solid var(--ks-border);
   border-radius: var(--ks-radius-sm);
   font: inherit;
   color: var(--ks-text);
-}
-
-.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,15 +104,6 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
 .button--primary:hover:not(:disabled) { border-color: var(--ks-text); }
 .button:disabled { cursor: not-allowed; opacity: 0.55; }
 
-.input {
-  min-width: 0;
-  padding: 0 var(--ks-space-md);
-  background: var(--ks-surface);
-}
-
-.input::placeholder { color: var(--ks-text-muted); }
-.input[aria-invalid="true"] { border-color: var(--ks-danger); }
-
 .input-bar {
   display: flex;
   flex-wrap: wrap;
@@ -126,9 +114,6 @@ code, pre, kbd { font-family: var(--ks-font-mono); }
   border: 1px solid var(--ks-border);
   border-radius: var(--ks-radius-md);
 }
-
-.input-bar .input { flex: 1 1 240px; }
-.input-error { flex-basis: 100%; margin: 0; color: var(--ks-danger); font-size: var(--ks-font-size-sm); }
 
 /* File picker: a styled label around a visually hidden file input. */
 .file-picker { position: relative; }
