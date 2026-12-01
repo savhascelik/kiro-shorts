@@ -378,6 +378,22 @@ describe("hidden (deleted) stories", () => {
     expect(changed).toEqual([STORY.story.id]);
     expect(shorts.liveEntries([STORY])).toHaveLength(1);
   });
+  it("drop a short whose story was deleted while the narrator wrote it", async () => {
+    const hidden = new Set<string>();
+    const { shorts, runs, detect, posts, boards } = setup([STORY], { hidden });
+    const ready: string[] = [];
+    shorts.onReady((id) => ready.push(id));
+    detect.mockImplementationOnce(async () => {
+      hidden.add(STORY.story.id); // Delete pressed while the run is under way.
+      return { cli: "ready", version: "2.27.0", path: "/bin/kiro-cli" };
+    });
+    await shorts.make(STORY.story.id);
+    expect(runs).toHaveLength(1);
+    expect(boards.has(STORY.story.id)).toBe(false);
+    expect(ready).toEqual([]);
+    expect(shortPosts(posts).map((post) => post.short?.storyboard.source)).toEqual(["template"]);
+    expect(shorts.info(STORY).short).toBe("none");
+  });
   it("answer null for a hidden record of another window", async () => {
     const other = recordOf({ ...STORYBOARD, storyId: "other-1" });
     const { shorts, posts } = setup([], { records: [other], hidden: new Set(["other-1"]) });

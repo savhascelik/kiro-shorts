@@ -73,8 +73,9 @@ scenes: a model should direct them from a guide, never by running code.
    bar removes only the cached short `<globalStorageUri>/stories/<id>.json`
    and marks the story hidden in `channel/hidden.json`. Code, episodes and
    every workspace file stay untouched. A hidden story leaves the feed and
-   the channel and is never narrated again, so it spends no credits.
-   Instead of a modal, a "Short deleted." notice with Undo shows for 6 s;
+   the channel and is never narrated again, so it spends no credits. A
+   short that was still being written when its story was deleted is
+   dropped when the narrator returns, so the cache stays empty. Instead of a modal, a "Short deleted." notice with Undo shows for 6 s;
    the host keeps the removed file text for 60 s. Deleting the playing
    short plays the next one.
 10. **Channel location.** `kiroShorts.channel.location`: `editor` (default,

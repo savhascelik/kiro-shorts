@@ -8,7 +8,8 @@
 // is stored as a v2 record with the narrator's scene script (animated AI
 // shorts) or none, so the channel of any window can play it; a story this
 // window does not know opens from that record. A hidden (deleted) story has
-// no short: it is never narrated, listed or opened. No vscode import.
+// no short: it is never narrated, listed or opened, and a short that was being written
+// when its story was deleted is dropped. No vscode import.
 import type { HostMessage } from "../shared/messages";
 import { TEMPLATE_MODEL, type Settings } from "../shared/settings";
 import type { StoredFolder, StoredShort } from "../shared/stored-short";
@@ -167,6 +168,8 @@ export class Shorts {
       const trusted = this.deps.trusted();
       await this.postShort(known, this.stored(known) ?? this.template(known, trusted ? "no-ai" : "restricted"));
       const result = trusted ? await this.narrate(known) : this.template(known, "restricted");
+      // Deleted while the narrator wrote: keep the cache empty and raise no new-short sign.
+      if (this.deps.hidden().has(id)) return;
       this.persist(known, result);
       this.writing.delete(id);
       ready = true;
