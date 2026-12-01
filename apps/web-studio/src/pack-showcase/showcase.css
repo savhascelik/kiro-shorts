@@ -253,7 +253,7 @@ kbd {
   height: 100vh;
   border-radius: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 1060px) {
   .pack-main {
     flex-direction: column;
     align-items: stretch;
