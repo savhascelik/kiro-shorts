@@ -3,7 +3,6 @@ dist/
 *.tsbuildinfo
 .env*
 !.env.example
-.kiro/episodes/
 # Personal research notes, reused across projects; kept local on purpose.
 docs/ide-extension-plan.md
 docs/kiro-hooks-episodes.md
